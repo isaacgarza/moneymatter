@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { RouteRecordNameGeneric } from 'vue-router';
 
 import { resolveParentLocation } from './parent-route';
 
@@ -7,7 +8,7 @@ const PATHS: Record<string, string> = {
   portfolioDetail: '/portfolios/:portfolioId',
 };
 
-const recordPathByName = (name: string | symbol) => (typeof name === 'string' ? PATHS[name] : undefined);
+const recordPathByName = (name: RouteRecordNameGeneric) => (typeof name === 'string' ? PATHS[name] : undefined);
 
 describe('resolveParentLocation', () => {
   it('is null for a route that declares no parent', () => {
