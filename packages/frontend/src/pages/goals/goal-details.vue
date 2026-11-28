@@ -19,6 +19,7 @@ import { ArchiveIcon, ArchiveRestoreIcon, PencilIcon } from '@lucide/vue';
 import { parseISO } from 'date-fns';
 import { storeToRefs } from 'pinia';
 import { computed, ref, watch } from 'vue';
+import { useRouteTab } from '@/composable/use-route-tab';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -177,17 +178,17 @@ const stripCells = computed<StripCell[]>(() => {
 const isOddStrip = computed(() => stripCells.value.length % 2 === 1);
 
 const showWhatIf = computed(() => !!goal.value?.insights && !isReached.value && !isArchived.value);
-const activeTab = ref<TabValue>('progress');
-
-watch(showWhatIf, (shown) => {
-  if (!shown && activeTab.value === 'whatIf') activeTab.value = 'progress';
-});
-
 const tabItems = computed(() => [
   { value: 'progress', label: t('goals.details.tabs.progress') },
   { value: 'accounts', label: t('goals.details.tabs.accounts'), count: goal.value?.accounts.length ?? 0 },
   ...(showWhatIf.value ? [{ value: 'whatIf', label: t('goals.details.tabs.whatIf') }] : []),
 ]);
+
+// A tab that is not offered, such as what-if once the goal is reached, resolves to the first one.
+const activeTab = useRouteTab<TabValue>({
+  allowed: () => tabItems.value.map((item) => item.value as TabValue),
+  fallback: 'progress',
+});
 
 const isEditOpen = ref(false);
 const whatIfValues = ref<GoalWhatIfApplyValues | null>(null);

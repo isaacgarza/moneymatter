@@ -7,6 +7,7 @@ import { type PillTabItem, PillTabs } from '@/components/lib/ui/pill-tabs';
 import { Separator } from '@/components/lib/ui/separator';
 import * as Tabs from '@/components/lib/ui/tabs';
 import { useAccountAccess } from '@/composable/use-account-access';
+import { useRouteTab } from '@/composable/use-route-tab';
 import { useSyncStatus } from '@/composable/use-sync-status';
 import AccountArchiveSection from '@/pages/account/components/account-archive-section.vue';
 import AccountDeletionSection from '@/pages/account/components/account-deletion-section.vue';
@@ -19,7 +20,7 @@ import { ROUTES_NAMES } from '@/routes';
 import { ACCOUNT_TYPES, AccountModel, SHARE_PERMISSIONS } from '@bt/shared/types';
 import { useQuery } from '@tanstack/vue-query';
 import { AlertTriangleIcon, ExternalLinkIcon } from '@lucide/vue';
-import { computed, ref, toRef } from 'vue';
+import { computed, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import LoadTransactions from './load-transactions.vue';
@@ -48,7 +49,6 @@ const needsReauth = computed(() => isAccountNeedingReauth(props.account));
 const { isOwner, permission } = useAccountAccess(toRef(() => props.account));
 const canSeeSharingTab = computed(() => isOwner.value || permission.value === SHARE_PERMISSIONS.manage);
 
-const activeTab = ref('details');
 const tabItems = computed<PillTabItem[]>(() => {
   const items: PillTabItem[] = [{ value: 'details', label: t('pages.account.tabs.details') }];
   if (isOwner.value) {
@@ -67,6 +67,8 @@ const tabItems = computed<PillTabItem[]>(() => {
   items.push({ value: 'settings', label: t('pages.account.tabs.settings') });
   return items;
 });
+
+const activeTab = useRouteTab({ allowed: () => tabItems.value.map((item) => item.value), fallback: 'details' });
 </script>
 
 <template>
