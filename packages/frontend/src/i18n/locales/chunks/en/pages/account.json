@@ -79,7 +79,18 @@
         "connectionHistorySaved": "Connection history will be saved for potential future reconnection",
         "confirmAccountName": "Type the account name to confirm:",
         "collapsedDescription": "Converts to system account — auto-sync stops, all data preserved.",
-        "collapsedNote": "You can reconnect later from this tab."
+        "collapsedNote": "You can reconnect later from this tab.",
+        "successArchived": "{accountName} was unlinked and archived.",
+        "archiveError": "The account was unlinked, but archiving it failed. Archive it from the account's settings.",
+        "loanOutcome": {
+          "title": "What should happen to this loan?",
+          "keepLabel": "Keep it as a manual loan",
+          "keepDescription": "Its balance stays at the last figure the bank reported and no longer updates. It still counts toward your net worth, so update or archive it once it is out of date.",
+          "archiveLabel": "Archive it",
+          "archiveDescription": "Keeps its history but removes it from your net worth and totals.",
+          "deleteLabel": "Delete it permanently",
+          "deleteDescription": "Removes the account, its loan details and all its transactions. This cannot be undone."
+        }
       },
       "deletion": {
         "success": "Account {accountName} removed successfully",

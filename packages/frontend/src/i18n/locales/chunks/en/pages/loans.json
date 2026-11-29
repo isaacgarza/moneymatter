@@ -126,6 +126,7 @@
       "paidOffBadge": "Paid off",
       "viewAccount": "View synced account",
       "bankOwnedNotice": "This loan's balance comes from your bank, so payments are not recorded here. The rate and term feed the payoff projection.",
+      "unlinkedNotice": "This loan is no longer synced with a bank. Its balance changes only through transactions on its account.",
       "summary": {
         "outstanding": "Current balance",
         "principalOnlyTooltip": "Balance reflects principal payments only. Interest is not accrued automatically – your lender's statement is the source of truth.",

@@ -1,19 +1,32 @@
 import { ApiErrorResponseError } from '@/js/errors';
-import { API_ERROR_CODES, type AccountModel } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, ACCOUNT_STATUSES, API_ERROR_CODES, type AccountModel } from '@bt/shared/types';
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 
-const { unlinkAccountFromBankConnection, addErrorNotification, addSuccessNotification, captureException } = vi.hoisted(
-  () => ({
-    unlinkAccountFromBankConnection: vi.fn(),
-    addErrorNotification: vi.fn(),
-    addSuccessNotification: vi.fn(),
-    captureException: vi.fn(),
-  }),
-);
+const {
+  unlinkAccountFromBankConnection,
+  deleteAccount,
+  editAccount,
+  routerPush,
+  addErrorNotification,
+  addSuccessNotification,
+  captureException,
+} = vi.hoisted(() => ({
+  unlinkAccountFromBankConnection: vi.fn(),
+  deleteAccount: vi.fn(),
+  editAccount: vi.fn(),
+  routerPush: vi.fn(),
+  addErrorNotification: vi.fn(),
+  addSuccessNotification: vi.fn(),
+  captureException: vi.fn(),
+}));
 
-vi.mock('@/stores', () => ({ useAccountsStore: () => ({ unlinkAccountFromBankConnection }) }));
+vi.mock('@/stores', () => ({
+  useAccountsStore: () => ({ unlinkAccountFromBankConnection, deleteAccount, editAccount }),
+}));
+vi.mock('@/routes', () => ({ ROUTES_NAMES: { accounts: 'accounts' } }));
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: routerPush }) }));
 vi.mock('@/components/notification-center', () => ({
   useNotificationCenter: () => ({ addErrorNotification, addSuccessNotification }),
 }));
@@ -35,12 +48,17 @@ import AccountUnlinkSection from './account-unlink-section.vue';
 
 const account = { id: 'acc-1', name: 'Seam Bank', bankDataProviderConnectionId: 'conn-1' } as unknown as AccountModel;
 
-const confirmUnlink = async () => {
+const loanAccount = { ...account, accountCategory: ACCOUNT_CATEGORIES.loan } as unknown as AccountModel;
+
+type LoanOutcome = 'keep' | 'archive' | 'delete';
+
+const confirmUnlink = async ({ target = account, outcome }: { target?: AccountModel; outcome?: LoanOutcome } = {}) => {
   const wrapper = mount(AccountUnlinkSection, {
-    props: { account },
+    props: { account: target },
     global: { stubs: { ClickToCopy: true }, mocks: { $t: (key: string) => key } },
   });
-  await wrapper.find('input').setValue(account.name);
+  if (outcome) (wrapper.vm as unknown as { selectedLoanOutcome: LoanOutcome }).selectedLoanOutcome = outcome;
+  await wrapper.find('input').setValue(target.name);
   await wrapper.find('[data-test="accept"]').trigger('click');
   await flushPromises();
 };
@@ -72,5 +90,69 @@ describe('AccountUnlinkSection', () => {
 
     expect(addErrorNotification).toHaveBeenCalledWith('pages.account.unlink.error');
     expect(captureException).toHaveBeenCalledWith(expect.objectContaining({ error }));
+  });
+
+  describe('a synced loan', () => {
+    it('is only unlinked by default, so it stays a manual loan', async () => {
+      unlinkAccountFromBankConnection.mockResolvedValue(undefined);
+
+      await confirmUnlink({ target: loanAccount });
+
+      expect(unlinkAccountFromBankConnection).toHaveBeenCalledWith({ id: 'acc-1' });
+      expect(editAccount).not.toHaveBeenCalled();
+      expect(deleteAccount).not.toHaveBeenCalled();
+    });
+
+    it('is unlinked, then archived and left out of statistics', async () => {
+      unlinkAccountFromBankConnection.mockResolvedValue(undefined);
+      editAccount.mockResolvedValue(undefined);
+
+      await confirmUnlink({ target: loanAccount, outcome: 'archive' });
+
+      expect(unlinkAccountFromBankConnection).toHaveBeenCalledWith({ id: 'acc-1' });
+      expect(editAccount).toHaveBeenCalledWith({
+        id: 'acc-1',
+        status: ACCOUNT_STATUSES.archived,
+        excludeFromStats: true,
+      });
+      expect(addSuccessNotification).toHaveBeenCalledWith('pages.account.unlink.successArchived');
+    });
+
+    it('is deleted without being unlinked first, then leaves the account page', async () => {
+      deleteAccount.mockResolvedValue(undefined);
+
+      await confirmUnlink({ target: loanAccount, outcome: 'delete' });
+
+      expect(deleteAccount).toHaveBeenCalledWith({ id: 'acc-1', removePortfolioTransfers: true });
+      expect(unlinkAccountFromBankConnection).not.toHaveBeenCalled();
+      expect(routerPush).toHaveBeenCalledWith({ name: 'accounts' });
+    });
+
+    it('says the account is already unlinked when archiving it fails afterwards', async () => {
+      unlinkAccountFromBankConnection.mockResolvedValue(undefined);
+      editAccount.mockRejectedValue(new TypeError('boom'));
+
+      await confirmUnlink({ target: loanAccount, outcome: 'archive' });
+
+      expect(addErrorNotification).toHaveBeenCalledWith('pages.account.unlink.archiveError');
+    });
+
+    it('shows the delete failure message when the delete fails', async () => {
+      deleteAccount.mockRejectedValue(new TypeError('boom'));
+
+      await confirmUnlink({ target: loanAccount, outcome: 'delete' });
+
+      expect(addErrorNotification).toHaveBeenCalledWith('pages.account.deletion.error');
+      expect(routerPush).not.toHaveBeenCalled();
+    });
+  });
+
+  it('only unlinks an account that is not a loan, whatever outcome was selected', async () => {
+    unlinkAccountFromBankConnection.mockResolvedValue(undefined);
+
+    await confirmUnlink({ outcome: 'delete' });
+
+    expect(unlinkAccountFromBankConnection).toHaveBeenCalledWith({ id: 'acc-1' });
+    expect(deleteAccount).not.toHaveBeenCalled();
   });
 });
