@@ -48,6 +48,18 @@ export const createLoan = async (payload: CreateLoanPayload): Promise<LoanApiRes
 };
 
 /**
+ * Loan details for a bank-synced account. The account supplies name, currency and balance,
+ * so none of them is sent; amounts are decimals.
+ */
+export type AttachLoanPayload = Omit<CreateLoanPayload, 'name' | 'currencyCode' | 'initialBalance'> & {
+  accountId: string;
+};
+
+export const attachLoan = async (payload: AttachLoanPayload): Promise<LoanApiResponse> => {
+  return api.post('/loans/attach', payload);
+};
+
+/**
  * All fields optional (empty body rejected). No `currencyCode`/`loanType` – currency
  * switch unsupported, loanType is UI-only. `currentBalance` is positive; the service
  * flips the sign before writing to Accounts.currentBalance.

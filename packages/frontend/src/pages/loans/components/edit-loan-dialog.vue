@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type CreateLoanPayload, type LoanApi, type UpdateLoanPayload } from '@/api/loans';
+import { type AttachLoanPayload, type CreateLoanPayload, type LoanApi, type UpdateLoanPayload } from '@/api/loans';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
@@ -19,7 +19,7 @@ const { t } = useI18n();
 const { addNotification } = useNotificationCenter();
 const updateLoanMutation = useUpdateLoan();
 
-const handleSubmit = async (payload: CreateLoanPayload | UpdateLoanPayload) => {
+const handleSubmit = async (payload: CreateLoanPayload | UpdateLoanPayload | AttachLoanPayload) => {
   try {
     await updateLoanMutation.mutateAsync({ id: props.loan.id, ...(payload as UpdateLoanPayload) });
     addNotification({ text: t('forms.loan.notifications.updateSuccess'), type: NotificationType.success });

@@ -17,7 +17,7 @@ import AccountUnlinkSection from '@/pages/account/components/account-unlink-sect
 import SettingToggleVisibility from '@/pages/account/components/setting-toggle-visibility.vue';
 import SharingPanel from '@/pages/account/components/sharing-panel/sharing-panel.vue';
 import { ROUTES_NAMES } from '@/routes';
-import { ACCOUNT_TYPES, AccountModel, SHARE_PERMISSIONS } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES, AccountModel, SHARE_PERMISSIONS } from '@bt/shared/types';
 import { useQuery } from '@tanstack/vue-query';
 import { AlertTriangleIcon, ExternalLinkIcon } from '@lucide/vue';
 import { computed, toRef } from 'vue';
@@ -141,7 +141,15 @@ const activeTab = useRouteTab({ allowed: () => tabItems.value.map((item) => item
           <ReconcileDuplicates :account="account" />
         </template>
 
-        <div class="border-destructive @container/danger-zone mt-2 grid gap-4 rounded-xl border p-4 sm:-mx-4">
+        <!--
+          ceiling: a synced loan cannot be unlinked, because unlinking leaves a loan whose frozen balance neither
+          the bank, the loan engine nor a transfer can change. Upgrade trigger: once unlinking a synced loan hands
+          its balance to the loan engine or removes its loan details, show this section for loans too.
+        -->
+        <div
+          v-if="account.accountCategory !== ACCOUNT_CATEGORIES.loan"
+          class="border-destructive @container/danger-zone mt-2 grid gap-4 rounded-xl border p-4 sm:-mx-4"
+        >
           <p class="text-lg font-medium">{{ t('pages.account.deletion.dangerZone') }}</p>
           <AccountUnlinkSection :account="account" />
         </div>

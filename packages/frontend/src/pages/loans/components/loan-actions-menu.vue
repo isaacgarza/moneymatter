@@ -18,7 +18,7 @@ import { isApiErrorWithCode } from '@/js/errors';
 import { captureException } from '@/lib/sentry';
 import { ROUTES_NAMES } from '@/routes';
 import { useAccountsStore } from '@/stores';
-import { ACCOUNT_STATUSES, API_ERROR_CODES } from '@bt/shared/types';
+import { ACCOUNT_STATUSES, API_ERROR_CODES, LOAN_BALANCE_SOURCE } from '@bt/shared/types';
 import { useQueryClient } from '@tanstack/vue-query';
 import {
   ArchiveIcon,
@@ -55,6 +55,9 @@ const { unarchive, isPending: isUnarchivePending } = useUnarchiveLoan();
 // The loan IS an Accounts row; the payment dialog needs that account model to open.
 const loanAccount = computed(() => accountsRecord.value[props.loan.id]);
 const isPaidOff = computed(() => props.loan.projection.isPaidOff);
+// The bank reports this loan's balance: no payment recording or linking, and deleting removes only the
+// loan details while the account and its synced history stay.
+const isBankOwned = computed(() => props.loan.loanDetails.balanceSource === LOAN_BALANCE_SOURCE.provider);
 
 const isEditDialogOpen = ref(false);
 const isRecordPaymentOpen = ref(false);
@@ -129,6 +132,12 @@ const handleDelete = async () => {
   try {
     await deleteLoanMutation.mutateAsync({ id: props.loan.id });
     isDeleteDialogOpen.value = false;
+    // A synced loan keeps its account, so land on it rather than on a list it no longer appears in.
+    if (isBankOwned.value) {
+      addNotification({ text: t('loans.settings.deleteBankOwnedSuccess'), type: NotificationType.success });
+      await router.push({ name: ROUTES_NAMES.account, params: { id: props.loan.id } });
+      return;
+    }
     addNotification({ text: t('loans.settings.deleteSuccess'), type: NotificationType.success });
     await router.push({ name: ROUTES_NAMES.loans });
   } catch (error) {
@@ -160,7 +169,7 @@ const handleDelete = async () => {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" class="w-64">
         <!-- Paid-off loans hide the header "Record payment" button; keep it here for after-the-fact corrections. -->
-        <template v-if="isPaidOff">
+        <template v-if="isPaidOff && !isBankOwned">
           <DropdownMenuItem @select="isRecordPaymentOpen = true">
             <PlusIcon class="size-4" />
             {{ $t('loans.detail.recordPayment') }}
@@ -168,12 +177,14 @@ const handleDelete = async () => {
           <DropdownMenuSeparator />
         </template>
 
-        <DropdownMenuItem @select="isLinkPaymentsOpen = true">
-          <Link2Icon class="size-4" />
-          {{ $t('loans.actions.linkPayments') }}
-        </DropdownMenuItem>
+        <template v-if="!isBankOwned">
+          <DropdownMenuItem @select="isLinkPaymentsOpen = true">
+            <Link2Icon class="size-4" />
+            {{ $t('loans.actions.linkPayments') }}
+          </DropdownMenuItem>
 
-        <DropdownMenuSeparator />
+          <DropdownMenuSeparator />
+        </template>
 
         <DropdownMenuItem class="justify-between gap-3" @select.prevent>
           <span class="flex items-center gap-2">
@@ -244,6 +255,9 @@ const handleDelete = async () => {
     <template #description>
       <template v-if="deleteBlockReason === 'payments'">
         {{ $t('loans.settings.deleteBlockedByPayments') }}
+      </template>
+      <template v-else-if="isBankOwned">
+        {{ $t('loans.settings.deleteBankOwnedDescription', { name: loan.name }) }}
       </template>
       <template v-else>
         {{ $t('loans.settings.deleteConfirmDescription', { name: loan.name }) }}

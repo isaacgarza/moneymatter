@@ -1,7 +1,7 @@
 <template>
   <PageWrapper>
     <div v-if="loan" class="mb-4 flex flex-wrap items-center justify-end gap-2">
-      <RecordPaymentButton v-if="!loan.projection.isPaidOff" :loan="loan" />
+      <RecordPaymentButton v-if="!loan.projection.isPaidOff && !isBankOwned" :loan="loan" />
       <LoanActionsMenu :loan="loan" />
     </div>
 
@@ -31,6 +31,15 @@
       <div ref="gridContainerRef">
         <ArchivedBanner v-if="isArchived" :loan="loan" class="mb-4" />
         <SettledBanner v-if="isPaidOff" :loan="loan" class="mb-4" />
+        <p v-if="isBankOwned" class="text-muted-foreground mb-4 text-sm">
+          {{ $t('loans.detail.bankOwnedNotice') }}
+          <RouterLink
+            :to="{ name: ROUTES_NAMES.account, params: { id: loan.id } }"
+            class="text-primary-text hover:underline"
+          >
+            {{ $t('loans.detail.viewAccount') }}
+          </RouterLink>
+        </p>
 
         <!-- Wide layout: `items-start` keeps the right column at natural height instead of stretching to the chart. -->
         <div v-if="!isCompact" class="flex flex-col gap-4">
@@ -49,7 +58,7 @@
             </Card>
             <div class="flex flex-col gap-4">
               <SecuredByCard :loan-account-id="loan.id" />
-              <RecentPayments :loan="loan" />
+              <RecentPayments v-if="!isBankOwned" :loan="loan" />
               <EventsTimeline :events="loan.loanDetails.events" :currency-code="loan.currencyCode" />
             </div>
           </div>
@@ -90,7 +99,7 @@
           </Card>
 
           <SecuredByCard :loan-account-id="loan.id" />
-          <RecentPayments :loan="loan" />
+          <RecentPayments v-if="!isBankOwned" :loan="loan" />
           <EventsTimeline :events="loan.loanDetails.events" :currency-code="loan.currencyCode" />
         </div>
       </div>
@@ -106,7 +115,8 @@ import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/lib/ui/collapsible';
 import { useLoanById } from '@/composable/data-queries/loans';
-import { ACCOUNT_STATUSES } from '@bt/shared/types';
+import { ROUTES_NAMES } from '@/routes';
+import { ACCOUNT_STATUSES, LOAN_BALANCE_SOURCE } from '@bt/shared/types';
 import { useElementSize } from '@vueuse/core';
 import { ChevronDownIcon } from '@lucide/vue';
 import { computed, ref } from 'vue';
@@ -135,6 +145,9 @@ const loan = computed(() => loanQuery.data.value ?? null);
 const isPaidOff = computed(() => loan.value?.projection.isPaidOff ?? false);
 
 const isArchived = computed(() => loan.value?.status === ACCOUNT_STATUSES.archived);
+
+// A synced loan's balance is the bank's, so the page offers no payment recording.
+const isBankOwned = computed(() => loan.value?.loanDetails.balanceSource === LOAN_BALANCE_SOURCE.provider);
 
 // Restructuring (merge + reorder cards) below this width can't be expressed in pure CSS, so JS-measured
 // width drives the switch. The loading skeleton uses a CSS `@3xl/loans-detail` query for the same 768px —

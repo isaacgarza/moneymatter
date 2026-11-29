@@ -31,7 +31,9 @@
       "createTitle": "Add a loan",
       "createDescription": "Track a mortgage, auto loan, student loan, or any other liability. You can edit anything later.",
       "editTitle": "Edit loan",
-      "editDescription": "Update the loan's terms. Changes to the rate, term, or planned payment are recorded in the events timeline."
+      "editDescription": "Update the loan's terms. Changes to the rate, term, or planned payment are recorded in the events timeline.",
+      "attachTitle": "Add loan details",
+      "attachDescription": "Add the rate and term of {name} to see its payoff projection. Your bank keeps reporting the balance."
     },
     "settings": {
       "title": "Settings",
@@ -61,6 +63,8 @@
       "unarchiveSuccess": "Loan restored",
       "deleteSuccess": "Loan deleted",
       "deleteError": "Could not delete the loan",
+      "deleteBankOwnedDescription": "Remove the loan details of {name}? The account and its synced transactions stay, and its category becomes Uncategorized.",
+      "deleteBankOwnedSuccess": "Loan details removed",
       "deleteBlockedByPayments": "This loan has recorded payments. Delete them first, then you can delete the loan."
     },
     "empty": {
@@ -120,6 +124,8 @@
       "backToList": "Back to loans",
       "loadError": "Failed to load this loan.",
       "paidOffBadge": "Paid off",
+      "viewAccount": "View synced account",
+      "bankOwnedNotice": "This loan's balance comes from your bank, so payments are not recorded here. The rate and term feed the payoff projection.",
       "summary": {
         "outstanding": "Current balance",
         "principalOnlyTooltip": "Balance reflects principal payments only. Interest is not accrued automatically – your lender's statement is the source of truth.",

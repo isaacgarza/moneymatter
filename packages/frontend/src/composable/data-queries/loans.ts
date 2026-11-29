@@ -1,4 +1,5 @@
 import {
+  attachLoan,
   createLoan,
   deleteLoan,
   getLoanById,
@@ -38,6 +39,18 @@ export const useCreateLoan = () => {
 
   return useMutation({
     mutationFn: createLoan,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.loansList });
+      invalidateAccountsCache(queryClient);
+    },
+  });
+};
+
+export const useAttachLoan = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: attachLoan,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: VUE_QUERY_CACHE_KEYS.loansList });
       invalidateAccountsCache(queryClient);

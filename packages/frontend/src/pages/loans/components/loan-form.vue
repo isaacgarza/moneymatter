@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type CreateLoanPayload, type LoanApi, type UpdateLoanPayload } from '@/api/loans';
+import { type AttachLoanPayload, type CreateLoanPayload, type LoanApi, type UpdateLoanPayload } from '@/api/loans';
 import HintIcon from '@/components/common/hint-icon.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
@@ -11,7 +11,13 @@ import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { getCurrencyDecimals, roundToDecimals } from '@/js/helpers/currency-decimals';
 import { useCurrenciesStore } from '@/stores';
-import { type CurrencyModel, LOAN_TYPE, SUPPORTED_LOAN_TYPES } from '@bt/shared/types';
+import {
+  type AccountModel,
+  type CurrencyModel,
+  LOAN_BALANCE_SOURCE,
+  LOAN_TYPE,
+  SUPPORTED_LOAN_TYPES,
+} from '@bt/shared/types';
 import { between, helpers, integer, maxLength, required } from '@vuelidate/validators';
 import { differenceInCalendarMonths, format, isValid, parseISO } from 'date-fns';
 import { InfoIcon } from '@lucide/vue';
@@ -30,20 +36,27 @@ const MAX_TERM_MONTHS = 1200;
 
 const props = withDefaults(
   defineProps<{
-    mode?: 'create' | 'edit';
+    /** `attach` adds loan details to the bank-synced `account`, which keeps its name, currency and balance. */
+    mode?: 'create' | 'edit' | 'attach';
     initialLoan?: LoanApi | null;
+    account?: AccountModel | null;
     submitting?: boolean;
     /** Required when the submit button lives outside the <form> (e.g. in a dialog footer slot). */
     formId?: string;
   }>(),
-  { mode: 'create', initialLoan: null, submitting: false, formId: undefined },
+  { mode: 'create', initialLoan: null, account: null, submitting: false, formId: undefined },
 );
 
 const emit = defineEmits<{
-  submit: [payload: CreateLoanPayload | UpdateLoanPayload];
+  submit: [payload: CreateLoanPayload | UpdateLoanPayload | AttachLoanPayload];
 }>();
 
 const isEdit = computed(() => props.mode === 'edit');
+const isAttach = computed(() => props.mode === 'attach');
+// The bank reports a synced loan's balance, so the form has no balance to ask for or correct.
+const hasBankOwnedBalance = computed(
+  () => isAttach.value || props.initialLoan?.loanDetails.balanceSource === LOAN_BALANCE_SOURCE.provider,
+);
 
 const { t } = useI18n();
 const currenciesStore = useCurrenciesStore();
@@ -99,7 +112,7 @@ const buildInitialState = (): FormState => {
   }
   return {
     name: '',
-    currencyCode: String(defaultCurrency.value),
+    currencyCode: props.account?.currencyCode ?? String(defaultCurrency.value),
     balance: null,
     balanceAsOf: format(new Date(), 'yyyy-MM-dd'),
     loanType: LOAN_TYPE.mortgage,
@@ -143,7 +156,9 @@ const currencyLabel = (item: CurrencyModel): string =>
 // Zero-interest degenerates to B/m. Returns null on missing/non-positive input so the caller can
 // hide the hint. On an on-schedule loan both bases produce the same number.
 const estimatedMinPayment = computed<number | null>(() => {
-  const balance = form.balance ?? form.originalPrincipal;
+  // A synced account already holds what is outstanding, so attaching estimates from that balance.
+  const accountBalance = isAttach.value && props.account ? Math.abs(props.account.currentBalance) : null;
+  const balance = form.balance ?? accountBalance ?? form.originalPrincipal;
   const annualRate = form.interestRate;
   const months = form.termMonths;
   if (!balance || balance <= 0) return null;
@@ -180,6 +195,7 @@ const referencePrincipal = computed<number | null>(() =>
 );
 const balanceExceedsPrincipal = computed(
   () =>
+    !hasBankOwnedBalance.value &&
     referencePrincipal.value !== null &&
     form.balance !== null &&
     Number(form.balance) > Number(referencePrincipal.value),
@@ -225,10 +241,16 @@ const startDateNotInFuture = helpers.withMessage(
 const currencyDecimalRule = helpers.withMessage(() => currencyDecimal.message.value, currencyDecimal.rule.value);
 
 const validationRules = {
-  name: { required: helpers.withMessage(() => t('forms.loan.errors.required'), required), maxLength: maxLength(200) },
+  name: {
+    required: helpers.withMessage(() => t('forms.loan.errors.required'), isAttach.value ? () => true : required),
+    maxLength: maxLength(200),
+  },
   currencyCode: { required: helpers.withMessage(() => t('forms.loan.errors.required'), required) },
   balance: {
-    required: helpers.withMessage(() => t('forms.loan.errors.required'), required),
+    required: helpers.withMessage(
+      () => t('forms.loan.errors.required'),
+      hasBankOwnedBalance.value ? () => true : required,
+    ),
     nonNegative: nonNegativeMoney,
     currencyDecimal: currencyDecimalRule,
   },
@@ -273,7 +295,6 @@ const submit = () => {
   if (!isFormValid()) return;
 
   const commonFields = {
-    name: form.name.trim(),
     interestRate: Number(form.interestRate),
     termMonths: form.termMonths === null ? null : Number(form.termMonths),
     startDate: format(form.startDate, 'yyyy-MM-dd'),
@@ -284,12 +305,25 @@ const submit = () => {
     accountNumber: form.accountNumber.trim() || null,
   };
 
+  if (isAttach.value) {
+    // An attach without its account has nothing to attach to; never fall through to a create payload.
+    if (!props.account) return;
+    emit('submit', {
+      ...commonFields,
+      accountId: props.account.id,
+      loanType: form.loanType,
+      originalPrincipal: Number(form.originalPrincipal),
+    });
+    return;
+  }
+
   if (isEdit.value) {
-    const payload: UpdateLoanPayload = { ...commonFields };
+    const payload: UpdateLoanPayload = { ...commonFields, name: form.name.trim() };
     // `currentBalance` triggers a manual balance correction (appends a timeline event server-side) –
-    // only send it when actually changed. `currentBalanceAsOf` travels with it.
+    // only send it when actually changed. `currentBalanceAsOf` travels with it. A bank-owned balance
+    // is never sent: the backend refuses it.
     const balance = Number(form.balance);
-    if (!props.initialLoan || Math.abs(props.initialLoan.currentBalance) !== balance) {
+    if (!hasBankOwnedBalance.value && (!props.initialLoan || Math.abs(props.initialLoan.currentBalance) !== balance)) {
       payload.currentBalance = balance;
       payload.currentBalanceAsOf = form.balanceAsOf;
     }
@@ -299,6 +333,7 @@ const submit = () => {
 
   const payload: CreateLoanPayload = {
     ...commonFields,
+    name: form.name.trim(),
     currencyCode: form.currencyCode,
     initialBalance: Number(form.balance),
     loanType: form.loanType,
@@ -312,6 +347,7 @@ const submit = () => {
 <template>
   <form :id="formId" class="@container/loan-form grid gap-6" @submit.prevent="submit">
     <InputField
+      v-if="!isAttach"
       v-model="form.name"
       :label="$t('forms.loan.nameLabel')"
       :placeholder="$t('forms.loan.namePlaceholder')"
@@ -331,7 +367,7 @@ const submit = () => {
     />
 
     <SelectField
-      v-if="!isEdit"
+      v-if="!isEdit && !isAttach"
       :model-value="selectedCurrency"
       :values="isoCurrenciesVerbose.linked"
       :label-key="currencyLabel"
@@ -352,6 +388,7 @@ const submit = () => {
         @blur="touchField('form.originalPrincipal')"
       />
       <FormattedAmountField
+        v-if="!hasBankOwnedBalance"
         v-model="form.balance"
         :decimals="amountDecimals"
         :label="isEdit ? $t('forms.loan.currentBalanceLabel') : $t('forms.loan.initialBalanceLabel')"

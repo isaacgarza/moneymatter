@@ -126,7 +126,7 @@ import * as Tabs from '@/components/lib/ui/tabs';
 import TransactionsList from '@/components/transactions-list/transactions-list.vue';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useAccountsStore } from '@/stores';
-import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES } from '@bt/shared/types';
 import { TableIcon } from '@lucide/vue';
 import { useInfiniteQuery, useQuery } from '@tanstack/vue-query';
 import { storeToRefs } from 'pinia';
@@ -223,8 +223,13 @@ watch(isVehicleNotFound, (notFound) => {
 // A loan is a regular `system` account, so its id can land on this page; the
 // balance/category edits here are rejected for loans, so redirect to the loan page
 // (id IS the account id). Loans shared with the user stay here — the loans page is owner-scoped only.
+// A bank-synced loan stays here too: its synced transactions and sync controls live on this page, and
+// the account details tab links to the loan page.
 const isOwnLoanAccount = computed(
-  () => account.value?.accountCategory === ACCOUNT_CATEGORIES.loan && account.value?.share?.isOwner !== false,
+  () =>
+    account.value?.accountCategory === ACCOUNT_CATEGORIES.loan &&
+    account.value?.type === ACCOUNT_TYPES.system &&
+    account.value?.share?.isOwner !== false,
 );
 
 watch(
