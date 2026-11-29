@@ -126,7 +126,6 @@
       "createDialogDescription": "Represents a single SPV or fund investment. Fees pre-fill from the selected platform; you can override per deal.",
       "editDialogTitle": "Edit deal",
       "editDialogDescription": "Updates apply going forward; historical event values are not retroactively recalculated.",
-      "backToDeals": "Back to deals",
       "edit": "Edit",
       "delete": "Delete",
       "deleteTitle": "Delete deal?",

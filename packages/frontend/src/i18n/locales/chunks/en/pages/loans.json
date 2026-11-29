@@ -121,7 +121,6 @@
       "payment_below_interest": "Planned payment doesn't cover monthly interest – loan would grow."
     },
     "detail": {
-      "backToList": "Back to loans",
       "loadError": "Failed to load this loan.",
       "paidOffBadge": "Paid off",
       "viewAccount": "View synced account",

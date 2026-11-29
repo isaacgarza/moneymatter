@@ -2,7 +2,6 @@
   "optimizations": {
     "title": "Оптимізація",
     "landingDescription": "Інструменти для організації та очищення ваших фінансових даних.",
-    "backToOptimizations": "Назад до оптимізацій",
     "cards": {
       "transfers": {
         "title": "Зіставлення переказів",

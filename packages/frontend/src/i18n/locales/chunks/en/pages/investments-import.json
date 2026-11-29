@@ -2,7 +2,6 @@
   "investmentsImport": {
     "title": "Import transactions",
     "description": "Upload an exchange CSV, a broker PDF, or paste your transaction history. AI will extract buys and sells. You'll review before anything is imported.",
-    "backToPortfolio": "Back to portfolio",
     "upload": {
       "fileTab": "File",
       "pasteTab": "Paste text",

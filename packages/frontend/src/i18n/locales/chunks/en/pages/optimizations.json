@@ -2,7 +2,6 @@
   "optimizations": {
     "title": "Optimizations",
     "landingDescription": "Tools to help you organize and clean up your financial data.",
-    "backToOptimizations": "Back to optimizations",
     "cards": {
       "transfers": {
         "title": "Transfer matching",
