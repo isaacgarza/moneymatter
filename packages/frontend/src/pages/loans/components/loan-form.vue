@@ -156,7 +156,9 @@ const currencyLabel = (item: CurrencyModel): string =>
 // Zero-interest degenerates to B/m. Returns null on missing/non-positive input so the caller can
 // hide the hint. On an on-schedule loan both bases produce the same number.
 const estimatedMinPayment = computed<number | null>(() => {
-  const balance = form.balance ?? form.originalPrincipal;
+  // A synced account already holds what is outstanding, so attaching estimates from that balance.
+  const accountBalance = isAttach.value && props.account ? Math.abs(props.account.currentBalance) : null;
+  const balance = form.balance ?? accountBalance ?? form.originalPrincipal;
   const annualRate = form.interestRate;
   const months = form.termMonths;
   if (!balance || balance <= 0) return null;
@@ -193,6 +195,7 @@ const referencePrincipal = computed<number | null>(() =>
 );
 const balanceExceedsPrincipal = computed(
   () =>
+    !hasBankOwnedBalance.value &&
     referencePrincipal.value !== null &&
     form.balance !== null &&
     Number(form.balance) > Number(referencePrincipal.value),
@@ -302,7 +305,9 @@ const submit = () => {
     accountNumber: form.accountNumber.trim() || null,
   };
 
-  if (isAttach.value && props.account) {
+  if (isAttach.value) {
+    // An attach without its account has nothing to attach to; never fall through to a create payload.
+    if (!props.account) return;
     emit('submit', {
       ...commonFields,
       accountId: props.account.id,

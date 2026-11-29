@@ -4,9 +4,10 @@ import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
 import { useAttachLoan } from '@/composable/data-queries/loans';
+import { isApiErrorWithCode } from '@/js/errors';
 import { captureException } from '@/lib/sentry';
 import { ROUTES_NAMES } from '@/routes';
-import type { AccountModel } from '@bt/shared/types';
+import { API_ERROR_CODES, type AccountModel } from '@bt/shared/types';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -31,6 +32,11 @@ const handleSubmit = async (payload: CreateLoanPayload | UpdateLoanPayload | Att
     await router.push({ name: ROUTES_NAMES.loanDetail, params: { id: loan.id } });
     addNotification({ text: t('forms.loan.notifications.success'), type: NotificationType.success });
   } catch (error) {
+    // The backend's own refusal (already a loan, category not allowed) is localised and says why.
+    if (isApiErrorWithCode(error, API_ERROR_CODES.validationError) && error.data?.message) {
+      addNotification({ text: error.data.message, type: NotificationType.error });
+      return;
+    }
     addNotification({ text: t('forms.loan.notifications.error'), type: NotificationType.error });
     captureException({ error, context: { source: 'attachLoanDialog' } });
   }

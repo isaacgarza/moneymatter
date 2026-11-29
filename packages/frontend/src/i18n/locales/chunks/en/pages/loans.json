@@ -63,7 +63,8 @@
       "unarchiveSuccess": "Loan restored",
       "deleteSuccess": "Loan deleted",
       "deleteError": "Could not delete the loan",
-      "deleteBankOwnedDescription": "Remove the loan details of {name}? The account and its synced transactions stay, and the account becomes a general account.",
+      "deleteBankOwnedDescription": "Remove the loan details of {name}? The account and its synced transactions stay, and its category becomes Uncategorized.",
+      "deleteBankOwnedSuccess": "Loan details removed",
       "deleteBlockedByPayments": "This loan has recorded payments. Delete them first, then you can delete the loan."
     },
     "empty": {
@@ -123,6 +124,7 @@
       "backToList": "Back to loans",
       "loadError": "Failed to load this loan.",
       "paidOffBadge": "Paid off",
+      "viewAccount": "View synced account",
       "bankOwnedNotice": "This loan's balance comes from your bank, so payments are not recorded here. The rate and term feed the payoff projection.",
       "summary": {
         "outstanding": "Current balance",

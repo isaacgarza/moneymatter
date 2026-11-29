@@ -33,6 +33,12 @@
         <SettledBanner v-if="isPaidOff" :loan="loan" class="mb-4" />
         <p v-if="isBankOwned" class="text-muted-foreground mb-4 text-sm">
           {{ $t('loans.detail.bankOwnedNotice') }}
+          <RouterLink
+            :to="{ name: ROUTES_NAMES.account, params: { id: loan.id } }"
+            class="text-primary-text hover:underline"
+          >
+            {{ $t('loans.detail.viewAccount') }}
+          </RouterLink>
         </p>
 
         <!-- Wide layout: `items-start` keeps the right column at natural height instead of stretching to the chart. -->
@@ -52,7 +58,7 @@
             </Card>
             <div class="flex flex-col gap-4">
               <SecuredByCard :loan-account-id="loan.id" />
-              <RecentPayments :loan="loan" />
+              <RecentPayments v-if="!isBankOwned" :loan="loan" />
               <EventsTimeline :events="loan.loanDetails.events" :currency-code="loan.currencyCode" />
             </div>
           </div>
@@ -93,7 +99,7 @@
           </Card>
 
           <SecuredByCard :loan-account-id="loan.id" />
-          <RecentPayments :loan="loan" />
+          <RecentPayments v-if="!isBankOwned" :loan="loan" />
           <EventsTimeline :events="loan.loanDetails.events" :currency-code="loan.currencyCode" />
         </div>
       </div>
@@ -109,6 +115,7 @@ import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/lib/ui/collapsible';
 import { useLoanById } from '@/composable/data-queries/loans';
+import { ROUTES_NAMES } from '@/routes';
 import { ACCOUNT_STATUSES, LOAN_BALANCE_SOURCE } from '@bt/shared/types';
 import { useElementSize } from '@vueuse/core';
 import { ChevronDownIcon } from '@lucide/vue';

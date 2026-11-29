@@ -55,7 +55,8 @@ const { unarchive, isPending: isUnarchivePending } = useUnarchiveLoan();
 // The loan IS an Accounts row; the payment dialog needs that account model to open.
 const loanAccount = computed(() => accountsRecord.value[props.loan.id]);
 const isPaidOff = computed(() => props.loan.projection.isPaidOff);
-// Deleting a synced loan removes only its details; the account and its synced history stay.
+// The bank reports this loan's balance: no payment recording or linking, and deleting removes only the
+// loan details while the account and its synced history stay.
 const isBankOwned = computed(() => props.loan.loanDetails.balanceSource === LOAN_BALANCE_SOURCE.provider);
 
 const isEditDialogOpen = ref(false);
@@ -131,6 +132,12 @@ const handleDelete = async () => {
   try {
     await deleteLoanMutation.mutateAsync({ id: props.loan.id });
     isDeleteDialogOpen.value = false;
+    // A synced loan keeps its account, so land on it rather than on a list it no longer appears in.
+    if (isBankOwned.value) {
+      addNotification({ text: t('loans.settings.deleteBankOwnedSuccess'), type: NotificationType.success });
+      await router.push({ name: ROUTES_NAMES.account, params: { id: props.loan.id } });
+      return;
+    }
     addNotification({ text: t('loans.settings.deleteSuccess'), type: NotificationType.success });
     await router.push({ name: ROUTES_NAMES.loans });
   } catch (error) {

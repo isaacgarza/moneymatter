@@ -1,5 +1,5 @@
 import { LOAN_BALANCE_SOURCE, LOAN_TYPE } from '@bt/shared/types';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 
 import LoanForm from './loan-form.vue';
@@ -30,12 +30,25 @@ const PRINCIPAL_LABEL = 'forms.loan.originalPrincipalLabel';
 const INITIAL_BALANCE_LABEL = 'forms.loan.initialBalanceLabel';
 const CURRENT_BALANCE_LABEL = 'forms.loan.currentBalanceLabel';
 
-const mountForm = (props: Record<string, unknown>) =>
+// The tests pass partial account and loan fixtures; the form reads only the fields they carry.
+const mountForm = (props: { mode: 'create' | 'edit' | 'attach'; account?: object; initialLoan?: object }) =>
   mount(LoanForm, {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    props: props as any,
+    props: props as unknown as InstanceType<typeof LoanForm>['$props'],
     global: { plugins: [i18n], stubs: { HintIcon: true, DesktopOnlyTooltip: true } },
   });
+
+type MountedForm = ReturnType<typeof mountForm>;
+
+const setFormValues = ({ wrapper, values }: { wrapper: MountedForm; values: Record<string, unknown> }) => {
+  const { form } = wrapper.vm as unknown as { form: Record<string, unknown> };
+  Object.assign(form, values);
+};
+
+const submitPayload = async ({ wrapper }: { wrapper: MountedForm }) => {
+  await wrapper.find('form').trigger('submit');
+  await flushPromises();
+  return wrapper.emitted('submit')?.[0]?.[0] as Record<string, unknown> | undefined;
+};
 
 const loanWith = ({ balanceSource }: { balanceSource: LOAN_BALANCE_SOURCE }) => ({
   id: '7',
@@ -80,5 +93,37 @@ describe('LoanForm', () => {
     const wrapper = mountForm({ mode: 'edit', initialLoan: loanWith({ balanceSource: LOAN_BALANCE_SOURCE.engine }) });
 
     expect(wrapper.text()).toContain(CURRENT_BALANCE_LABEL);
+  });
+
+  it('submits an attach payload keyed by the account, without name, currency or balance', async () => {
+    const wrapper = mountForm({ mode: 'attach', account: { id: '3', name: 'Bank loan', currencyCode: 'USD' } });
+    setFormValues({ wrapper, values: { originalPrincipal: 5000, interestRate: 5 } });
+
+    const payload = await submitPayload({ wrapper });
+
+    expect(payload).toMatchObject({ accountId: '3', loanType: LOAN_TYPE.mortgage, originalPrincipal: 5000 });
+    expect(payload).not.toHaveProperty('name');
+    expect(payload).not.toHaveProperty('currencyCode');
+    expect(payload).not.toHaveProperty('initialBalance');
+  });
+
+  it('never sends a balance correction for a loan whose balance the bank reports', async () => {
+    const wrapper = mountForm({ mode: 'edit', initialLoan: loanWith({ balanceSource: LOAN_BALANCE_SOURCE.provider }) });
+    setFormValues({ wrapper, values: { balance: 900 } });
+
+    const payload = await submitPayload({ wrapper });
+
+    expect(payload).toMatchObject({ name: 'Mortgage', interestRate: 4 });
+    expect(payload).not.toHaveProperty('currentBalance');
+    expect(payload).not.toHaveProperty('currentBalanceAsOf');
+  });
+
+  it('sends a balance correction for an engine-owned loan whose balance changed', async () => {
+    const wrapper = mountForm({ mode: 'edit', initialLoan: loanWith({ balanceSource: LOAN_BALANCE_SOURCE.engine }) });
+    setFormValues({ wrapper, values: { balance: 900 } });
+
+    const payload = await submitPayload({ wrapper });
+
+    expect(payload).toMatchObject({ currentBalance: 900 });
   });
 });

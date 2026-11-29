@@ -13,7 +13,6 @@ import { useAccountAccess } from '@/composable/use-account-access';
 import { useAccountCurrencyCode } from '@/composable/use-account-currency-code';
 import { toLocalCurrencyNumber } from '@/js/helpers';
 import { ROUTES_NAMES } from '@/routes';
-import AttachLoanDialog from '@/pages/loans/components/attach-loan-dialog.vue';
 import { useCurrenciesStore } from '@/stores';
 import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES, AccountModel, isDedicatedFlowAccountCategory } from '@bt/shared/types';
 import { ChevronDownIcon, ChevronUpIcon, ExternalLinkIcon } from '@lucide/vue';
@@ -28,6 +27,7 @@ const AccountDefaultPaymentTypeEditPopover = defineAsyncComponent(
   () => import('./account-default-payment-type-edit-popover.vue'),
 );
 const AccountExternalUrlEditPopover = defineAsyncComponent(() => import('./account-external-url-edit-popover.vue'));
+const AttachLoanDialog = defineAsyncComponent(() => import('@/pages/loans/components/attach-loan-dialog.vue'));
 
 const { t } = useI18n();
 
