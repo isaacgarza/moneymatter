@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useAccountAccess } from '@/composable/use-account-access';
+import { useRouteTab } from '@/composable/use-route-tab';
 import { PillTabs } from '@/components/lib/ui/pill-tabs';
 import { Separator } from '@/components/lib/ui/separator';
 import * as Tabs from '@/components/lib/ui/tabs';
@@ -11,7 +12,7 @@ import AccountLinkSection from '@/pages/account/components/account-link-section.
 import SettingToggleVisibility from '@/pages/account/components/setting-toggle-visibility.vue';
 import SharingPanel from '@/pages/account/components/sharing-panel/sharing-panel.vue';
 import { AccountModel, SHARE_PERMISSIONS } from '@bt/shared/types';
-import { computed, ref, toRef } from 'vue';
+import { computed, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
@@ -23,7 +24,6 @@ const props = defineProps<{
 const { isOwner, permission } = useAccountAccess(toRef(() => props.account));
 const canSeeSharingTab = computed(() => isOwner.value || permission.value === SHARE_PERMISSIONS.manage);
 
-const activeTab = ref('details');
 const tabItems = computed(() => {
   const items = [{ value: 'details', label: t('pages.account.tabs.details') }];
   if (isOwner.value) items.push({ value: 'integrations', label: t('pages.account.tabs.integrations') });
@@ -31,6 +31,8 @@ const tabItems = computed(() => {
   items.push({ value: 'settings', label: t('pages.account.tabs.settings') });
   return items;
 });
+
+const activeTab = useRouteTab({ allowed: () => tabItems.value.map((item) => item.value), fallback: 'details' });
 </script>
 
 <template>
