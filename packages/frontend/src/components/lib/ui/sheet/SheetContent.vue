@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Button from '@/components/lib/ui/button/Button.vue';
 import { useDescribedByAttrs } from '@/components/lib/ui/dialog/described-by';
+import { OverlayBackGuard } from '@/components/lib/ui/dialog/overlay-back-guard';
 import { cn } from '@/lib/utils';
 import { XIcon } from '@lucide/vue';
 import {
@@ -52,6 +53,7 @@ const describedByAttrs = useDescribedByAttrs();
       :class="cn(sheetVariants({ side }), props.class)"
       v-bind="{ ...forwarded, ...describedByAttrs, ...$attrs }"
     >
+      <OverlayBackGuard />
       <slot />
 
       <DialogClose

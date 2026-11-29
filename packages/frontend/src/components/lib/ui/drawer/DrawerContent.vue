@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { useDescribedByAttrs } from '@/components/lib/ui/dialog/described-by';
+import { OverlayBackGuard } from '@/components/lib/ui/dialog/overlay-back-guard';
 import { cn } from '@/lib/utils';
 import type { DialogContentEmits, DialogContentProps } from 'reka-ui';
 import { useForwardPropsEmits } from 'reka-ui';
@@ -44,6 +45,7 @@ const describedByAttrs = useDescribedByAttrs();
         <DrawerIndicator />
       </template>
 
+      <OverlayBackGuard />
       <slot />
     </DrawerContent>
   </DrawerPortal>

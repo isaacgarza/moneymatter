@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { OverlayBackGuard } from '@/components/lib/ui/dialog/overlay-back-guard';
 import { cn } from '@/lib/utils';
 import {
   AlertDialogContent,
@@ -33,6 +34,7 @@ const emitsAsProps = useEmitAsProps(emits);
         )
       "
     >
+      <OverlayBackGuard />
       <slot />
     </AlertDialogContent>
   </AlertDialogPortal>
