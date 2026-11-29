@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type CreateLoanPayload, type UpdateLoanPayload } from '@/api/loans';
+import { type AttachLoanPayload, type CreateLoanPayload, type UpdateLoanPayload } from '@/api/loans';
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
@@ -21,7 +21,7 @@ const createLoanMutation = useCreateLoan();
 
 const isOpen = ref(false);
 
-const handleSubmit = async (payload: CreateLoanPayload | UpdateLoanPayload) => {
+const handleSubmit = async (payload: CreateLoanPayload | UpdateLoanPayload | AttachLoanPayload) => {
   try {
     const loan = await createLoanMutation.mutateAsync(payload as CreateLoanPayload);
     // Don't bother with closing dialog, navigating out will do it
