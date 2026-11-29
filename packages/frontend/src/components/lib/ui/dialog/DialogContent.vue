@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Button } from '@/components/lib/ui/button';
 import { useDescribedByAttrs } from '@/components/lib/ui/dialog/described-by';
+import { OverlayBackGuard } from '@/components/lib/ui/dialog/overlay-back-guard';
 import { cn } from '@/lib/utils';
 import { X } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -56,6 +57,7 @@ const describedByAttrs = useDescribedByAttrs();
         )
       "
     >
+      <OverlayBackGuard />
       <slot />
 
       <template v-if="!customClose">

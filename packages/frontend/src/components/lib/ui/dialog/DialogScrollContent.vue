@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { OverlayBackGuard } from '@/components/lib/ui/dialog/overlay-back-guard';
 import { cn } from '@/lib/utils';
 import { X } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -54,6 +55,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
           }
         "
       >
+        <OverlayBackGuard />
         <slot />
 
         <DialogClose class="hover:bg-hover absolute top-3 right-3 rounded-md p-0.5 transition-colors">
