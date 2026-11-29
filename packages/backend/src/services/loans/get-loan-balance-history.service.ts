@@ -1,8 +1,35 @@
 import { LOAN_BALANCE_SOURCE, type LoanBalanceHistoryPoint } from '@bt/shared/types';
 import { getCurrencyDecimals } from '@common/lib/currency-precision';
+import Balances from '@models/balances.model';
+import { getBaseCurrency } from '@models/users-currencies.model';
 import { getLoanById } from '@services/loans/get-loan-by-id.service';
 import { getPostAnchorPaymentLegs } from '@services/loans/get-post-anchor-payment-legs';
 import { replayLoanOutstanding } from '@services/loans/replay-loan-outstanding';
+import { format } from 'date-fns';
+
+/**
+ * A bank-reported loan's series: its own Balances rows, which the sync writes at
+ * the bank's reported balance. Those rows are stored in the owner's base currency,
+ * so they equal the loan-currency figures only when the loan is in that currency.
+ * ceiling: a loan in another currency gets no series. Upgrade trigger: once a synced
+ * loan in a non-base currency needs a chart, store native balances alongside the
+ * base-currency rows.
+ */
+const getProviderLoanBalanceHistory = async ({
+  userId,
+  accountId,
+  currencyCode,
+}: {
+  userId: number;
+  accountId: string;
+  currencyCode: string;
+}): Promise<LoanBalanceHistoryPoint[]> => {
+  const baseCurrency = await getBaseCurrency({ userId });
+  if (baseCurrency?.currencyCode !== currencyCode) return [];
+
+  const rows = await Balances.findAll({ where: { accountId }, order: [['date', 'ASC']] });
+  return rows.map((row) => ({ date: format(row.date, 'yyyy-MM-dd'), amount: row.amount.toNumber() }));
+};
 
 /**
  * Outstanding-balance series of a loan in its native currency: the anchor
@@ -32,10 +59,11 @@ export const getLoanBalanceHistory = async ({
 
   // The replay below needs an anchor snapshot and payment legs, which only a loan
   // the engine owns has: a bank-reported loan's opening balance predates its synced
-  // rows, so replaying it would plot a wrong series.
-  // ceiling: no series for a bank-reported loan. Upgrade trigger: once the loan page
-  // needs a chart for synced loans, build it from the account's own balance history.
-  if (loanDetails.balanceSource === LOAN_BALANCE_SOURCE.provider) return [];
+  // rows, so replaying it would plot a wrong series. Its history is the rows the
+  // sync wrote to Balances instead.
+  if (loanDetails.balanceSource === LOAN_BALANCE_SOURCE.provider) {
+    return getProviderLoanBalanceHistory({ userId, accountId, currencyCode: account.currencyCode });
+  }
 
   const anchorDate = loanDetails.balanceAnchorDate;
 

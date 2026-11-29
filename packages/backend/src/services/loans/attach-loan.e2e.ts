@@ -14,13 +14,20 @@ import { SIMPLEFIN_ACCOUNT_1, getMockedSimplefinAccountSet } from '@tests/mocks/
 import { VALID_SIMPLEFIN_SETUP_TOKEN, getSimplefinAccountsMock } from '@tests/mocks/simplefin/mock-api';
 
 /** A bank-synced account: the only kind loan details can be attached to. */
-const createSyncedAccount = async (): Promise<{ accountId: RecordId; connectionId: string }> => {
+const createSyncedAccount = async ({ currencyCode }: { currencyCode?: string } = {}): Promise<{
+  accountId: RecordId;
+  connectionId: string;
+}> => {
   const { connectionId } = await helpers.bankDataProviders.connectProvider({
     providerType: BANK_PROVIDER_TYPE.SIMPLEFIN,
     credentials: { setupToken: VALID_SIMPLEFIN_SETUP_TOKEN },
     raw: true,
   });
-  global.mswMockServer.use(getSimplefinAccountsMock({ response: getMockedSimplefinAccountSet({}) }));
+  global.mswMockServer.use(
+    getSimplefinAccountsMock({
+      response: getMockedSimplefinAccountSet(currencyCode ? { account1Currency: currencyCode } : {}),
+    }),
+  );
   const { syncedAccounts } = await helpers.bankDataProviders.connectSelectedAccounts({
     connectionId,
     accountExternalIds: [SIMPLEFIN_ACCOUNT_1],
@@ -163,8 +170,19 @@ describe('POST /loans/attach', () => {
   });
 
   describe('on an attached loan', () => {
-    it('has no balance series, because the engine has no anchor to replay', async () => {
-      const { accountId } = await createSyncedAccount();
+    it('plots the balances the sync wrote when the loan is in the base currency', async () => {
+      const { accountId } = await createSyncedAccount({ currencyCode: global.BASE_CURRENCY_CODE });
+      await helpers.attachLoan({ payload: helpers.buildAttachLoanPayload({ accountId }), raw: true });
+      const account = await helpers.getAccount({ id: accountId, raw: true });
+
+      const series = await helpers.getLoanBalanceHistory({ id: accountId, raw: true });
+
+      expect(series.length).toBeGreaterThan(0);
+      expect(series.at(-1)!.amount).toBe(Number(account.currentBalance));
+    });
+
+    it('has no series in another currency, because the stored balances are in the base currency', async () => {
+      const { accountId } = await createSyncedAccount({ currencyCode: 'USD' });
       await helpers.attachLoan({ payload: helpers.buildAttachLoanPayload({ accountId }), raw: true });
 
       const series = await helpers.getLoanBalanceHistory({ id: accountId, raw: true });
