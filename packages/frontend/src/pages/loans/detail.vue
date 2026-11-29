@@ -32,7 +32,7 @@
         <ArchivedBanner v-if="isArchived" :loan="loan" class="mb-4" />
         <SettledBanner v-if="isPaidOff" :loan="loan" class="mb-4" />
         <p v-if="isBankOwned" class="text-muted-foreground mb-4 text-sm">
-          {{ $t('loans.detail.bankOwnedNotice') }}
+          {{ $t(isSynced ? 'loans.detail.bankOwnedNotice' : 'loans.detail.unlinkedNotice') }}
           <RouterLink
             :to="{ name: ROUTES_NAMES.account, params: { id: loan.id } }"
             class="text-primary-text hover:underline"
@@ -116,9 +116,11 @@ import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/lib/ui/collapsible';
 import { useLoanById } from '@/composable/data-queries/loans';
 import { ROUTES_NAMES } from '@/routes';
-import { ACCOUNT_STATUSES, LOAN_BALANCE_SOURCE } from '@bt/shared/types';
+import { useAccountsStore } from '@/stores';
+import { ACCOUNT_STATUSES, ACCOUNT_TYPES, LOAN_BALANCE_SOURCE } from '@bt/shared/types';
 import { useElementSize } from '@vueuse/core';
 import { ChevronDownIcon } from '@lucide/vue';
+import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 
@@ -148,6 +150,14 @@ const isArchived = computed(() => loan.value?.status === ACCOUNT_STATUSES.archiv
 
 // A synced loan's balance is the bank's, so the page offers no payment recording.
 const isBankOwned = computed(() => loan.value?.loanDetails.balanceSource === LOAN_BALANCE_SOURCE.provider);
+
+// Unlinking keeps the loan's provider-owned flag, but nothing syncs it any more: the balance then moves only
+// through ordinary transactions on the account.
+const { accountsRecord } = storeToRefs(useAccountsStore());
+const isSynced = computed(() => {
+  const account = loan.value ? accountsRecord.value[loan.value.id] : undefined;
+  return !!account && account.type !== ACCOUNT_TYPES.system;
+});
 
 // Restructuring (merge + reorder cards) below this width can't be expressed in pure CSS, so JS-measured
 // width drives the switch. The loading skeleton uses a CSS `@3xl/loans-detail` query for the same 768px —
