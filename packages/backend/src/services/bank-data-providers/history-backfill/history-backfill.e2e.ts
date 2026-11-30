@@ -14,7 +14,9 @@ import * as helpers from '@tests/helpers';
 import {
   SIMPLEFIN_ACCOUNT_1,
   SIMPLEFIN_ACCOUNT_2,
+  SIMPLEFIN_CONN_ID,
   getMockedSimplefinAccountSet,
+  getMockedSimplefinAccountSetV2,
   getMockedSimplefinTransactionsOnDaysAgo,
 } from '@tests/mocks/simplefin/data';
 import {
@@ -78,10 +80,11 @@ const requestStartDates = ({ requests }: { requests: URL[] }): number[] =>
 /** A connection with one imported account and a recorder that serves `transactions` by window. */
 const setUp = async ({
   transactions = olderTransactions(),
-}: { transactions?: ReturnType<typeof olderTransactions> } = {}) => {
+  windowed = true,
+}: { transactions?: ReturnType<typeof olderTransactions>; windowed?: boolean } = {}) => {
   const connectionId = await connectSimplefin();
   const [accountId] = await importAccounts({ connectionId });
-  const recorder = createSimplefinAccountsRecorder({ account1Transactions: transactions, windowed: true });
+  const recorder = createSimplefinAccountsRecorder({ account1Transactions: transactions, windowed });
   global.mswMockServer.use(recorder.handler);
   return { connectionId, accountId: accountId!, recorder };
 };
@@ -161,10 +164,13 @@ describe('Bank history backfill', () => {
     });
 
     it('counts what the bank sent apart from what was new when it resends stored transactions', async () => {
-      const { connectionId, accountId } = await setUp({ transactions: getMockedSimplefinTransactionsOnDaysAgo([190]) });
+      const { connectionId, accountId } = await setUp({
+        transactions: getMockedSimplefinTransactionsOnDaysAgo([190]),
+        windowed: false,
+      });
       await setStartDate({ connectionId, daysAgo: 270 });
 
-      // The mock returns the same transaction in every window, so only the first one stores it.
+      // The mock is not windowed, so it returns the same transaction for every window; only the first stores it.
       await runBankHistoryBackfill();
       await runBankHistoryBackfill();
 
@@ -203,6 +209,29 @@ describe('Bank history backfill', () => {
         kind: BANK_HISTORY_EVENT_KIND.windowLoaded,
         message: 'act.missingdata: Transaction listing is incomplete',
       });
+    });
+
+    it('attaches a connection-level bridge notice to the accounts of that connection and no other', async () => {
+      const connectionId = await connectSimplefin();
+      const [accountId] = await importAccounts({ connectionId });
+      global.mswMockServer.use(
+        getSimplefinAccountsMock({
+          response: {
+            ...getMockedSimplefinAccountSetV2(),
+            errlist: [
+              { code: 'con.auth', msg: 'Sign in again at the bank', conn_id: SIMPLEFIN_CONN_ID },
+              { code: 'con.auth', msg: 'Another bank', conn_id: 'CONN-OTHER-BANK' },
+            ],
+          },
+        }),
+      );
+      await setStartDate({ connectionId, daysAgo: 270 });
+
+      await runBankHistoryBackfill();
+
+      expect((await getHistory({ connectionId }))?.accounts).toMatchObject([
+        { accountId, bridgeNotice: 'con.auth: Sign in again at the bank' },
+      ]);
     });
 
     it('stores each transaction once and does nothing further after completion', async () => {

@@ -483,9 +483,11 @@ export class SimplefinProvider extends BaseBankDataProvider {
           created: createdIds.length,
           ...report,
         };
-        // A window the bridge answered with no transactions, or with a notice, is the case the
-        // user cannot tell from a quiet account, so it is logged above info.
-        if (report.fetched === 0 || report.notices.length > 0) {
+        // A history window the bridge answered with nothing, or with a notice, is the case the user
+        // cannot tell from a quiet account, so it is logged above info. The regular sync stays at
+        // info: a dormant account or a standing notice repeats on every sync and would exhaust the
+        // per-message and daily warn budgets that reach Sentry.
+        if (window && (report.fetched === 0 || report.notices.length > 0)) {
           logger.warn('[SimpleFIN] Window returned no transactions or a bridge notice', windowLog);
         } else {
           logger.info('[SimpleFIN] Window synced', windowLog);

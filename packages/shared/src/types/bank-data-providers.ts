@@ -47,7 +47,7 @@ export interface BankHistoryAccountStatus {
   rowsFetched: number;
   /** The oldest posted day (YYYY-MM-DD) the bank has sent for the account; null while it has sent nothing. */
   oldestPosted: string | null;
-  /** The bridge's latest notice about the account's data, e.g. an incomplete transaction listing. */
+  /** The last notice the bridge sent about the account's data, e.g. an incomplete listing; kept through later windows without one. */
   bridgeNotice: string | null;
   lastError: string | null;
 }

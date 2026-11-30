@@ -557,22 +557,56 @@ describe('per-account progress', () => {
   });
 
   it('keeps the oldest posted day the bank has sent, and adds up what it sent', () => {
-    const lower = applyWindowLoaded({
+    // Newest window first, as the cron loads them, so the older day must replace the first one seen.
+    const newer = applyWindowLoaded({
       state: running(),
-      window: window({ from: '2026-03-01', to: '2026-04-15' }),
-      outcome: outcome({ bridgeByAccountId: { 'acc-1': bridge({ fetched: 3, oldestPosted: '2026-03-04' }) } }),
-      lastError: null,
-      now: NOW,
-    });
-    const state = applyWindowLoaded({
-      state: lower,
       window: lastWindow,
       outcome: outcome({ bridgeByAccountId: { 'acc-1': bridge({ fetched: 4, oldestPosted: '2026-04-20' }) } }),
       lastError: null,
       now: NOW,
     });
+    const state = applyWindowLoaded({
+      state: newer,
+      window: window({ from: '2026-03-01', to: '2026-04-15' }),
+      outcome: outcome({ bridgeByAccountId: { 'acc-1': bridge({ fetched: 3, oldestPosted: '2026-03-04' }) } }),
+      lastError: null,
+      now: NOW,
+    });
 
     expect(state.accounts['acc-1']).toMatchObject({ rowsFetched: 7, oldestPosted: '2026-03-04' });
+  });
+
+  it('does not count what the bank sent for a window that is retried because another account failed', () => {
+    const state = applyWindowFailed({
+      state: applyWindowStarted({ state: running(), accountIds: ACCOUNTS }),
+      window: lastWindow,
+      outcome: outcome({
+        accountIds: ACCOUNTS,
+        failedAccountIds: ['acc-2'],
+        createdByAccountId: { 'acc-1': 3 },
+        bridgeByAccountId: { 'acc-1': bridge({ fetched: 5, oldestPosted: '2026-04-20' }) },
+      }),
+      message: '1 account failed',
+      now: NOW,
+    });
+
+    expect(state.accounts['acc-1']).toMatchObject({ rowsLoaded: 3, rowsFetched: 0 });
+  });
+
+  it('reads an event stored before the bank counts existed as having no count', () => {
+    const [stored] = applyWindowLoaded({
+      state: running(),
+      window: lastWindow,
+      outcome: outcome(),
+      lastError: null,
+      now: NOW,
+    }).events;
+    const { fetched: _fetched, ...legacyEvent } = stored!;
+    const legacy: HistoryBackfillState = { ...running(), events: [legacyEvent as never] };
+
+    expect(toHistoryStatus({ state: legacy, now: NOW, dailyCap: 5, windowDays: WINDOW_DAYS }).events[0]).toMatchObject({
+      fetched: null,
+    });
   });
 
   it('records a bridge notice on the account and the event, and keeps it through a window without one', () => {

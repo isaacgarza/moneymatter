@@ -150,11 +150,14 @@ const applyOutcome = ({
         return { ...progress, state: BANK_HISTORY_ACCOUNT_STATE.failed, lastError: message };
       }
       const bridge = outcome.bridgeByAccountId[accountId];
+      // A window another account failed for is requested again, so counting what the bank sent now
+      // would count it once per retry. Rows stored are safe to add: a retry stores none of them twice.
+      const windowRetried = outcome.failedAccountIds.length > 0;
       return {
         state: BANK_HISTORY_ACCOUNT_STATE.loaded,
         loadedFrom: earlierDay({ a: progress.loadedFrom, b: windowFrom }),
         rowsLoaded: progress.rowsLoaded + (outcome.createdByAccountId[accountId] ?? 0),
-        rowsFetched: progress.rowsFetched + (bridge?.fetched ?? 0),
+        rowsFetched: progress.rowsFetched + (windowRetried ? 0 : (bridge?.fetched ?? 0)),
         oldestPosted: earlierOptionalDay({ a: progress.oldestPosted, b: bridge?.oldestPosted ?? null }),
         bridgeNotice: bridge && bridge.notices.length > 0 ? bridge.notices.join('; ') : progress.bridgeNotice,
         lastError: null,
@@ -438,6 +441,7 @@ export const toHistoryStatus = ({
       ...NEW_ACCOUNT_PROGRESS,
       ...progress,
     })),
-    events: state.events.toReversed(),
+    // Events stored before `fetched` existed have no such key.
+    events: state.events.toReversed().map((event) => ({ ...event, fetched: event.fetched ?? null })),
   };
 };
