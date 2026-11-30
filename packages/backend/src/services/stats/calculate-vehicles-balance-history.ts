@@ -3,10 +3,10 @@ import { Money } from '@common/types/money';
 import { logger } from '@js/utils';
 import AccountValuations from '@models/account-valuations.model';
 import Accounts from '@models/accounts.model';
+import AssetDetails from '@models/asset-details.model';
 import ExchangeRates from '@models/exchange-rates.model';
 import UserExchangeRates from '@models/user-exchange-rates.model';
 import UsersCurrencies from '@models/users-currencies.model';
-import Vehicles from '@models/vehicles.model';
 import { latestValuationOnOrBefore } from '@services/account-valuations/latest-valuation';
 import { API_LAYER_BASE_CURRENCY_CODE } from '@services/exchange-rates/constants';
 import { buildUsdRateLookup } from '@services/stats/build-usd-rate-lookup';
@@ -53,8 +53,8 @@ interface VehicleCompute {
   /** Decimals of the account currency: the scale of every anchor and per-day value of this vehicle. */
   accountDecimals: number;
   purchaseDate: string;
-  vehicleClass: Vehicles['vehicleClass'];
-  preset: Vehicles['depreciationPreset'];
+  vehicleClass: AssetDetails['vehicleClass'];
+  preset: AssetDetails['depreciationPreset'];
   customAnnualRatePct: number | null;
   salvageFloorPct: number;
   /**
@@ -95,7 +95,7 @@ export const calculateVehiclesBalanceHistory = async ({
 }): Promise<Map<string, number> | null> => {
   const [userBaseCurrency, vehicles] = await Promise.all([
     userBaseCurrencyPromise,
-    Vehicles.findAll({
+    AssetDetails.findAll({
       where: { userId },
       include: [{ model: Accounts, attributes: ['id', 'currencyCode', 'excludeFromStats'] }],
     }),

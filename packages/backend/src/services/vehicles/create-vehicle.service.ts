@@ -3,7 +3,7 @@ import { getCurrencyDecimals } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
 import { ValidationError } from '@js/errors';
 import { createAccount as createAccountInDb } from '@models/accounts.model';
-import Vehicles from '@models/vehicles.model';
+import AssetDetails from '@models/asset-details.model';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { ensureUserCurrencyConnected } from '@services/sharing/auth/ensure-currency-connected.service';
@@ -100,7 +100,7 @@ const createVehicleImpl = async (params: CreateVehicleParams) => {
     throw new ValidationError({ message: 'Failed to create vehicle account' });
   }
 
-  const vehicle = await Vehicles.create({
+  const vehicle = await AssetDetails.create({
     accountId: account.id,
     userId,
     make,
@@ -123,7 +123,7 @@ const createVehicleImpl = async (params: CreateVehicleParams) => {
 export const createVehicle = withTransaction(createVehicleImpl);
 
 const loadVehicleWithAccount = async ({ vehicleId }: { vehicleId: string }) => {
-  return Vehicles.findByPk(vehicleId, {
+  return AssetDetails.findByPk(vehicleId, {
     include: VEHICLE_RESPONSE_INCLUDE,
   });
 };

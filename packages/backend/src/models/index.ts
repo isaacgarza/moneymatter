@@ -7,6 +7,7 @@ import AccountValuationsModel from './account-valuations.model';
 import AccountGroupingModel from './accounts-groups/account-grouping.model';
 import AccountGroupsModel from './accounts-groups/account-groups.model';
 import AccountsModel from './accounts.model';
+import AssetDetailsModel from './asset-details.model';
 import BalancesModel from './balances.model';
 import BankDataProviderConnectionsModel from './bank-data-provider-connections.model';
 import BillingSubscriptionsModel from './billing-subscriptions.model';
@@ -78,7 +79,6 @@ import UserExchangeRatesModel from './user-exchange-rates.model';
 import UserSettingsModel from './user-settings.model';
 import UsersCurrenciesModel from './users-currencies.model';
 import UsersModel from './users.model';
-import VehiclesModel from './vehicles.model';
 import VentureDealsModel from './venture/venture-deals.model';
 import VentureEventLinksModel from './venture/venture-event-links.model';
 import VentureEventsModel from './venture/venture-events.model';
@@ -163,7 +163,7 @@ const models = [
   VentureDealsModel,
   VentureEventsModel,
   VentureEventLinksModel,
-  VehiclesModel,
+  AssetDetailsModel,
   LoanDetailsModel,
   AccountLinksModel,
   AccountValuationsModel,

@@ -1,6 +1,6 @@
 import { t } from '@i18n/index';
 import { NotFoundError } from '@js/errors';
-import type Vehicles from '@models/vehicles.model';
+import type AssetDetails from '@models/asset-details.model';
 import { serializeVehicle } from '@root/serializers/vehicles.serializer';
 
 /**
@@ -9,7 +9,7 @@ import { serializeVehicle } from '@root/serializers/vehicles.serializer';
  * another user shared, which the caller can read but not change. Left out: the owner id, the
  * account's balances at the start, credit limit, bank link and logo fields, and audit timestamps.
  */
-export function presentVehicle({ vehicle, userId }: { vehicle: Vehicles | null | undefined; userId: number }) {
+export function presentVehicle({ vehicle, userId }: { vehicle: AssetDetails | null | undefined; userId: number }) {
   // A vehicle is always loaded with its account; the service types allow null on a missing row.
   if (!vehicle) throw new NotFoundError({ message: t({ key: 'vehicles.notFound' }) });
 

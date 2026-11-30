@@ -2,7 +2,7 @@ import { RESOURCE_TYPES, SHARE_PERMISSIONS } from '@bt/shared/types';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
 import { NotFoundError } from '@js/errors';
-import Vehicles from '@models/vehicles.model';
+import AssetDetails from '@models/asset-details.model';
 import { withTransaction } from '@services/common/with-transaction';
 import { canUserAccessResource } from '@services/sharing/auth/can-user-access-resource.service';
 
@@ -17,7 +17,7 @@ interface GetVehicleParams {
 const getVehicleImpl = async ({ userId, vehicleId }: GetVehicleParams) => {
   const message = t({ key: 'vehicles.notFound' });
   const vehicle = await findOrThrowNotFound({
-    query: Vehicles.findByPk(vehicleId, { attributes: ['accountId'] }),
+    query: AssetDetails.findByPk(vehicleId, { attributes: ['accountId'] }),
     message,
   });
   const access = await canUserAccessResource({
@@ -35,7 +35,7 @@ const getVehicleImpl = async ({ userId, vehicleId }: GetVehicleParams) => {
   // today's depreciated value (~€65k) until the cache expires.
   await refreshVehicleValueIfStale({ vehicleId, force: true });
 
-  return Vehicles.findByPk(vehicleId, {
+  return AssetDetails.findByPk(vehicleId, {
     include: VEHICLE_RESPONSE_INCLUDE,
   });
 };

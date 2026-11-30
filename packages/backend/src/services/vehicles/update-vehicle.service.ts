@@ -1,7 +1,7 @@
 import { DEPRECIATION_PRESET, VEHICLE_CLASS } from '@bt/shared/types';
 import { ValidationError } from '@js/errors';
 import Accounts from '@models/accounts.model';
-import Vehicles from '@models/vehicles.model';
+import AssetDetails from '@models/asset-details.model';
 import { withTransaction } from '@services/common/with-transaction';
 
 import { findVehicleOrThrow, VEHICLE_RESPONSE_INCLUDE } from './helpers';
@@ -61,7 +61,7 @@ const updateVehicleImpl = async (params: UpdateVehicleParams) => {
     await refreshVehicleValueIfStale({ vehicleId, force: true });
   }
 
-  return Vehicles.findByPk(vehicleId, {
+  return AssetDetails.findByPk(vehicleId, {
     include: VEHICLE_RESPONSE_INCLUDE,
   });
 };

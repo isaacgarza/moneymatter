@@ -4,8 +4,8 @@ import { NotFoundError } from '@js/errors';
 import { logger } from '@js/utils';
 import AccountValuations from '@models/account-valuations.model';
 import Accounts from '@models/accounts.model';
+import AssetDetails from '@models/asset-details.model';
 import Balances from '@models/balances.model';
-import Vehicles from '@models/vehicles.model';
 import { latestValuationOnOrBefore } from '@services/account-valuations/latest-valuation';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
@@ -43,7 +43,7 @@ const refreshVehicleValueIfStaleImpl = async ({
   force = false,
   asOf,
 }: RefreshSingleParams): Promise<RefreshSingleResult> => {
-  const vehicle = await Vehicles.findByPk(vehicleId, { include: [{ model: Accounts }] });
+  const vehicle = await AssetDetails.findByPk(vehicleId, { include: [{ model: Accounts }] });
 
   if (!vehicle) {
     throw new NotFoundError({ message: 'Vehicle not found' });
@@ -154,7 +154,7 @@ export const refreshStaleVehicleValuesForUser = async ({
     return { refreshedCount: 0 };
   }
 
-  const vehicles = await Vehicles.findAll({
+  const vehicles = await AssetDetails.findAll({
     where: { accountId: await getAccessibleAccountIdsForUser({ userId }) },
     attributes: ['id', 'valueLastComputedAt'],
   });

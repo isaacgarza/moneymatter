@@ -5,7 +5,7 @@ import { t } from '@i18n/index';
 import { NotFoundError } from '@js/errors';
 import AccountValuations from '@models/account-valuations.model';
 import Accounts from '@models/accounts.model';
-import Vehicles from '@models/vehicles.model';
+import AssetDetails from '@models/asset-details.model';
 import { withTransaction } from '@services/common/with-transaction';
 import { canUserAccessResource } from '@services/sharing/auth/can-user-access-resource.service';
 import { refreshVehicleValueIfStale } from '@services/vehicles/refresh-vehicle-value.service';
@@ -24,7 +24,7 @@ const serializeAccountValuation = (valuation: AccountValuations): AccountValuati
  * agree. Other categories own no derived value yet.
  */
 const refreshDerivedValue = async ({ accountId }: { accountId: string }): Promise<Money | null> => {
-  const vehicle = await Vehicles.findOne({ where: { accountId }, attributes: ['id'] });
+  const vehicle = await AssetDetails.findOne({ where: { accountId }, attributes: ['id'] });
   if (!vehicle) return null;
   await vehicle.update({ valueLastComputedAt: null });
   const refreshed = await refreshVehicleValueIfStale({ vehicleId: vehicle.id, force: true });

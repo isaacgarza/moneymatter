@@ -2,7 +2,7 @@ import { ACCOUNT_CATEGORIES, DEPRECIATION_PRESET, VEHICLE_CLASS } from '@bt/shar
 import { Money } from '@common/types/money';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { NotFoundError, ValidationError } from '@js/errors';
-import type Vehicles from '@models/vehicles.model';
+import type AssetDetails from '@models/asset-details.model';
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
 import { createVehicle } from '@services/vehicles/create-vehicle.service';
 import { deleteVehicle } from '@services/vehicles/delete-vehicle.service';
@@ -97,7 +97,7 @@ const makeVehicle = (patch: Record<string, unknown> = {}, ownerId = 42) =>
       logoColor: null,
     },
     ...patch,
-  }) as unknown as Vehicles;
+  }) as unknown as AssetDetails;
 
 /** What an assistant sees of that vehicle. */
 const presentedVehicle = (patch: Record<string, unknown> = {}) => ({

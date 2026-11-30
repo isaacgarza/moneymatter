@@ -72,6 +72,8 @@ function resolveColumn({
  */
 const RELOCATED_LEGACY_COLUMNS: Record<string, MoneyColumnSpec> = {
   'Vehicles.valueAnchor': { table: 'AccountValuations', column: 'value' },
+  // The vehicles table became `AssetDetails`; the archive file is still `vehicles`.
+  'Vehicles.purchasePrice': { table: 'AssetDetails', column: 'purchasePrice' },
 };
 
 const relocateLegacyColumn = ({ table, column }: MoneyColumnSpec): MoneyColumnSpec =>
