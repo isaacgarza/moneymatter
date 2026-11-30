@@ -49,17 +49,12 @@ describe('account category derived lists', () => {
         ACCOUNT_CATEGORIES.cash,
         ACCOUNT_CATEGORIES.saving,
         ACCOUNT_CATEGORIES.creditCard,
-        ACCOUNT_CATEGORIES.overdraft,
       ]),
     );
   });
 
   it('net worth liability kinds', () => {
-    expect([...NET_WORTH_LIABILITY_KINDS]).toEqual([
-      ACCOUNT_CATEGORIES.creditCard,
-      ACCOUNT_CATEGORIES.loan,
-      ACCOUNT_CATEGORIES.overdraft,
-    ]);
+    expect([...NET_WORTH_LIABILITY_KINDS]).toEqual([ACCOUNT_CATEGORIES.creditCard, ACCOUNT_CATEGORIES.loan]);
   });
 
   it('only vehicle and loan leave the banking section; investment and crypto stay in it', () => {
@@ -92,7 +87,7 @@ describe('account kinds', () => {
       ACCOUNT_CATEGORIES.cash,
       ACCOUNT_CATEGORIES.saving,
     ]);
-    expect(kindOf('credit')).toEqual([ACCOUNT_CATEGORIES.creditCard, ACCOUNT_CATEGORIES.overdraft]);
+    expect(kindOf('credit')).toEqual([ACCOUNT_CATEGORIES.creditCard]);
     expect(kindOf('investment')).toEqual([ACCOUNT_CATEGORIES.investment, ACCOUNT_CATEGORIES.crypto]);
     expect(kindOf('asset')).toEqual([ACCOUNT_CATEGORIES.vehicle]);
     expect(kindOf('loan')).toEqual([ACCOUNT_CATEGORIES.loan]);
@@ -107,7 +102,7 @@ describe('account kinds', () => {
 
   it('isLiabilityCategory is true only for credit and loan kinds', () => {
     const liabilities = Object.values(ACCOUNT_CATEGORIES).filter(isLiabilityCategory);
-    expect(liabilities).toEqual([ACCOUNT_CATEGORIES.creditCard, ACCOUNT_CATEGORIES.loan, ACCOUNT_CATEGORIES.overdraft]);
+    expect(liabilities).toEqual([ACCOUNT_CATEGORIES.creditCard, ACCOUNT_CATEGORIES.loan]);
   });
 
   it('an unknown category behaves as a plain deposit', () => {
@@ -136,7 +131,7 @@ describe('account kinds', () => {
   it('getAccountCategoriesOfKind lists the categories of each kind', () => {
     expect(getAccountCategoriesOfKind('loan')).toEqual([ACCOUNT_CATEGORIES.loan]);
     expect(getAccountCategoriesOfKind('asset')).toEqual([ACCOUNT_CATEGORIES.vehicle]);
-    expect(getAccountCategoriesOfKind('credit')).toEqual([ACCOUNT_CATEGORIES.creditCard, ACCOUNT_CATEGORIES.overdraft]);
+    expect(getAccountCategoriesOfKind('credit')).toEqual([ACCOUNT_CATEGORIES.creditCard]);
   });
 });
 
@@ -145,7 +140,7 @@ describe('category conversions', () => {
 
   it('moves between categories without a detail directly', () => {
     expect(convert(ACCOUNT_CATEGORIES.general, ACCOUNT_CATEGORIES.checking)).toBe('direct');
-    expect(convert(ACCOUNT_CATEGORIES.creditCard, ACCOUNT_CATEGORIES.overdraft)).toBe('direct');
+    expect(convert(ACCOUNT_CATEGORIES.checking, ACCOUNT_CATEGORIES.saving)).toBe('direct');
   });
 
   it('moves an account into loan by attaching loan details', () => {

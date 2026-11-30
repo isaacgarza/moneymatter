@@ -17,6 +17,7 @@
  * Connection settings come from MIGCHECK_DB_HOST, MIGCHECK_DB_PORT, MIGCHECK_DB_USER and
  * MIGCHECK_DB_PASSWORD (defaults: 127.0.0.1, 55432, postgres, test).
  */
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { Sequelize } from 'sequelize-typescript';
 
@@ -91,6 +92,99 @@ const pendingNames = async ({ umzug }: { umzug: ReturnType<typeof makeUmzug> }):
   return pending.map((entry) => entry.file.replace(/\.(js|ts)$/, ''));
 };
 
+let fillerCounter = 0;
+
+/**
+ * A value of the column's type, for a required column the scenario did not state. Distinct per call
+ * so a unique column does not collide across rows.
+ */
+const placeholderValue = async ({
+  sequelize,
+  table,
+  column,
+  dataType,
+  udtName,
+}: {
+  sequelize: Sequelize;
+  table: string;
+  column: string;
+  dataType: string;
+  udtName: string;
+}): Promise<unknown> => {
+  fillerCounter += 1;
+  switch (dataType) {
+    case 'integer':
+    case 'bigint':
+    case 'smallint':
+    case 'numeric':
+    case 'double precision':
+    case 'real':
+      return 0;
+    case 'character varying':
+    case 'character':
+    case 'text':
+      return String(fillerCounter);
+    case 'boolean':
+      return false;
+    case 'timestamp with time zone':
+    case 'timestamp without time zone':
+      return '2026-01-01T00:00:00Z';
+    case 'date':
+      return '2026-01-01';
+    case 'uuid':
+      return randomUUID();
+    case 'json':
+    case 'jsonb':
+      return {};
+    case 'ARRAY':
+      return '{}';
+    case 'USER-DEFINED': {
+      const [labels] = await sequelize.query(
+        `SELECT e.enumlabel FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid
+         WHERE t.typname = :udtName ORDER BY e.enumsortorder LIMIT 1`,
+        { replacements: { udtName } },
+      );
+      const label = (labels as { enumlabel: string }[])[0]?.enumlabel;
+      if (label !== undefined) return label;
+      break;
+    }
+  }
+  throw new Error(`No placeholder for required column ${table}.${column} (${dataType}); state it in the scenario`);
+};
+
+/** Adds a placeholder for every required column without a default that the scenario left out. */
+const withRequiredColumns = async ({
+  sequelize,
+  table,
+  values,
+}: {
+  sequelize: Sequelize;
+  table: string;
+  values: Record<string, unknown>;
+}): Promise<Record<string, unknown>> => {
+  const [columns] = await sequelize.query(
+    `SELECT column_name, data_type, udt_name FROM information_schema.columns
+     WHERE table_schema = 'public' AND table_name = :table AND is_nullable = 'NO' AND column_default IS NULL`,
+    { replacements: { table } },
+  );
+  const filled = { ...values };
+  for (const { column_name, data_type, udt_name } of columns as {
+    column_name: string;
+    data_type: string;
+    udt_name: string;
+  }[]) {
+    if (column_name in filled) continue;
+    filled[column_name] = await placeholderValue({
+      sequelize,
+      table,
+      column: column_name,
+      dataType: data_type,
+      udtName: udt_name,
+    });
+  }
+  return filled;
+};
+
 const makeContext = ({
   sequelize,
   scenario,
@@ -111,7 +205,8 @@ const makeContext = ({
     exec: async (sql, replacements) => {
       await sequelize.query(sql, { replacements });
     },
-    insert: async ({ table, values }) => {
+    insert: async ({ table, values: stated }) => {
+      const values = await withRequiredColumns({ sequelize, table, values: stated });
       const columns = Object.keys(values);
       const placeholders = columns.map((column) => `:${column}`);
       const replacements = Object.fromEntries(

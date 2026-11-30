@@ -151,7 +151,6 @@ describe('[Stats] Net worth history', () => {
       expect(monthTwoAgo!.assets.cash).toBe(1000);
       expect(monthTwoAgo!.liabilities[ACCOUNT_CATEGORIES.creditCard]).toBe(-500);
       expect(monthTwoAgo!.liabilities[ACCOUNT_CATEGORIES.loan]).toBe(-200_000);
-      expect(monthTwoAgo!.liabilities[ACCOUNT_CATEGORIES.overdraft]).toBe(0);
       expect(monthTwoAgo!.liabilitiesTotal).toBe(-200_500);
       expect(monthTwoAgo!.netWorth).toBe(-199_500);
 
@@ -167,7 +166,6 @@ describe('[Stats] Net worth history', () => {
       expect(current!.assets.cash).toBe(1500);
       expect(current!.liabilities[ACCOUNT_CATEGORIES.creditCard]).toBe(-500);
       expect(current!.liabilities[ACCOUNT_CATEGORIES.loan]).toBe(-200_000);
-      expect(current!.liabilities[ACCOUNT_CATEGORIES.overdraft]).toBe(0);
       expect(current!.liabilitiesTotal).toBe(-200_500);
       expect(current!.netWorth).toBe(-199_000);
     });
@@ -187,7 +185,6 @@ describe('[Stats] Net worth history', () => {
         expect(point.assets.ventures).toBe(0);
         expect(point.liabilities[ACCOUNT_CATEGORIES.creditCard]).toBe(0);
         expect(point.liabilities[ACCOUNT_CATEGORIES.loan]).toBe(0);
-        expect(point.liabilities[ACCOUNT_CATEGORIES.overdraft]).toBe(0);
         expect(point.liabilitiesTotal).toBe(0);
         expect(point.netWorth).toBe(0);
       }
@@ -367,7 +364,7 @@ describe('[Stats] Net worth history', () => {
       expect(withCashPoint.netWorth).toBe(2000);
     }, 60_000);
 
-    it('folds an overdrawn deposit account and an owing overdraft account into one overdraft liability, keeping cash non-negative', async () => {
+    it('folds an overdrawn deposit account and an owing card into one credit liability, keeping cash non-negative', async () => {
       const from = formatDay(startOfMonth(new Date()));
       const to = formatDay(new Date());
 
@@ -391,16 +388,16 @@ describe('[Stats] Net worth history', () => {
         raw: true,
       });
 
-      const overdraftAccount = await helpers.createAccount({
+      const creditCardAccount = await helpers.createAccount({
         payload: helpers.buildAccountPayload({
-          accountCategory: ACCOUNT_CATEGORIES.overdraft,
+          accountCategory: ACCOUNT_CATEGORIES.creditCard,
           initialBalance: 0,
         }),
         raw: true,
       });
       await helpers.createTransaction({
         payload: helpers.buildTransactionPayload({
-          accountId: overdraftAccount.id,
+          accountId: creditCardAccount.id,
           amount: 250,
           transactionType: TRANSACTION_TYPES.expense,
         }),
@@ -412,11 +409,10 @@ describe('[Stats] Net worth history', () => {
       expect(result.points).toHaveLength(1);
       const point = result.points[0]!;
       // `cash` sums only the positive accounts. Both owed balances land in the single
-      // overdraft kind; there is no separate bucket for an overdrawn plain account.
+      // credit-card kind; there is no separate bucket for an overdrawn plain account.
       expect(point.assets.cash).toBe(1000);
       expect(point.assetsTotal).toBe(1000);
-      expect(point.liabilities[ACCOUNT_CATEGORIES.overdraft]).toBe(-400);
-      expect(point.liabilities[ACCOUNT_CATEGORIES.creditCard]).toBe(0);
+      expect(point.liabilities[ACCOUNT_CATEGORIES.creditCard]).toBe(-400);
       expect(point.liabilitiesTotal).toBe(-400);
       expect(point.netWorth).toBe(600);
     }, 60_000);

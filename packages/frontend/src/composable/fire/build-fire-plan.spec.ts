@@ -22,7 +22,6 @@ const point = ({
   vehicles = 0,
   ventures = 0,
   creditCard = 0,
-  overdraft = 0,
   loan = 0,
 }: {
   date?: string;
@@ -31,7 +30,6 @@ const point = ({
   vehicles?: number;
   ventures?: number;
   creditCard?: number;
-  overdraft?: number;
   loan?: number;
 }): NetWorthHistoryPoint => ({
   date,
@@ -39,11 +37,10 @@ const point = ({
   assetsTotal: cash + investments + vehicles + ventures,
   liabilities: {
     [ACCOUNT_CATEGORIES.creditCard]: creditCard,
-    [ACCOUNT_CATEGORIES.overdraft]: overdraft,
     [ACCOUNT_CATEGORIES.loan]: loan,
   },
-  liabilitiesTotal: creditCard + overdraft + loan,
-  netWorth: cash + investments + vehicles + ventures + creditCard + overdraft + loan,
+  liabilitiesTotal: creditCard + loan,
+  netWorth: cash + investments + vehicles + ventures + creditCard + loan,
 });
 
 const cashFlowPeriods = ({ months, expenses = 3_000 }: { months: number; expenses?: number }): CashFlowPeriodData[] =>
@@ -394,15 +391,14 @@ describe('buildFirePlan balance composition', () => {
   const points = [
     point({
       cash: 10_000,
-      creditCard: -10_000,
-      overdraft: -5_000,
+      creditCard: -15_000,
       investments: 100_000,
       vehicles: 20_000,
       ventures: 5_000,
     }),
   ];
 
-  it('nets cards and overdrafts into accounts and honours the vehicle and venture switches', () => {
+  it('nets cards into accounts and honours the vehicle and venture switches', () => {
     const plan = build({ fire: { ...READY, includeVehicles: true }, points });
     expect(plan.inputs.buckets.accounts).toBe(-5_000);
     expect(plan.inputs.balance).toBe(115_000);

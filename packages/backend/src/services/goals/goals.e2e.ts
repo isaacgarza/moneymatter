@@ -243,8 +243,8 @@ describe('Goal account eligibility', () => {
     expect(await helpers.listGoals({ raw: true })).toEqual([]);
   });
 
-  it.each([ACCOUNT_CATEGORIES.creditCard, ACCOUNT_CATEGORIES.overdraft])('rejects a %s account', async (category) => {
-    const account = await createAccountOf({ accountCategory: category });
+  it('rejects a credit card account', async () => {
+    const account = await createAccountOf({ accountCategory: ACCOUNT_CATEGORIES.creditCard });
 
     const response = await helpers.createGoal({
       payload: { accounts: [{ accountId: account.id, sharePercent: 100 }] },
@@ -261,9 +261,8 @@ describe('Goal account eligibility', () => {
       fn: () => helpers.createAccount({ raw: true }),
     });
     const creditCard = await createAccountOf({ accountCategory: ACCOUNT_CATEGORIES.creditCard });
-    const overdraft = await createAccountOf({ accountCategory: ACCOUNT_CATEGORIES.overdraft });
 
-    for (const accountId of [foreignAccount.id, creditCard.id, overdraft.id]) {
+    for (const accountId of [foreignAccount.id, creditCard.id]) {
       const response = await helpers.updateGoal({
         goalId: goal.id,
         payload: { accounts: [{ accountId, sharePercent: 50 }] },

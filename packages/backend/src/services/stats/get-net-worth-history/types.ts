@@ -6,7 +6,7 @@ export interface NetWorthHistoryPointMinor {
   date: string;
   /**
    * Balance per asset kind. `cash` folds every non-liability account (signed, so
-   * an overdrawn one subtracts) plus any credit-card/overdraft account holding a
+   * an overdrawn one subtracts) plus any credit-card account holding a
    * positive balance; `investments` is portfolios (holdings + cash); `vehicles`
    * and `ventures` are their valued balances.
    */
@@ -14,8 +14,8 @@ export interface NetWorthHistoryPointMinor {
   /** Sum of the `assets` values. */
   assetsTotal: MinorUnits;
   /**
-   * Balance per liability account category. Credit-card and overdraft carry only
-   * their owing accounts (values ≤ 0) — a positive balance on those accounts
+   * Balance per liability account category. Credit-card carries only its owing
+   * accounts and overdrawn deposit accounts (values ≤ 0) — a positive balance on those accounts
    * counts as `assets.cash` instead; loan carries its whole signed value.
    */
   liabilities: Record<NetWorthLiabilityKind, MinorUnits>;

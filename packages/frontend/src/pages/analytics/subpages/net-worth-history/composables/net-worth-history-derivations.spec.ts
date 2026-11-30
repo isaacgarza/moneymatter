@@ -25,7 +25,8 @@ import {
 
 const CREDIT_CARD = ACCOUNT_CATEGORIES.creditCard as NetWorthLiabilityKind;
 const LOAN = ACCOUNT_CATEGORIES.loan as NetWorthLiabilityKind;
-const OVERDRAFT = ACCOUNT_CATEGORIES.overdraft as NetWorthLiabilityKind;
+// A kind a stored selection can still name after it left the registry.
+const REMOVED_KIND = 'overdraft' as NetWorthLiabilityKind;
 
 const CASH: NetWorthAssetKind = 'cash';
 const INVESTMENTS: NetWorthAssetKind = 'investments';
@@ -41,7 +42,6 @@ const buildPoint = ({
   ventures = 0,
   creditCard = 0,
   loan = 0,
-  overdraft = 0,
 }: {
   date: string;
   assets?: number;
@@ -50,16 +50,15 @@ const buildPoint = ({
   ventures?: number;
   creditCard?: number;
   loan?: number;
-  overdraft?: number;
 }): NetWorthHistoryPoint => {
   const assetsByKind = { cash: assets, investments, vehicles, ventures };
   const assetsTotal = assets + investments + vehicles + ventures;
-  const liabilitiesTotal = creditCard + loan + overdraft;
+  const liabilitiesTotal = creditCard + loan;
   return {
     date,
     assets: assetsByKind,
     assetsTotal,
-    liabilities: { 'credit-card': creditCard, loan, overdraft },
+    liabilities: { 'credit-card': creditCard, loan },
     liabilitiesTotal,
     netWorth: assetsTotal + liabilitiesTotal,
   };
@@ -112,11 +111,11 @@ describe('resolveSelectedKinds', () => {
   });
 
   it('drops stored kinds absent from the loaded series', () => {
-    expect(resolveSelectedKinds({ stored: [OVERDRAFT, LOAN], available: [LOAN] })).toEqual([LOAN]);
+    expect(resolveSelectedKinds({ stored: [REMOVED_KIND, LOAN], available: [LOAN] })).toEqual([LOAN]);
   });
 
   it('falls back to all when nothing stored survives', () => {
-    expect(resolveSelectedKinds({ stored: [OVERDRAFT], available: [CREDIT_CARD] })).toEqual([CREDIT_CARD]);
+    expect(resolveSelectedKinds({ stored: [REMOVED_KIND], available: [CREDIT_CARD] })).toEqual([CREDIT_CARD]);
   });
 
   it('resolves asset kinds through the same generic helper', () => {
@@ -161,14 +160,14 @@ describe('buildDisplayPoints', () => {
 
   it('matches the server totals when every kind is selected', () => {
     const [point] = buildDisplayPoints({
-      points: [buildPoint({ date: '2026-01-31', assets: 1000, creditCard: -100, loan: -400, overdraft: -50 })],
+      points: [buildPoint({ date: '2026-01-31', assets: 1000, creditCard: -100, loan: -400 })],
       selectedAssetKinds: ALL_ASSET_KINDS,
-      selectedLiabilityKinds: [CREDIT_CARD, LOAN, OVERDRAFT],
+      selectedLiabilityKinds: [CREDIT_CARD, LOAN],
     });
 
     expect(point!.assetsTotal).toBe(1000);
-    expect(point!.liabilitiesTotal).toBe(-550);
-    expect(point!.netWorth).toBe(450);
+    expect(point!.liabilitiesTotal).toBe(-500);
+    expect(point!.netWorth).toBe(500);
   });
 });
 

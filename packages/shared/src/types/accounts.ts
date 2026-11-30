@@ -59,7 +59,6 @@ export enum ACCOUNT_CATEGORIES {
   saving = 'saving',
   investment = 'investment',
   loan = 'loan',
-  overdraft = 'overdraft',
   crypto = 'crypto',
   vehicle = 'vehicle',
 }
@@ -210,13 +209,6 @@ export const ACCOUNT_CATEGORY_REGISTRY = {
     color: 'checking',
     kind: 'loan',
   }),
-  [ACCOUNT_CATEGORIES.overdraft]: definition({
-    labelKey: 'common.accountCategories.overdraft',
-    icon: 'credit-card',
-    color: 'credit',
-    kind: 'credit',
-    budgetAttachable: true,
-  }),
   [ACCOUNT_CATEGORIES.crypto]: definition({
     labelKey: 'common.accountCategories.crypto',
     icon: 'bitcoin',
@@ -314,7 +306,7 @@ export const getCategoryConversion = ({
   return getAccountDetailType(to) === 'loan' ? 'attach-loan' : null;
 };
 
-/** True when the category's kind is a liability kind (credit card, overdraft, loan). */
+/** True when the category's kind is a liability kind (credit card, loan). */
 export const isLiabilityCategory = (category: ACCOUNT_CATEGORIES): boolean =>
   ACCOUNT_KIND_REGISTRY[getAccountKind(category)].liability;
 

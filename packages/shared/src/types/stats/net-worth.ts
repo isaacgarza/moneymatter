@@ -102,9 +102,10 @@ export interface GetNetWorthDriversResponse {
 // Net Worth History Analytics
 // Mint-style assets/liabilities/net-worth series: every point is an end-of-bucket
 // balance snapshot (a level, not a flow). The liability split is by account category
-// with a per-account sign rule: a credit-card or overdraft account counts as a
-// liability only while it is owing (negative balance) at that snapshot — one holding
-// the user's own funds counts as assets instead. Loan accounts are always liabilities
+// with a per-account sign rule: a credit-card account counts as a liability only
+// while it is owing (negative balance) at that snapshot — one holding the user's own
+// funds counts as assets instead. An overdrawn deposit account is debt too, and is
+// counted with the credit-card liabilities. Loan accounts are always liabilities
 // at their whole signed value. Everything else (regular accounts, portfolios,
 // ventures, vehicles) counts as assets.
 // The client derives filtered views (e.g. "average credit-card liabilities") from the
@@ -123,7 +124,7 @@ export const MAX_NET_WORTH_HISTORY_BUCKETS = 500;
 // Asset classes the report splits net-worth assets into. Report-specific rather than
 // ACCOUNT_CATEGORIES values because vehicles and ventures are their own entities, and
 // `cash` folds every deposit account (regular/savings/cash, plus a positive-balance
-// card or overdraft) into one bucket. The client derives filtered views by toggling
+// card) into one bucket. The client derives filtered views by toggling
 // kinds, so it never refetches.
 export const NET_WORTH_ASSET_KINDS = ['cash', 'investments', 'vehicles', 'ventures'] as const;
 export type NetWorthAssetKind = (typeof NET_WORTH_ASSET_KINDS)[number];
@@ -134,15 +135,15 @@ export interface NetWorthHistoryPoint {
   // clamped to the requested `to`, so it can cover a partial period.
   date: string;
   // Balance per asset kind, keyed by `NET_WORTH_ASSET_KINDS`. `cash` is signed —
-  // it folds every deposit account (an overdrawn one subtracts) plus any card or
-  // overdraft holding a positive balance. `investments` is portfolios (holdings
+  // it folds every deposit account (an overdrawn one moves to the credit-card
+  // liability) plus any card holding a positive balance. `investments` is portfolios (holdings
   // plus uninvested cash); `vehicles` and `ventures` are their valued balances.
   assets: Record<NetWorthAssetKind, number>;
   // Sum of `assets` values.
   assetsTotal: number;
-  // Balance per liability kind, keyed by account category. Credit-card and
-  // overdraft are sums of their owing accounts only (always ≤ 0; a paid-off card
-  // reads 0 and a positive-balance card moves to `assets.cash`). Loan is the whole
+  // Balance per liability kind, keyed by account category. Credit-card is the
+  // sum of its owing accounts and of overdrawn deposit accounts (always ≤ 0; a paid-off
+  // card reads 0 and a positive-balance card moves to `assets.cash`). Loan is the whole
   // signed value, so an overpaid loan can read positive.
   liabilities: Record<NetWorthLiabilityKind, number>;
   // Sum of `liabilities` values. Signed, negative = owed.

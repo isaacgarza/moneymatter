@@ -15,7 +15,6 @@ const assemble = (overrides: Partial<Parameters<typeof assembleNetWorthPoint>[0]
     date: '2026-01-31',
     assetAccounts: NO_SPLIT,
     creditCard: NO_SPLIT,
-    overdraft: NO_SPLIT,
     loanMinor: asMinorUnits(0),
     portfolioMinor: asMinorUnits(0),
     vehicleMinor: asMinorUnits(0),
@@ -33,31 +32,30 @@ describe('assembleNetWorthPoint', () => {
     expect(point.netWorth).toBe(1000);
   });
 
-  it('classifies an overdrawn deposit account as an overdraft liability, keeping cash non-negative', () => {
+  it('classifies an overdrawn deposit account as a credit liability, keeping cash non-negative', () => {
     // One deposit account holds +1000, another is overdrawn -300 on the same day.
     const point = assemble({ assetAccounts: split(-300, 1000) });
 
     expect(point.assets.cash).toBe(1000);
-    expect(point.liabilities[ACCOUNT_CATEGORIES.overdraft]).toBe(-300);
+    expect(point.liabilities[ACCOUNT_CATEGORIES.creditCard]).toBe(-300);
     expect(point.liabilitiesTotal).toBe(-300);
     expect(point.netWorth).toBe(700);
   });
 
-  it('folds an overdrawn deposit account and an owing overdraft account into one overdraft total', () => {
-    const point = assemble({ assetAccounts: split(-150, 0), overdraft: split(-250, 0) });
+  it('folds an overdrawn deposit account and an owing card into one credit total', () => {
+    const point = assemble({ assetAccounts: split(-150, 0), creditCard: split(-250, 0) });
 
     expect(point.assets.cash).toBe(0);
-    expect(point.liabilities[ACCOUNT_CATEGORIES.overdraft]).toBe(-400);
+    expect(point.liabilities[ACCOUNT_CATEGORIES.creditCard]).toBe(-400);
     expect(point.liabilitiesTotal).toBe(-400);
     expect(point.netWorth).toBe(-400);
   });
 
-  it('folds a positive-balance card or overdraft into cash, not into its liability kind', () => {
-    const point = assemble({ creditCard: split(0, 400), overdraft: split(0, 100) });
+  it('folds a positive-balance card into cash, not into its liability kind', () => {
+    const point = assemble({ creditCard: split(0, 400) });
 
-    expect(point.assets.cash).toBe(500);
+    expect(point.assets.cash).toBe(400);
     expect(point.liabilities[ACCOUNT_CATEGORIES.creditCard]).toBe(0);
-    expect(point.liabilities[ACCOUNT_CATEGORIES.overdraft]).toBe(0);
     expect(point.liabilitiesTotal).toBe(0);
   });
 
@@ -112,7 +110,6 @@ const _minor: MinorUnits = assembleNetWorthPoint({
   date: '2026-01-31',
   assetAccounts: NO_SPLIT,
   creditCard: NO_SPLIT,
-  overdraft: NO_SPLIT,
   loanMinor: asMinorUnits(0),
   portfolioMinor: asMinorUnits(0),
   vehicleMinor: asMinorUnits(0),

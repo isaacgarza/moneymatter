@@ -40,12 +40,20 @@ describe('normalizeLegacyArchive', () => {
       { id: 3, accountCategory: 'insurance' },
       { id: 4, accountCategory: 'cash' },
       { id: 5, accountCategory: 'saving' },
+      { id: 6, accountCategory: 'overdraft' },
     ];
     const parsedByPath = new Map<string, unknown>([['data/accounts.json', accounts]]);
 
     normalizeLegacyArchive({ formatVersion: 99, parsedByPath });
 
-    expect(accounts.map((row) => row.accountCategory)).toEqual(['checking', 'general', 'general', 'cash', 'saving']);
+    expect(accounts.map((row) => row.accountCategory)).toEqual([
+      'checking',
+      'general',
+      'general',
+      'cash',
+      'saving',
+      'credit-card',
+    ]);
   });
 
   describe('vehicle anchors', () => {

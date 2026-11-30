@@ -124,7 +124,7 @@ developer, in the open. Source: https://github.com/letehaha/moneymatter
   never below 0). One account can back several goals, but its shares across active and paused
   goals cannot pass 100%. Archiving a goal frees its shares; pausing keeps them.
 - Accounts that can back a goal: your own general, cash, current, savings, investment and crypto
-  accounts. Not credit cards, overdrafts, loans, vehicles or accounts shared with you. On
+  accounts. Not credit cards, loans, vehicles or accounts shared with you. On
   investment and crypto accounts market moves count as progress; projections assume no growth.
 - Each goal shows saved, left, pace, a projected finish month and how much is needed per month to
   hit the date. Pace is the median monthly change over the last 6 full months and needs at least
@@ -169,7 +169,7 @@ developer, in the open. Source: https://github.com/letehaha/moneymatter
 ## Accounts, currencies, net worth
 
 - Account types: general, cash, current account, credit card (with credit limit), savings, bonus,
-  insurance, investment, loan, overdraft, crypto, vehicle. Accounts can be archived.
+  insurance, investment, loan, crypto, vehicle. Accounts can be archived.
 - Correct any account balance to a target value, backdated too.
 - About 158 fiat currencies with automatic exchange rates. Each transaction is converted at the
   rate of its own date. Crypto is tracked as an investment holding, not as an account currency.
