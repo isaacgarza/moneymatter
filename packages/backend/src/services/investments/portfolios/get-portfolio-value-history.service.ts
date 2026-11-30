@@ -98,6 +98,90 @@ const resolveFirstEventDate = async ({ portfolioId }: { portfolioId: string }): 
 const toDecimalString = (amount: number): string => Money.fromDecimal(amount).toNumber().toFixed(2);
 
 /**
+ * The daily replay of one portfolio over `from` to `to` (today at the latest), dense, from its first
+ * event on: days before it are all zero and are never emitted.
+ */
+const replayPortfolioDays = async ({
+  userId,
+  portfolioId,
+  displayCurrencyCode,
+  from,
+  to,
+}: {
+  userId: number;
+  portfolioId: string;
+  displayCurrencyCode: string | null;
+  from?: string;
+  to?: string;
+}) => {
+  const userCurrency = await findOrThrowNotFound({
+    query: UsersCurrencies.getCurrency({ userId, isDefaultCurrency: true }),
+    message: t({ key: 'investments.userBaseCurrencyNotFound' }),
+  });
+  const baseCurrencyCode = userCurrency.currency.code;
+  const currencyCode = displayCurrencyCode ?? baseCurrencyCode;
+
+  const todayKey = format(new Date(), 'yyyy-MM-dd');
+  const endDate = to && to < todayKey ? to : todayKey;
+  const firstEventDate = await resolveFirstEventDate({ portfolioId });
+  const startDate = firstEventDate ? (from && from > firstEventDate ? from : firstEventDate) : endDate;
+  const dates = buildDenseDateRange({ boundaryDates: [startDate < endDate ? startDate : endDate, endDate] });
+
+  const valuation = await replayPortfolioValuation({
+    userId,
+    portfolioIds: [portfolioId],
+    baseCurrencyCode,
+    snapshotDates: dates,
+    denseDates: dates,
+    extraCurrencyCodes: [currencyCode],
+    floorHoldingValues: false,
+  });
+
+  return { baseCurrencyCode, currencyCode, endDate, dates, valuation };
+};
+
+/**
+ * A portfolio account's balance history, in base currency, computed from the replay like net worth
+ * does and never stored: only the days the value changes, plus the last day. Nothing is stored
+ * because a back-dated trade, a price backfill or a rate edit changes past days.
+ */
+export const getPortfolioAccountBalanceHistory = async ({
+  userId,
+  portfolioId,
+  from,
+  to,
+}: {
+  userId: number;
+  portfolioId: string;
+  from?: string;
+  to?: string;
+}): Promise<{ date: string; amount: Money }[]> => {
+  const portfolio = await Portfolios.findOne({ where: { id: portfolioId, userId } });
+  // A portfolio in the trash is worth nothing to its account.
+  if (!portfolio) return [];
+
+  const { dates, valuation } = await replayPortfolioDays({
+    userId,
+    portfolioId,
+    displayCurrencyCode: null,
+    from,
+    to,
+  });
+  if (!valuation) return [];
+
+  const { holdingsValueByDate, cashInBaseByDate } = valuation;
+  const rows: { date: string; amount: Money }[] = [];
+  let previous: string | null = null;
+  dates.forEach((date, index) => {
+    const amount = Money.fromDecimal((holdingsValueByDate.get(date) ?? 0) + (cashInBaseByDate.get(date) ?? 0));
+    const key = amount.toNumber().toFixed(2);
+    if (key !== previous || index === dates.length - 1) rows.push({ date, amount });
+    previous = key;
+  });
+  return rows;
+};
+
+/**
  * Daily portfolio value in the summary's currency. Cost basis and realized gain
  * are converted at each day's rate, as the summary converts them at today's.
  */
@@ -117,29 +201,14 @@ export const getPortfolioValueHistory = async ({
     message: t({ key: 'investments.portfolioNotFound' }),
   });
 
-  const userCurrency = await findOrThrowNotFound({
-    query: UsersCurrencies.getCurrency({ userId, isDefaultCurrency: true }),
-    message: t({ key: 'investments.userBaseCurrencyNotFound' }),
-  });
-  const baseCurrencyCode = userCurrency.currency.code;
-  let currencyCode = portfolio.displayCurrencyCode ?? baseCurrencyCode;
-
-  const todayKey = format(new Date(), 'yyyy-MM-dd');
-  const endDate = to && to < todayKey ? to : todayKey;
-  // Days before the first event are all zero, so they are never emitted.
-  const firstEventDate = await resolveFirstEventDate({ portfolioId });
-  const startDate = firstEventDate ? (from && from > firstEventDate ? from : firstEventDate) : endDate;
-  const dates = buildDenseDateRange({ boundaryDates: [startDate < endDate ? startDate : endDate, endDate] });
-
-  const valuation = await replayPortfolioValuation({
-    userId,
-    portfolioIds: [portfolioId],
+  const {
     baseCurrencyCode,
-    snapshotDates: dates,
-    denseDates: dates,
-    extraCurrencyCodes: [currencyCode],
-    floorHoldingValues: false,
-  });
+    endDate,
+    dates,
+    valuation,
+    currencyCode: displayCurrencyCode,
+  } = await replayPortfolioDays({ userId, portfolioId, displayCurrencyCode: portfolio.displayCurrencyCode, from, to });
+  let currencyCode = displayCurrencyCode;
 
   if (!valuation) {
     return {

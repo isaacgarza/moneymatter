@@ -1,5 +1,7 @@
 import { RESOURCE_TYPES, SHARE_PERMISSIONS } from '@bt/shared/types';
 import * as Balances from '@models/balances.model';
+import Portfolios from '@models/investments/portfolios.model';
+import { getPortfolioAccountBalanceHistory } from '@services/investments/portfolios/get-portfolio-value-history.service';
 import { canUserAccessResource } from '@services/sharing/auth/can-user-access-resource.service';
 import { Op } from 'sequelize';
 
@@ -47,6 +49,14 @@ export const getBalanceHistoryForAccount = async ({
     });
     if (!access.granted) {
       return data;
+    }
+
+    // A portfolio's value is computed from its holdings and cash for every day asked for, never read from
+    // stored rows, which a back-dated trade or a price backfill would leave wrong.
+    const portfolio = await Portfolios.findOne({ where: { accountId, userId }, attributes: ['id'], paranoid: false });
+    if (portfolio) {
+      const series = await getPortfolioAccountBalanceHistory({ userId, portfolioId: portfolio.id, from, to });
+      return series.map(({ date, amount }) => ({ accountId, amount, date }) as unknown as Balances.default);
     }
 
     const dataAttributes = ['date', 'amount'];

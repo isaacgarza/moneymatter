@@ -290,4 +290,49 @@ describe('Portfolio value history (GET /investments/portfolios/:id/value-history
 
     expect(response.statusCode).toBe(ERROR_CODES.ValidationError);
   });
+
+  describe("the portfolio account's balance history (GET /stats/balance-history?accountId=)", () => {
+    const accountHistory = async ({ accountId }: { accountId: string }) =>
+      (await helpers.getBalanceHistory({ accountId, raw: true })).map((row) => ({
+        date: String(row.date).slice(0, 10),
+        amount: Number(row.amount),
+      }));
+
+    it('replays the portfolio value on the days it changes, ending today', async () => {
+      const portfolio = await seedPortfolio();
+      await helpers.sleep(DEDUP_CACHE_MS);
+
+      expect(await accountHistory({ accountId: portfolio.accountId! })).toEqual([
+        { date: DEPOSIT_DATE, amount: 2000 },
+        { date: SELL_DATE, amount: 2200 },
+        { date: TODAY, amount: 2320 },
+      ]);
+    });
+
+    it('changes past days when a back-dated transfer is added, as nothing is stored', async () => {
+      const portfolio = await seedPortfolio();
+      await helpers.sleep(DEDUP_CACHE_MS);
+      const account = await helpers.createAccount({ payload: helpers.buildAccountPayload(), raw: true });
+
+      await helpers.accountToPortfolioTransfer({
+        portfolioId: portfolio.id,
+        payload: { accountId: account.id, amount: '500', date: daysAgo(12) },
+        raw: true,
+      });
+
+      expect(await accountHistory({ accountId: portfolio.accountId! })).toEqual([
+        { date: daysAgo(12), amount: 500 },
+        { date: DEPOSIT_DATE, amount: 2500 },
+        { date: SELL_DATE, amount: 2700 },
+        { date: TODAY, amount: 2820 },
+      ]);
+    });
+
+    it('is empty for a portfolio in the trash', async () => {
+      const portfolio = await seedPortfolio();
+      await helpers.deletePortfolio({ portfolioId: portfolio.id, raw: true });
+
+      expect(await accountHistory({ accountId: portfolio.accountId! })).toEqual([]);
+    });
+  });
 });
