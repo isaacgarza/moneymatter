@@ -8,7 +8,7 @@
  */
 import { DEPRECIATION_PRESET, type RecordId, VEHICLE_CLASS } from '@bt/shared/types';
 import { moneyToApiDecimal } from '@common/types/money';
-import type Vehicles from '@models/vehicles.model';
+import type AssetDetails from '@models/asset-details.model';
 import { serializeAccount, type AccountApiResponse } from '@root/serializers/accounts.serializer';
 import { latestValuationOnOrBefore } from '@services/account-valuations/latest-valuation';
 
@@ -39,7 +39,7 @@ export interface VehicleApiResponse {
  * `valueAnchor` and `valueAnchorDate` are the vehicle's latest valuation (null: the curve starts
  * from the purchase). They are read from the log the vehicle was loaded with, never stored.
  */
-export function serializeVehicle(vehicle: Vehicles): VehicleApiResponse {
+export function serializeVehicle(vehicle: AssetDetails): VehicleApiResponse {
   const anchor = latestValuationOnOrBefore({ valuations: vehicle.valuations ?? [] });
 
   return {
@@ -66,6 +66,6 @@ export function serializeVehicle(vehicle: Vehicles): VehicleApiResponse {
   };
 }
 
-export function serializeVehicles(vehicles: Vehicles[]): VehicleApiResponse[] {
+export function serializeVehicles(vehicles: AssetDetails[]): VehicleApiResponse[] {
   return vehicles.map(serializeVehicle);
 }

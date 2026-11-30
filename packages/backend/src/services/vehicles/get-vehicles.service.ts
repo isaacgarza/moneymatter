@@ -1,4 +1,4 @@
-import Vehicles from '@models/vehicles.model';
+import AssetDetails from '@models/asset-details.model';
 import { withTransaction } from '@services/common/with-transaction';
 import { getAccessibleAccountIdsForUser } from '@services/sharing/auth/get-accessible-account-ids.service';
 
@@ -16,7 +16,7 @@ const getVehiclesImpl = async ({ userId }: GetVehiclesParams) => {
 
   const accountIds = await getAccessibleAccountIdsForUser({ userId });
 
-  return Vehicles.findAll({
+  return AssetDetails.findAll({
     where: { accountId: accountIds },
     include: VEHICLE_RESPONSE_INCLUDE,
     order: [['createdAt', 'DESC']],

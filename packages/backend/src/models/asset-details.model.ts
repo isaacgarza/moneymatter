@@ -7,12 +7,22 @@ import Accounts from '@models/accounts.model';
 import Users from '@models/users.model';
 import { BelongsTo, Column, HasMany, DataType, ForeignKey, Model, Table } from 'sequelize-typescript';
 
+/**
+ * 1:1 detail row of an asset account, keyed by the account; the account's subtype lives only on the
+ * account (`accountCategory`). The valuation columns (purchase price and date, value computed at) are
+ * shared by every asset; make, model, trim, year, class and mileage describe a vehicle and the
+ * depreciation columns drive its value curve; `address` is for real estate.
+ *
+ * ceiling: the vehicle-only columns are nullable in the database but typed as present here, because
+ * every row is a vehicle until another asset subtype can be created. Upgrade trigger: the first
+ * non-vehicle asset flow, which must move vehicle-only reads behind a per-subtype type.
+ */
 @Table({
-  tableName: 'Vehicles',
+  tableName: 'AssetDetails',
   timestamps: true,
   freezeTableName: true,
 })
-export default class Vehicles extends Model {
+export default class AssetDetails extends Model {
   @Column(IdColumn())
   declare id: RecordId;
 
@@ -33,13 +43,13 @@ export default class Vehicles extends Model {
 
   @Column({
     type: DataType.STRING(100),
-    allowNull: false,
+    allowNull: true,
   })
   make!: string;
 
   @Column({
     type: DataType.STRING(100),
-    allowNull: false,
+    allowNull: true,
   })
   model!: string;
 
@@ -51,14 +61,13 @@ export default class Vehicles extends Model {
 
   @Column({
     type: DataType.SMALLINT,
-    allowNull: false,
+    allowNull: true,
   })
   year!: number;
 
   @Column({
     type: DataType.STRING(20),
-    allowNull: false,
-    defaultValue: VEHICLE_CLASS.sedan,
+    allowNull: true,
   })
   vehicleClass!: VEHICLE_CLASS;
 
@@ -102,6 +111,13 @@ export default class Vehicles extends Model {
     allowNull: true,
   })
   valueLastComputedAt!: Date | null;
+
+  /** Street address of a real estate asset; null for every other subtype. */
+  @Column({
+    type: DataType.STRING(255),
+    allowNull: true,
+  })
+  address!: string | null;
 
   declare createdAt: Date;
   declare updatedAt: Date;

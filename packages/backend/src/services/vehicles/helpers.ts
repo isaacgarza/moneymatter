@@ -2,7 +2,7 @@ import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
 import AccountValuations from '@models/account-valuations.model';
 import Accounts from '@models/accounts.model';
-import Vehicles from '@models/vehicles.model';
+import AssetDetails from '@models/asset-details.model';
 import { type FindOptions } from 'sequelize';
 
 /**
@@ -20,9 +20,9 @@ export const findVehicleOrThrow = async ({
   vehicleId,
   userId,
   ...options
-}: { vehicleId: string; userId: number } & Omit<FindOptions<Vehicles>, 'where'>) => {
+}: { vehicleId: string; userId: number } & Omit<FindOptions<AssetDetails>, 'where'>) => {
   return findOrThrowNotFound({
-    query: Vehicles.findOne({ where: { id: vehicleId, userId }, ...options }),
+    query: AssetDetails.findOne({ where: { id: vehicleId, userId }, ...options }),
     message: t({ key: 'vehicles.notFound' }),
   });
 };

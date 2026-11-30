@@ -28,8 +28,10 @@ describe('buildV1ConversionRules', () => {
 
     MONEY_COLUMNS.forEach(({ table, column }, index) => {
       const def = BACKUP_TABLES.find((candidate) => candidate.fileName === rules.columns[index]!.fileName);
-      // The vehicle anchor moved to the valuation log; restore relocates its cents there.
-      const expectedTable = table === 'Vehicles' && column === 'valueAnchor' ? 'AccountValuations' : table;
+      // The vehicle anchor moved to the valuation log and the vehicles table was renamed; restore
+      // relocates their cents there.
+      const expectedTable =
+        table === 'Vehicles' ? (column === 'valueAnchor' ? 'AccountValuations' : 'AssetDetails') : table;
       expect(String(def!.model.getTableName())).toBe(expectedTable);
     });
     MONEY_JSON_FIELDS.forEach(({ table }, index) => {

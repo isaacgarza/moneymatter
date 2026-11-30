@@ -87,7 +87,7 @@ export const ACCOUNT_SECTIONS = ['banking', 'investing', 'assets', 'loans'] as c
 export type AccountSectionId = (typeof ACCOUNT_SECTIONS)[number];
 
 /**
- * The detail row a kind carries: a typed 1:1 sidecar keyed by the account (`LoanDetails`, `Vehicles`).
+ * The detail row a kind carries: a typed 1:1 sidecar keyed by the account (`LoanDetails`, `AssetDetails`).
  * An account of a kind with a detail must never be created through the generic `POST /accounts`
  * path, which would produce a detail-less account with none of the managed-balance machinery.
  */

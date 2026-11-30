@@ -12,7 +12,7 @@ const deleteVehicleImpl = async ({ userId, vehicleId }: DeleteVehicleParams) => 
   const vehicle = await findVehicleOrThrow({ vehicleId, userId, attributes: ['accountId'] });
 
   // Delegate to the accounts service so share cleanup, cross-user transfer
-  // conversion, and post-commit notification fan-out all run. The Vehicles row
+  // conversion, and post-commit notification fan-out all run. The AssetDetails row
   // is removed via FK ON DELETE CASCADE from Accounts.
   await deleteAccountById({ id: vehicle.accountId, userId });
 
