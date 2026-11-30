@@ -171,7 +171,7 @@ const isRealCommit = /^[0-9a-f]{40}$/.test(commitHash);
       <template v-if="config.isSelfHost">
         <div class="bg-border/50 mx-1 my-1 h-px" />
         <div class="flex items-center justify-between gap-2 px-3 py-2 text-xs">
-          <i18n-t keypath="navigation.appVersion" tag="span" class="text-muted-foreground truncate">
+          <i18n-t keypath="navigation.appVersion" tag="span" class="text-muted-foreground min-w-0">
             <template #version>
               <span class="text-foreground font-medium">{{ appRelease }}</span>
               <span v-if="forkBuild" class="text-foreground font-medium"> ({{ forkBuild }})</span>
