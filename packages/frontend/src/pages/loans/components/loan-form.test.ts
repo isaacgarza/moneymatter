@@ -5,11 +5,12 @@ import { createI18n } from 'vue-i18n';
 import LoanForm from './loan-form.vue';
 
 // The suggestions query is replaced by a value the tests set before mounting.
-const suggestionsState = vi.hoisted(() => ({ value: null as LoanSuggestions | null }));
+const suggestionsState = vi.hoisted(() => ({ current: null as LoanSuggestions | null }));
 
-vi.mock('@/composable/data-queries/loans', () => ({
-  useLoanSuggestions: () => ({ data: suggestionsState }),
-}));
+vi.mock('@/composable/data-queries/loans', async () => {
+  const { ref } = await import('vue');
+  return { useLoanSuggestions: () => ({ data: ref(suggestionsState.current) }) };
+});
 
 vi.mock('@/stores', () => ({
   useCurrenciesStore: () => ({
@@ -80,7 +81,7 @@ const loanWith = ({ balanceSource }: { balanceSource: LOAN_BALANCE_SOURCE }) => 
 
 describe('LoanForm', () => {
   beforeEach(() => {
-    suggestionsState.value = null;
+    suggestionsState.current = null;
   });
 
   it('asks only for loan terms when attaching to a synced account', () => {
@@ -172,7 +173,7 @@ describe('LoanForm', () => {
   });
 
   it('fills in what the account suggests without being asked, and says so', async () => {
-    suggestionsState.value = {
+    suggestionsState.current = {
       loanType: LOAN_TYPE.auto,
       paymentFrequency: LOAN_PAYMENT_FREQUENCY.weekly,
       plannedPayment: 250,
