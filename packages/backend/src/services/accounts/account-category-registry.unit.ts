@@ -7,8 +7,10 @@ import {
   getAccountDetailType,
   getAccountKind,
   getAccountSection,
+  isAssetCategory,
   isDedicatedFlowAccountCategory,
   isLiabilityCategory,
+  isLoanCategory,
 } from '@bt/shared/types';
 
 // Pins the lists the account-category registry derives, so moving them onto the
@@ -112,5 +114,19 @@ describe('account kinds', () => {
     expect(getAccountDetailType(unknown)).toBeNull();
     expect(isLiabilityCategory(unknown)).toBe(false);
     expect(isDedicatedFlowAccountCategory(unknown)).toBe(false);
+  });
+
+  it('isLoanCategory and isAssetCategory match their kind and nothing else', () => {
+    const all = Object.values(ACCOUNT_CATEGORIES);
+
+    expect(all.filter(isLoanCategory)).toEqual([ACCOUNT_CATEGORIES.loan]);
+    expect(all.filter(isAssetCategory)).toEqual([ACCOUNT_CATEGORIES.vehicle]);
+  });
+
+  it('isLoanCategory and isAssetCategory are false for a missing category', () => {
+    expect(isLoanCategory(undefined)).toBe(false);
+    expect(isLoanCategory(null)).toBe(false);
+    expect(isAssetCategory(undefined)).toBe(false);
+    expect(isAssetCategory(null)).toBe(false);
   });
 });

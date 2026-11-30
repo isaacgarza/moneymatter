@@ -45,10 +45,11 @@ import { flattenCategories } from '@/pages/import-export/utils/flatten-categorie
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useAccountsStore, useCategoriesStore, useCurrenciesStore, useTagsStore, useUserStore } from '@/stores';
 import {
-  isDedicatedFlowAccountCategory,
-  isTwoLegTransfer,
   ACCOUNT_CATEGORIES,
   ACCOUNT_TYPES,
+  isDedicatedFlowAccountCategory,
+  isLoanCategory,
+  isTwoLegTransfer,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
   type AccountModel,
@@ -570,7 +571,7 @@ const unlistedCategoryIds = computed(() =>
 const isLoanDestination = computed(() => isTransferTx.value && transferDestinationType.value === 'loan');
 
 const loanDestinationAccounts = computed(() =>
-  txTargetableAccountsActiveFirst.value.filter((item) => item.accountCategory === ACCOUNT_CATEGORIES.loan),
+  txTargetableAccountsActiveFirst.value.filter((item) => isLoanCategory(item.accountCategory)),
 );
 
 // Transfer kind is frozen on a live pair (backend rejects relabeling) – switching
@@ -824,7 +825,7 @@ watch(transferDestinationType, (type, prev) => {
   form.value.toPortfolio = null;
   form.value.portfolioCashAlreadyReflected = false;
   if (type === 'loan' && prev !== 'loan') {
-    if (form.value.toAccount?.accountCategory !== ACCOUNT_CATEGORIES.loan) {
+    if (!isLoanCategory(form.value.toAccount?.accountCategory)) {
       form.value.toAccount = loanDestinationAccounts.value[0] ?? null;
     }
   } else if (prev === 'loan' && type !== 'loan') {
@@ -1379,7 +1380,7 @@ const prepopulateIfReady = () => {
     if (data) form.value = data;
   }
   // A loan destination switches the picker to the Loan pill so it matches the account.
-  if (form.value.toAccount?.accountCategory === ACCOUNT_CATEGORIES.loan) {
+  if (isLoanCategory(form.value.toAccount?.accountCategory)) {
     transferDestinationType.value = 'loan';
   }
   hasPrepopulated.value = true;

@@ -1,11 +1,11 @@
 import { getBankRowPermissions, isBankAccount, isOnBankAccount } from '@/common/utils/bank-row-permissions';
 import {
-  ACCOUNT_CATEGORIES,
   ACCOUNT_TYPES,
-  type AccountModel,
+  isAssetCategory,
   isTwoLegTransfer,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
+  type AccountModel,
   type TransactionModel,
 } from '@bt/shared/types';
 
@@ -108,7 +108,7 @@ const isManagedElsewhere = ({ tx, account }: { tx: TransactionModel; account: Ac
       return tx.transactionType === TRANSACTION_TYPES.income;
     // Vehicle value adjustments: the server doesn't guard these, the vehicle page does.
     case TRANSACTION_TRANSFER_NATURE.transfer_out_wallet:
-      return account.accountCategory === ACCOUNT_CATEGORIES.vehicle;
+      return isAssetCategory(account.accountCategory);
     default:
       return false;
   }
