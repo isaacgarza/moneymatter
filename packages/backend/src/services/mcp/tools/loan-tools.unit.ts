@@ -1,4 +1,4 @@
-import { LOAN_TYPE, type LoanApiResponse } from '@bt/shared/types';
+import { LOAN_PAYMENT_FREQUENCY, LOAN_TYPE, type LoanApiResponse } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { NotFoundError, ValidationError } from '@js/errors';
@@ -112,6 +112,7 @@ const makeLoanView = (patch: Record<string, unknown> = {}) =>
       refMinPayment: 1_100,
       plannedPayment: 1_200,
       refPlannedPayment: 1_200,
+      paymentFrequency: LOAN_PAYMENT_FREQUENCY.monthly,
       paymentDayOfMonth: 15,
       lenderName: 'Chase',
       accountNumber: '4521',
@@ -153,6 +154,7 @@ const presentedLoan = (patch: Record<string, unknown> = {}) => ({
     balanceAnchorDate: '2020-06-15',
     minPayment: 1_100,
     plannedPayment: 1_200,
+    paymentFrequency: LOAN_PAYMENT_FREQUENCY.monthly,
     paymentDayOfMonth: 15,
     lenderName: 'Chase',
     accountNumber: '4521',

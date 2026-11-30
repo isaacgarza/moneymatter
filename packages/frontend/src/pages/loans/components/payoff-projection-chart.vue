@@ -164,13 +164,14 @@ import { useChartTooltipPosition } from '@/composable/charts/use-chart-tooltip-p
 import { useUpdateLoan } from '@/composable/data-queries/loans';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useDateLocale } from '@/composable/use-date-locale';
-import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
+import { getCurrencyDecimals, roundToDecimals } from '@/js/helpers/currency-decimals';
 import { formatDuration } from '@/js/helpers/format-duration';
 import { areAmountsHidden, formatUIAmount, maskAmountText } from '@/js/helpers/formatters';
 import { captureException } from '@/lib/sentry';
+import { monthlyToPayment, paymentToMonthly } from '@bt/shared/types';
+import { SaveIcon } from '@lucide/vue';
 import { refDebounced, useResizeObserver } from '@vueuse/core';
 import { parseISO, startOfToday } from 'date-fns';
-import { SaveIcon } from '@lucide/vue';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -208,9 +209,16 @@ const currencyCode = computed(() => props.loan.currencyCode);
 const isPaidOff = computed(() => props.loan.projection.isPaidOff);
 const balance = computed(() => outstandingAmount({ balance: props.loan.currentBalance }));
 const apr = computed(() => props.loan.loanDetails.interestRate);
-const plannedPayment = computed(() => props.loan.loanDetails.plannedPayment);
-
 const decimals = computed(() => getCurrencyDecimals({ code: currencyCode.value }));
+
+// The chart works in months. A stored payment is one payment at the loan's frequency, so it is
+// shown and projected as its monthly equivalent.
+const frequency = computed(() => props.loan.loanDetails.paymentFrequency);
+const toMonthly = (amount: number | null): number | null =>
+  amount === null
+    ? null
+    : roundToDecimals({ value: paymentToMonthly({ amount, frequency: frequency.value }), decimals: decimals.value });
+const plannedPayment = computed(() => toMonthly(props.loan.loanDetails.plannedPayment));
 
 const formatCurrency = (amount: number) => formatAmountByCurrencyCode({ amount, currencyCode: currencyCode.value });
 
@@ -219,7 +227,7 @@ const currencySymbol = computed(() => getCurrencySymbol(currencyCode.value));
 // Minimum payment: a saved value wins; otherwise derive the level payment amortizing the original
 // principal over the contractual term.
 const minimumPayment = computed<number | null>(() => {
-  const saved = props.loan.loanDetails.minPayment;
+  const saved = toMonthly(props.loan.loanDetails.minPayment);
   if (saved != null && saved > 0) return saved;
   return computeMinimumPaymentFromTerm({
     principal: props.loan.loanDetails.originalPrincipal,
@@ -415,7 +423,13 @@ const isApplyOpen = ref(false);
 const handleApply = async () => {
   if (debouncedCustomPayment.value == null) return;
   try {
-    await updateLoanMutation.mutateAsync({ id: props.loan.id, plannedPayment: debouncedCustomPayment.value });
+    await updateLoanMutation.mutateAsync({
+      id: props.loan.id,
+      plannedPayment: roundToDecimals({
+        value: monthlyToPayment({ monthlyAmount: debouncedCustomPayment.value, frequency: frequency.value }),
+        decimals: decimals.value,
+      }),
+    });
     isApplyOpen.value = false;
     addSuccessNotification(t('loans.detail.payoffChart.applySuccess'));
   } catch (error) {

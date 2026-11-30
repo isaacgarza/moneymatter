@@ -1,4 +1,4 @@
-import { LOAN_BALANCE_SOURCE, LOAN_TYPE, type LoanEvent, RecordId } from '@bt/shared/types';
+import { LOAN_BALANCE_SOURCE, LOAN_PAYMENT_FREQUENCY, LOAN_TYPE, type LoanEvent, RecordId } from '@bt/shared/types';
 import { IdColumn } from '@common/types/id-column';
 import { Money } from '@common/types/money';
 import { MoneyField } from '@common/types/money-column';
@@ -95,6 +95,14 @@ export default class LoanDetails extends Model {
 
   @MoneyField({ allowNull: true })
   declare refPlannedPayment: Money | null;
+
+  @Column({
+    type: DataType.STRING(20),
+    allowNull: false,
+    defaultValue: LOAN_PAYMENT_FREQUENCY.monthly,
+    validate: { isIn: [Object.values(LOAN_PAYMENT_FREQUENCY)] },
+  })
+  paymentFrequency!: LOAN_PAYMENT_FREQUENCY;
 
   @Column({
     type: DataType.SMALLINT,

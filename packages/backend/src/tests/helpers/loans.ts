@@ -1,4 +1,4 @@
-import type { LoanApiResponse, LoanBalanceHistoryPoint } from '@bt/shared/types';
+import type { LoanApiResponse, LoanBalanceHistoryPoint, LoanSuggestions } from '@bt/shared/types';
 
 import { makeRequest } from './common';
 
@@ -28,6 +28,20 @@ export async function getLoanBalanceHistory<R extends boolean | undefined = unde
   return makeRequest<LoanBalanceHistoryPoint[], R>({
     method: 'get',
     url: `/loans/${id}/balance-history`,
+    raw,
+  });
+}
+
+export async function getLoanSuggestions<R extends boolean | undefined = undefined>({
+  accountId,
+  raw,
+}: {
+  accountId: string;
+  raw?: R;
+}) {
+  return makeRequest<LoanSuggestions, R>({
+    method: 'get',
+    url: `/loans/suggestions/${accountId}`,
     raw,
   });
 }

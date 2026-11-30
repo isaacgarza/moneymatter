@@ -1,4 +1,4 @@
-import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES, LOAN_BALANCE_SOURCE } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES, LOAN_BALANCE_SOURCE, LOAN_PAYMENT_FREQUENCY } from '@bt/shared/types';
 import { roundMoneyValues } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
 import { t } from '@i18n/index';
@@ -24,6 +24,7 @@ const createLoanImpl = async (params: CreateLoanParams) => {
     interestRate,
     termMonths = null,
     startDate,
+    paymentFrequency = LOAN_PAYMENT_FREQUENCY.monthly,
     paymentDayOfMonth = null,
     lenderName = null,
     accountNumber = null,
@@ -92,6 +93,7 @@ const createLoanImpl = async (params: CreateLoanParams) => {
     interestRate,
     termMonths,
     startDate,
+    paymentFrequency,
     paymentDayOfMonth,
     lenderName,
     accountNumber,

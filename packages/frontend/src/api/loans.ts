@@ -1,5 +1,10 @@
 import { api } from '@/api/_api';
-import type { LoanApiResponse, LoanBalanceHistoryPoint } from '@bt/shared/types';
+import type {
+  LOAN_PAYMENT_FREQUENCY,
+  LoanApiResponse,
+  LoanBalanceHistoryPoint,
+  LoanSuggestions,
+} from '@bt/shared/types';
 import { LOAN_TYPE } from '@bt/shared/types';
 
 // The loan/balance-history wire shapes live in @bt/shared/types, shared with the
@@ -25,6 +30,14 @@ export const getLoanBalanceHistory = async ({ id }: { id: string }): Promise<Loa
   return api.get(`/loans/${id}/balance-history`);
 };
 
+/**
+ * Terms proposed from the payments already on an account, for the attach form to offer.
+ * Every field is null when the history does not support it.
+ */
+export const getLoanSuggestions = async ({ accountId }: { accountId: string }): Promise<LoanSuggestions> => {
+  return api.get(`/loans/suggestions/${accountId}`);
+};
+
 /** Amounts in and out are decimals; never send cents. */
 export interface CreateLoanPayload {
   name: string;
@@ -38,6 +51,7 @@ export interface CreateLoanPayload {
   startDate: string;
   minPayment?: number | null;
   plannedPayment?: number | null;
+  paymentFrequency?: LOAN_PAYMENT_FREQUENCY;
   paymentDayOfMonth?: number | null;
   lenderName?: string | null;
   accountNumber?: string | null;
@@ -74,6 +88,7 @@ export interface UpdateLoanPayload {
   startDate?: string;
   minPayment?: number | null;
   plannedPayment?: number | null;
+  paymentFrequency?: LOAN_PAYMENT_FREQUENCY;
   paymentDayOfMonth?: number | null;
   lenderName?: string | null;
   accountNumber?: string | null;

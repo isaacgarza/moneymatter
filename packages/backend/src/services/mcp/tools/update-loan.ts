@@ -11,7 +11,7 @@ export const updateLoanTool = defineTool({
   toolset: 'loans-vehicles',
   access: 'write',
   description:
-    'Update a loan. Only the fields you send change; at least one is required. Editable: name, currentBalance (the amount still owed, positive) with currentBalanceAsOf, interestRate, termMonths, startDate, minPayment, plannedPayment, paymentDayOfMonth, lenderName, accountNumber. Send null to clear termMonths, minPayment, plannedPayment, paymentDayOfMonth, lenderName or accountNumber. The currency, type and original principal cannot be changed. Returns the loan with its projection.',
+    'Update a loan. Only the fields you send change; at least one is required. Editable: name, currentBalance (the amount still owed, positive) with currentBalanceAsOf, interestRate, termMonths, startDate, minPayment, plannedPayment, paymentFrequency, paymentDayOfMonth, lenderName, accountNumber. Send null to clear termMonths, minPayment, plannedPayment, paymentDayOfMonth, lenderName or accountNumber. The currency, type and original principal cannot be changed. Returns the loan with its projection.',
   input: {
     loanId: recordId().describe('ID of the loan to update (from get_loans)'),
     ...updateLoanBodyFields,

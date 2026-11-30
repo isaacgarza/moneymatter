@@ -3,6 +3,7 @@ import {
   createLoan,
   deleteLoan,
   getLoanById,
+  getLoanSuggestions,
   getLoans,
   linkLoanPayments,
   unlinkLoanPayment,
@@ -127,3 +128,12 @@ export const useLoanById = ({ id }: { id: MaybeRef<string> }) => {
     invalidate: () => queryClient.invalidateQueries({ queryKey: queryKey.value }),
   };
 };
+
+/** Loan terms proposed from an account's payment history; off until there is an account to read. */
+export const useLoanSuggestions = ({ accountId }: { accountId: MaybeRef<string | null | undefined> }) =>
+  useQuery({
+    queryFn: () => getLoanSuggestions({ accountId: unref(accountId)! }),
+    queryKey: [...VUE_QUERY_CACHE_KEYS.loansList, 'suggestions', accountId],
+    enabled: computed(() => !!unref(accountId)),
+    staleTime: 1000 * 60,
+  });

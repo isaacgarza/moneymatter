@@ -31,6 +31,64 @@ export enum LOAN_BALANCE_SOURCE {
   manual = 'manual',
 }
 
+/**
+ * How often the loan is paid, on `LoanDetails.paymentFrequency`. `plannedPayment` and
+ * `minPayment` are the amount of one payment at this frequency. The payoff projection
+ * runs in months, so it uses the monthly equivalent (`LOAN_PAYMENTS_PER_YEAR / 12`).
+ */
+export enum LOAN_PAYMENT_FREQUENCY {
+  weekly = 'weekly',
+  biweekly = 'biweekly',
+  semi_monthly = 'semi_monthly',
+  monthly = 'monthly',
+}
+
+export const LOAN_PAYMENTS_PER_YEAR: Record<LOAN_PAYMENT_FREQUENCY, number> = {
+  [LOAN_PAYMENT_FREQUENCY.weekly]: 52,
+  [LOAN_PAYMENT_FREQUENCY.biweekly]: 26,
+  [LOAN_PAYMENT_FREQUENCY.semi_monthly]: 24,
+  [LOAN_PAYMENT_FREQUENCY.monthly]: 12,
+};
+
+/** Payments per month for a frequency, as a ratio of two integers so callers can scale without drift. */
+export const getMonthlyPaymentRatio = ({ frequency }: { frequency: LOAN_PAYMENT_FREQUENCY }) => ({
+  numerator: LOAN_PAYMENTS_PER_YEAR[frequency],
+  denominator: 12,
+});
+
+/** One payment at `frequency` expressed per month (decimal, unrounded), for screens and charts that work in months. */
+export const paymentToMonthly = ({
+  amount,
+  frequency,
+}: {
+  amount: number;
+  frequency: LOAN_PAYMENT_FREQUENCY;
+}): number => (amount * LOAN_PAYMENTS_PER_YEAR[frequency]) / 12;
+
+/** Inverse of `paymentToMonthly`: the amount of one payment that adds up to `monthlyAmount` a month. */
+export const monthlyToPayment = ({
+  monthlyAmount,
+  frequency,
+}: {
+  monthlyAmount: number;
+  frequency: LOAN_PAYMENT_FREQUENCY;
+}): number => (monthlyAmount * 12) / LOAN_PAYMENTS_PER_YEAR[frequency];
+
+/**
+ * Values proposed for a new loan from the account's payment history. Any field is `null`
+ * when the history does not support a confident answer; the user confirms or overrides.
+ */
+export interface LoanSuggestions {
+  paymentFrequency: LOAN_PAYMENT_FREQUENCY | null;
+  /** Typical amount of one payment, positive decimal in the account's currency. */
+  plannedPayment: number | null;
+  /** Most common day of month, for monthly and semi-monthly payments. */
+  paymentDayOfMonth: number | null;
+  lenderName: string | null;
+  /** Payments the suggestion is based on. */
+  paymentsConsidered: number;
+}
+
 /** Subset of `LOAN_TYPE` the form picker exposes; HELOC-style types need multi-disbursement support first. */
 export const SUPPORTED_LOAN_TYPES = [
   LOAN_TYPE.mortgage,
@@ -181,6 +239,7 @@ export interface LoanDetailsApiResponse {
   refMinPayment: number | null;
   plannedPayment: number | null;
   refPlannedPayment: number | null;
+  paymentFrequency: LOAN_PAYMENT_FREQUENCY;
   paymentDayOfMonth: number | null;
   lenderName: string | null;
   accountNumber: string | null;
@@ -247,6 +306,7 @@ export interface LoanDetailsModel {
   refMinPayment: number | null;
   plannedPayment: number | null;
   refPlannedPayment: number | null;
+  paymentFrequency: LOAN_PAYMENT_FREQUENCY;
   /** Day-of-month [1, 31]. Values 29/30/31 clamp to the last day of short months at display/schedule time. */
   paymentDayOfMonth: number | null;
   lenderName: string | null;

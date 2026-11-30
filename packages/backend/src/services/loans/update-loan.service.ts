@@ -137,6 +137,7 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
   }
 
   if (detailFields.startDate !== undefined) detailUpdates.startDate = detailFields.startDate;
+  if (detailFields.paymentFrequency !== undefined) detailUpdates.paymentFrequency = detailFields.paymentFrequency;
   if (detailFields.paymentDayOfMonth !== undefined) detailUpdates.paymentDayOfMonth = detailFields.paymentDayOfMonth;
   if (detailFields.lenderName !== undefined) detailUpdates.lenderName = detailFields.lenderName;
   if (detailFields.accountNumber !== undefined) detailUpdates.accountNumber = detailFields.accountNumber;

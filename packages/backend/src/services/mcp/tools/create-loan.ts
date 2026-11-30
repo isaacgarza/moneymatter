@@ -10,7 +10,7 @@ export const createLoanTool = defineTool({
   toolset: 'loans-vehicles',
   access: 'write',
   description:
-    'Create a loan: a liability account with the loan terms. initialBalance is what is still owed today and originalPrincipal what was lent, both as positive decimals in the loan currency. loanType is mortgage, auto, student or personal. Optional: termMonths, minPayment, plannedPayment, paymentDayOfMonth (1-31), lenderName, accountNumber. Returns the loan with its payoff projection.',
+    'Create a loan: a liability account with the loan terms. initialBalance is what is still owed today and originalPrincipal what was lent, both as positive decimals in the loan currency. loanType is mortgage, auto, student or personal. Optional: termMonths, minPayment, plannedPayment, paymentFrequency (weekly, biweekly, semi_monthly or monthly; default monthly), paymentDayOfMonth (1-31), lenderName, accountNumber. Returns the loan with its payoff projection.',
   input: {
     ...createLoanBodyFields,
     name: createLoanBodyFields.name.describe('Loan name'),
@@ -23,9 +23,9 @@ export const createLoanTool = defineTool({
     ),
     interestRate: createLoanBodyFields.interestRate.describe('Annual interest rate in percent, e.g. 6.5'),
     startDate: createLoanBodyFields.startDate.describe('Date the loan started, YYYY-MM-DD, not in the future'),
-    minPayment: createLoanBodyFields.minPayment.describe('Minimum monthly payment, a decimal'),
+    minPayment: createLoanBodyFields.minPayment.describe('Minimum payment, one payment at paymentFrequency, a decimal'),
     plannedPayment: createLoanBodyFields.plannedPayment.describe(
-      'Monthly payment the user plans to make, a decimal. Without it there is no payoff date in the projection',
+      'Payment the user plans to make each period (one payment at paymentFrequency), a decimal. Without it there is no payoff date in the projection',
     ),
   },
   run: async ({ userId, args }) => {
