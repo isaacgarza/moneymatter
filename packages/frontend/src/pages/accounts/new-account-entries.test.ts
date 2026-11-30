@@ -17,8 +17,8 @@ describe('NEW_ACCOUNT_ENTRIES', () => {
     expect(NEW_ACCOUNT_ENTRIES.map((entry) => entry.key)).toEqual(['account', ...detailTypes]);
     expect(NEW_ACCOUNT_ENTRIES.map((entry) => (entry.creator as { name: string }).name)).toEqual([
       'CreateAccountDialog',
-      'CreateLoanDialog',
       'CreateVehicleDialog',
+      'CreateLoanDialog',
     ]);
   });
 });
