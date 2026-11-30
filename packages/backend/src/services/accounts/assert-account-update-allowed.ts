@@ -6,6 +6,7 @@ import {
   isPortfolioCategory,
 } from '@bt/shared/types';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
+import { t } from '@i18n/index';
 import { ValidationError } from '@js/errors';
 import Accounts from '@models/accounts.model';
 
@@ -22,11 +23,13 @@ export const assertAccountUpdateAllowed = async ({
   id,
   accountCategory,
   currentBalance,
+  excludeFromStats,
 }: {
   userId: number;
   id: RecordId;
   accountCategory?: ACCOUNT_CATEGORIES;
   currentBalance?: number;
+  excludeFromStats?: boolean;
 }): Promise<Accounts> => {
   const account = await findOrThrowNotFound({
     query: Accounts.findOne({ where: { id, userId } }),
@@ -36,6 +39,14 @@ export const assertAccountUpdateAllowed = async ({
   if (account.type !== ACCOUNT_TYPES.system && currentBalance !== undefined) {
     throw new ValidationError({
       message: `'currentBalance' is only allowed to be changed for "${ACCOUNT_TYPES.system}" account type`,
+    });
+  }
+
+  // The account of a portfolio holds the portfolio's value, which stats already sum from its holdings,
+  // so counting the account too would count the portfolio twice.
+  if (excludeFromStats === false && isPortfolioCategory(account.accountCategory)) {
+    throw new ValidationError({
+      message: t({ key: 'accounts.portfolioAccountExcludeFromStatsLocked' }),
     });
   }
 

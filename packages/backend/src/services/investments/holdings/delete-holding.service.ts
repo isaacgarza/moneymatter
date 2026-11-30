@@ -7,6 +7,7 @@ import InvestmentTransaction from '@models/investments/investment-transaction.mo
 import Portfolios from '@models/investments/portfolios.model';
 import { withTransaction } from '@services/common/with-transaction';
 import { updatePortfolioBalance } from '@services/investments/portfolios/balances';
+import { syncPortfolioAccountBalanceAfterWrite } from '@services/investments/portfolios/sync-portfolio-account';
 import { calculateCashDelta } from '@services/investments/transactions/cash-balance-utils';
 import { ensureUserCurrencyConnected } from '@services/sharing/auth/ensure-currency-connected.service';
 import { Big } from 'big.js';
@@ -81,6 +82,7 @@ const deleteHoldingImpl = async ({ userId, portfolioId, securityId, force = fals
       await InvestmentTransaction.destroy({ where: { portfolioId, securityId } });
     }
     await Holdings.destroy({ where: { portfolioId, securityId } });
+    await syncPortfolioAccountBalanceAfterWrite({ portfolioId });
     return;
   }
 

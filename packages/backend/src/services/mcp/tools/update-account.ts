@@ -32,7 +32,7 @@ export const updateAccountTool = defineTool({
       ...logo
     } = updateAccountBodySchema.parse(body);
 
-    await assertAccountUpdateAllowed({ userId, id: accountId, accountCategory, currentBalance });
+    await assertAccountUpdateAllowed({ userId, id: accountId, accountCategory, currentBalance, excludeFromStats });
 
     const account = await updateAccount({
       id: accountId,

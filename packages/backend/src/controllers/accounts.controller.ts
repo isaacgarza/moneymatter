@@ -114,7 +114,7 @@ export const updateAccount = createController(
       logoIcon,
     } = body;
 
-    await assertAccountUpdateAllowed({ userId, id, accountCategory, currentBalance });
+    await assertAccountUpdateAllowed({ userId, id, accountCategory, currentBalance, excludeFromStats });
 
     // NOTE: the "currentBalance can't be set directly on a vehicle account"
     // guard lives in `accountsService.updateAccount` (not here) so every caller

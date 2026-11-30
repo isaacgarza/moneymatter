@@ -17,6 +17,7 @@
     "loanCategoryImmutable": "A loan account's category can't be changed.",
     "portfolioAccountBalanceReadonly": "A portfolio's account has no balance of its own.",
     "portfolioAccountDeleteWithPortfolio": "This account belongs to a portfolio. Delete the portfolio instead.",
+    "portfolioAccountExcludeFromStatsLocked": "A portfolio account is always left out of stats: its portfolio is already counted from its holdings.",
     "dedicatedFlowCategoryNotAllowed": "Loan, vehicle and property accounts must be created through their dedicated endpoints, not the generic accounts endpoint.",
     "initialBalanceOnlySystem": "Initial balance can only be changed for manual accounts",
     "initialAndCurrentBalanceTogether": "Initial balance and current balance can't be changed in the same request",

@@ -10,6 +10,7 @@ import { Op, WhereOptions } from 'sequelize';
 
 import { dataProviderFactory } from '../data-providers';
 import { BulkPriceData, toProviderSymbol } from '../data-providers/base-provider';
+import { syncPortfolioAccountsHoldingSecurities } from '../portfolios/sync-portfolio-account';
 import { bucketByUtcDay, startOfDayUtc } from './pricing-anchor';
 
 /**
@@ -288,6 +289,8 @@ const securitiesPricesSyncImpl = async (options: SyncOptions): Promise<Securitie
     securitiesIdsToPatch = securitiesIdsToPatch.filter((i) => !failedPricesUpdates.some((e) => e.securityId === i));
   }
 
+  const pricedSecurityIds = [...securitiesIdsToPatch];
+
   // Securities the provider returned nothing for. The stocks fetch window
   // always spans open market days (and crypto trades 24/7), so an empty
   // result is a real gap, never "market was closed".
@@ -338,6 +341,8 @@ const securitiesPricesSyncImpl = async (options: SyncOptions): Promise<Securitie
       throw patchError instanceof Error ? patchError : new Error(String(patchError));
     }
   }
+
+  await syncPortfolioAccountsHoldingSecurities({ securityIds: pricedSecurityIds });
 
   logger.info(
     `[${label}] Securities prices sync completed. Processed: ${result.totalProcessed}, Success: ${result.successfulUpdates}, Failed: ${result.failedUpdates}`,
