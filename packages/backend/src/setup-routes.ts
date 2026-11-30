@@ -14,6 +14,7 @@ import accountLinksRoutes from './routes/account-links.route';
 import accountValuationsRoutes from './routes/account-valuations.route';
 import accountsRoutes from './routes/accounts.route';
 import adminRoutes from './routes/admin.route';
+import assetsRoutes from './routes/assets.route';
 import attachmentsRoutes from './routes/attachments.route';
 import backgroundJobsRoutes from './routes/background-jobs.route';
 import bankDataProvidersRoutes from './routes/bank-data-providers.route';
@@ -204,6 +205,7 @@ export function setupRoutes(app: Express) {
   app.use(`${API_PREFIX}/payees`, payeesRoutes);
   app.use(`${API_PREFIX}/brand-logos`, brandLogosRoutes);
   app.use(`${API_PREFIX}/vehicles`, vehiclesRoutes);
+  app.use(`${API_PREFIX}/assets`, assetsRoutes);
   app.use(`${API_PREFIX}/loans`, loansRoutes);
   app.use(`${API_PREFIX}/account-links`, accountLinksRoutes);
   app.use(`${API_PREFIX}/account-valuations`, accountValuationsRoutes);

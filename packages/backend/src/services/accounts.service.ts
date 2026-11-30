@@ -7,6 +7,7 @@ import {
   BANK_PROVIDER_TYPE,
   BUDGET_PLAN_ATTACHABLE_ACCOUNT_CATEGORIES,
   TRANSACTION_TRANSFER_NATURE,
+  isAssetCategory,
   isDedicatedFlowAccountCategory,
   isLoanCategory,
 } from '@bt/shared/types';
@@ -333,7 +334,7 @@ export const updateAccount = withTransaction(
       message: t({ key: 'accounts.accountNotFound' }),
     });
 
-    // loan and vehicle require a sidecar row that only the /loans and /vehicles endpoints create.
+    // loan and asset categories require a detail row that only the /loans, /vehicles and /assets endpoints create.
     if (
       payload.accountCategory !== undefined &&
       payload.accountCategory !== accountData.accountCategory &&
@@ -344,8 +345,8 @@ export const updateAccount = withTransaction(
       });
     }
 
-    // Vehicle value changes only via balance adjustment, which re-anchors depreciation
-    if (accountData.accountCategory === ACCOUNT_CATEGORIES.vehicle && payload.currentBalance !== undefined) {
+    // An asset's value changes only via balance adjustment, which writes the valuation log
+    if (isAssetCategory(accountData.accountCategory) && payload.currentBalance !== undefined) {
       throw new ValidationError({
         message: t({ key: 'balanceAdjustment.vehicleUseOverride' }),
       });

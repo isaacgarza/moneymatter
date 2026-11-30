@@ -254,6 +254,30 @@
         "error": "Failed to update vehicle"
       }
     },
+    "createProperty": {
+      "categoryLabel": "Type",
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g. Maple Street house",
+      "addressLabel": "Address (optional)",
+      "addressPlaceholder": "12 Maple Street",
+      "currencyLabel": "Currency",
+      "purchasePriceLabel": "Purchase price",
+      "purchaseDateLabel": "Purchase date",
+      "submitButton": "Add property",
+      "submitButtonLoading": "Adding...",
+      "notifications": {
+        "success": "Property added",
+        "error": "Could not add the property"
+      }
+    },
+    "editProperty": {
+      "submitButton": "Save changes",
+      "submitButtonLoading": "Saving...",
+      "notifications": {
+        "success": "Property updated",
+        "error": "Could not update the property"
+      }
+    },
     "loan": {
       "nameLabel": "Loan name",
       "namePlaceholder": "e.g. Primary mortgage",

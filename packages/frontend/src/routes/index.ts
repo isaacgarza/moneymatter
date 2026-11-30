@@ -59,6 +59,17 @@ const routes: RouteRecordRaw[] = [
         },
       },
       {
+        path: '/accounts/property/:accountId',
+        name: ROUTES_NAMES.accountsPropertyDetails,
+        component: () => import('@/pages/accounts/property-details.vue'),
+        meta: {
+          navSection: 'accounts',
+          parent: ROUTES_NAMES.accounts,
+          crumb: 'breadcrumbs.property',
+          i18nChunks: ['pages/accounts', 'pages/account', 'pages/transactions'],
+        },
+      },
+      {
         path: '/accounts/integrations',
         redirect: { name: ROUTES_NAMES.accounts },
       },

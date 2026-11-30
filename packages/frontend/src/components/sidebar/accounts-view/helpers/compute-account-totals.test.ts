@@ -35,6 +35,8 @@ const compute = ({
 
 const vehicle = (refCurrentBalance: number) =>
   makeAccount({ accountCategory: ACCOUNT_CATEGORIES.vehicle, refCurrentBalance });
+const house = (refCurrentBalance: number) =>
+  makeAccount({ accountCategory: ACCOUNT_CATEGORIES.house, refCurrentBalance });
 const loan = (refCurrentBalance: number) =>
   makeAccount({ accountCategory: ACCOUNT_CATEGORIES.loan, refCurrentBalance });
 const bank = (refCurrentBalance: number, partial: Partial<AccountModel> = {}) =>
@@ -63,6 +65,18 @@ describe('computeAccountTotals', () => {
     // Loans are debt; vehicles are reported by their own section.
     expect(result.netWorth.liabilities).toBe(-9000);
     expect(result.netWorth.assets).toBe(200);
+  });
+
+  it('counts real estate with vehicles in the assets section, and leaves it out with them', () => {
+    const accounts = [bank(200), vehicle(15000), house(250000)];
+
+    const included = compute({ accounts });
+    expect(included.sections.assets.total).toBe(265000);
+    expect(included.netWorth.total).toBe(265200);
+
+    const excluded = compute({ accounts, filter: { includeVehicles: false } });
+    expect(excluded.sections.assets.total).toBe(265000);
+    expect(excluded.netWorth.total).toBe(200);
   });
 
   it('leaves vehicles out of net worth, not out of their section, when the filter excludes them', () => {

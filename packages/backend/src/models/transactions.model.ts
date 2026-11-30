@@ -1,5 +1,4 @@
 import {
-  ACCOUNT_CATEGORIES,
   ACCOUNT_TYPES,
   BLANK_FILTER_VALUE,
   CategorizationMeta,
@@ -17,6 +16,7 @@ import {
   TransactionLocation,
   TransactionModel,
   LOAN_BALANCE_SOURCE,
+  isAssetCategory,
   isLoanCategory,
 } from '@bt/shared/types';
 import { CURRENCY_CODE_MAX_LENGTH } from '@common/lib/currency-code-columns';
@@ -507,20 +507,20 @@ export default class Transactions extends Model {
   }
 
   /**
-   * Vehicle-account write invariant — enforced at the lowest funnel every
+   * Asset-account write invariant — enforced at the lowest funnel every
    * transaction write passes through.
    *
-   * A vehicle is a regular `Accounts` row (accountCategory: 'vehicle') whose
-   * balance is owned by the lazy-depreciation model and the account's valuation
-   * log. Its value changes ONLY by adding or removing a valuation. Any
+   * An asset (a vehicle or real estate) is a regular `Accounts` row whose
+   * balance is owned by the account's valuation log (and, for a vehicle, its
+   * depreciation curve). Its value changes ONLY by adding or removing a valuation. Any
    * transaction would move `Account.currentBalance` without touching the log —
    * so the next lazy refresh recomputes from the log and silently discards the
    * change. That is data loss, not just a confusing UI state.
    *
    * Rejecting every transaction here covers every path that creates or moves a
    * row: the manage-transaction UI, MCP tools, bank sync, CSV import, direct API
-   * calls and any future endpoint all funnel through this model. (Note: a
-   * vehicle's `currentBalance` can also move WITHOUT a transaction row — via
+   * calls and any future endpoint all funnel through this model. (Note: an
+   * asset's `currentBalance` can also move WITHOUT a transaction row — via
    * `accountsService.updateAccount` — so that path is guarded separately in the
    * service; this hook is not the whole story.)
    */
@@ -530,9 +530,9 @@ export default class Transactions extends Model {
     const account = await Accounts.findByPk(instance.accountId, {
       attributes: ['accountCategory'],
     });
-    // A missing account isn't a vehicle (FK / other validation rejects orphan
-    // rows); only vehicle accounts are locked down here.
-    if (account?.accountCategory !== ACCOUNT_CATEGORIES.vehicle) return;
+    // A missing account isn't an asset (FK / other validation rejects orphan
+    // rows); only asset accounts are locked down here.
+    if (!account || !isAssetCategory(account.accountCategory)) return;
 
     throw new ValidationError({
       message: t({ key: 'transactions.vehicleAccountReadonly' }),

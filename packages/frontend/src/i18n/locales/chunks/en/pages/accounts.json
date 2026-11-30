@@ -3,6 +3,7 @@
     "title": "Accounts",
     "createAccount": "Create account",
     "createVehicle": "Add vehicle",
+    "createProperty": "Add property",
     "newAccount": "New account",
     "createLoan": "Add loan",
     "actionsMenu": "Account actions",
@@ -23,7 +24,7 @@
       "totalBalance": "Total balance",
       "assets": "Assets",
       "liabilities": "Liabilities",
-      "vehicles": "Vehicles",
+      "vehicles": "Property & vehicles",
       "projected": "Projected {amount} · {count} planned entry through {date} | Projected {amount} · {count} planned entries through {date}"
     },
     "sharedBy": "Shared by {handle}",

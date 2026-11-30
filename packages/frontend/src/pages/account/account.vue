@@ -29,6 +29,11 @@
       <div class="text-muted-foreground text-sm">{{ t('pages.account.loading') }}</div>
     </div>
 
+    <!-- Real estate has its own detail page too; the redirect fires in the script. -->
+    <div v-else-if="isRealEstateAccount" class="flex h-100 items-center justify-center">
+      <div class="text-muted-foreground text-sm">{{ t('pages.account.loading') }}</div>
+    </div>
+
     <div v-else class="flex flex-col justify-start gap-4 p-6 @[800px]/settings:flex-row">
       <Card.Card class="w-full max-w-150">
         <Header :account="account" />
@@ -116,18 +121,18 @@ import { getVehicles } from '@/api/vehicles';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import ResourceNotFound from '@/components/common/resource-not-found.vue';
 import { Button } from '@/components/lib/ui/button';
-import { captureException } from '@/lib/sentry';
-import * as Card from '@/components/lib/ui/card';
 import { Callout } from '@/components/lib/ui/callout';
+import * as Card from '@/components/lib/ui/card';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { SCROLL_AREA_IDS } from '@/components/lib/ui/scroll-area/types';
 import { Separator } from '@/components/lib/ui/separator';
 import * as Tabs from '@/components/lib/ui/tabs';
 import TransactionsList from '@/components/transactions-list/transactions-list.vue';
 import { useBreadcrumbTitle } from '@/composable/use-breadcrumbs';
+import { captureException } from '@/lib/sentry';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useAccountsStore } from '@/stores';
-import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES, isLoanCategory } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES, isLoanCategory, isRealEstateCategory } from '@bt/shared/types';
 import { TableIcon } from '@lucide/vue';
 import { useInfiniteQuery, useQuery } from '@tanstack/vue-query';
 import { storeToRefs } from 'pinia';
@@ -198,6 +203,20 @@ watch(
     if (vehicleId) {
       router.replace({ name: ROUTES_NAMES.accountsVehicleDetails, params: { id: vehicleId } });
     }
+  },
+  { immediate: true },
+);
+
+// Real estate is a regular `system` account as well, and the generic page's balance and
+// transaction actions are rejected for it. The property page is keyed by the account id, so the
+// redirect needs no lookup.
+const isRealEstateAccount = computed(() => isRealEstateCategory(account.value?.accountCategory));
+
+watch(
+  isRealEstateAccount,
+  (isRealEstate) => {
+    if (!isRealEstate || !account.value) return;
+    router.replace({ name: ROUTES_NAMES.accountsPropertyDetails, params: { accountId: account.value.id } });
   },
   { immediate: true },
 );

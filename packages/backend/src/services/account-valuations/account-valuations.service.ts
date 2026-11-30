@@ -6,11 +6,11 @@ import { NotFoundError } from '@js/errors';
 import AccountValuations from '@models/account-valuations.model';
 import Accounts from '@models/accounts.model';
 import AssetDetails from '@models/asset-details.model';
+import { refreshLogValuedAsset } from '@services/assets/refresh-asset-value.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { canUserAccessResource } from '@services/sharing/auth/can-user-access-resource.service';
 import { VEHICLE_JOIN } from '@services/vehicles/helpers';
 import { refreshVehicleValueIfStale } from '@services/vehicles/refresh-vehicle-value.service';
-import { vehicleOf } from '@services/vehicles/vehicle-of';
 
 const serializeAccountValuation = (valuation: AccountValuations): AccountValuationApiResponse => ({
   id: valuation.id,
@@ -21,14 +21,20 @@ const serializeAccountValuation = (valuation: AccountValuations): AccountValuati
 });
 
 /**
- * A valuation changed what an asset is worth, so any value derived from the log is stale. Vehicles
- * hold a cached depreciated balance: drop it and recompute now, so the response and the next read
- * agree. Other categories own no derived value yet.
+ * A valuation changed what an asset is worth, so the balance derived from the log is stale. A vehicle
+ * holds a cached depreciated balance: drop it and recompute now, so the response and the next read
+ * agree. Real estate follows its log alone, so its balance is set to the log's value for today.
  */
 const refreshDerivedValue = async ({ accountId }: { accountId: string }): Promise<Money | null> => {
-  const asset = await AssetDetails.findOne({ where: { accountId }, attributes: ['id'], include: [VEHICLE_JOIN] });
+  const asset = await AssetDetails.findOne({
+    where: { accountId },
+    attributes: ['id'],
+    include: [{ ...VEHICLE_JOIN, required: false }],
+  });
   if (!asset) return null;
-  await vehicleOf(asset).update({ valueLastComputedAt: null });
+  if (!asset.vehicle) return refreshLogValuedAsset({ accountId });
+
+  await asset.vehicle.update({ valueLastComputedAt: null });
   const refreshed = await refreshVehicleValueIfStale({ vehicleId: asset.id, force: true });
   return refreshed.value;
 };

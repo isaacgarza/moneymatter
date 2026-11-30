@@ -1,6 +1,6 @@
 import {
-  ACCOUNT_CATEGORIES,
   ACCOUNT_TYPES,
+  isAssetCategory,
   PAYMENT_TYPES,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
@@ -91,8 +91,8 @@ export const adjustAccountBalance = withTransaction(
       throw new ValidationError({ message: t({ key: 'transactions.manualOnConnectedAccount' }) });
     }
 
-    // Negative value for the car is impossible
-    if (account.accountCategory === ACCOUNT_CATEGORIES.vehicle && targetBalance.isNegative()) {
+    // An asset cannot be worth less than nothing
+    if (isAssetCategory(account.accountCategory) && targetBalance.isNegative()) {
       throw new ValidationError({
         message: t({ key: 'balanceAdjustment.vehicleNegativeValue' }),
       });
@@ -100,11 +100,10 @@ export const adjustAccountBalance = withTransaction(
 
     const previousBalance = account.currentBalance;
 
-    // A vehicle is an asset whose value drifts down a depreciation curve, so a manual value is a
-    // statement of what it is worth on a date, not money that moved: it goes to the valuation log
-    // and the curve restarts from it. No transaction is written, and a backdated value is kept
-    // even when it equals today's balance.
-    if (account.accountCategory === ACCOUNT_CATEGORIES.vehicle) {
+    // An asset's value is what it is worth on a date, not money that moved: a manual value goes to
+    // the valuation log (and restarts a vehicle's depreciation curve). No transaction is written,
+    // and a backdated value is kept even when it equals today's balance.
+    if (isAssetCategory(account.accountCategory)) {
       const { derivedValue } = await setAccountValuation({
         account,
         date: format(time ?? new Date(), 'yyyy-MM-dd'),

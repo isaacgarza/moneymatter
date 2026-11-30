@@ -37,6 +37,7 @@ export * from './subscriptions';
 export * from './payees';
 export * from './brand-logos';
 export * from './vehicles';
+export * from './assets';
 export * from './loans';
 export * from './share';
 export * from './investments/securities';

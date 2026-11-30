@@ -249,6 +249,8 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   // vehicles
   vehiclesList: [transactionChange, 'vehicles-list'] as const,
   vehicleDetail: [transactionChange, 'vehicle-detail'] as const,
+  // real estate details of an account
+  assetDetail: [transactionChange, 'asset-detail'] as const,
   // the value log of an account (what its owner says it is worth on a date)
   accountValuations: [transactionChange, 'account-valuations'] as const,
 

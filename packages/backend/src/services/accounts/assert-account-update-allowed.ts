@@ -1,4 +1,4 @@
-import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES, type RecordId } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES, isAssetCategory, type RecordId } from '@bt/shared/types';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { ValidationError } from '@js/errors';
 import Accounts from '@models/accounts.model';
@@ -33,17 +33,15 @@ export const assertAccountUpdateAllowed = async ({
     });
   }
 
-  // Flipping accountCategory into or out of 'vehicle' breaks the 1:1 Vehicles sidecar
-  // invariant — the row would either point to a missing Vehicles record or strand an existing
-  // one. Vehicle accounts are created/destroyed via the /vehicles endpoints which
-  // create/cascade the sidecar; a generic update must not move accounts between categories
-  // that own sidecars.
+  // Flipping accountCategory into or out of an asset category breaks the 1:1 AssetDetails
+  // invariant — the row would either point to a missing details record or strand an existing
+  // one. Asset accounts are created/destroyed via the /vehicles and /assets endpoints which
+  // create/cascade the details; a generic update must not move accounts between categories
+  // that own details.
   if (accountCategory !== undefined && accountCategory !== account.accountCategory) {
-    const involvesVehicle =
-      accountCategory === ACCOUNT_CATEGORIES.vehicle || account.accountCategory === ACCOUNT_CATEGORIES.vehicle;
-    if (involvesVehicle) {
+    if (isAssetCategory(accountCategory) || isAssetCategory(account.accountCategory)) {
       throw new ValidationError({
-        message: `Changing accountCategory into or out of '${ACCOUNT_CATEGORIES.vehicle}' is not supported. Delete and recreate via /vehicles.`,
+        message: `Changing accountCategory into or out of an asset category ('${account.accountCategory}' to '${accountCategory}') is not supported. Delete and recreate via /vehicles or /assets.`,
       });
     }
   }

@@ -61,9 +61,20 @@ export enum ACCOUNT_CATEGORIES {
   loan = 'loan',
   crypto = 'crypto',
   vehicle = 'vehicle',
+  house = 'house',
+  apartment = 'apartment',
+  land = 'land',
 }
 
-export type AccountColorId = 'checking' | 'saving' | 'credit' | 'cash' | 'investment' | 'crypto' | 'vehicle';
+export type AccountColorId =
+  | 'checking'
+  | 'saving'
+  | 'credit'
+  | 'cash'
+  | 'investment'
+  | 'crypto'
+  | 'vehicle'
+  | 'property';
 
 /** Icon ids; the frontend maps each to a component. */
 export type AccountIconId =
@@ -75,6 +86,9 @@ export type AccountIconId =
   | 'trending-up'
   | 'bitcoin'
   | 'car'
+  | 'house'
+  | 'building'
+  | 'trees'
   | 'hand-coins';
 
 /**
@@ -222,6 +236,24 @@ export const ACCOUNT_CATEGORY_REGISTRY = {
     color: 'vehicle',
     kind: 'asset',
   }),
+  [ACCOUNT_CATEGORIES.house]: definition({
+    labelKey: 'common.accountCategories.house',
+    icon: 'house',
+    color: 'property',
+    kind: 'asset',
+  }),
+  [ACCOUNT_CATEGORIES.apartment]: definition({
+    labelKey: 'common.accountCategories.apartment',
+    icon: 'building',
+    color: 'property',
+    kind: 'asset',
+  }),
+  [ACCOUNT_CATEGORIES.land]: definition({
+    labelKey: 'common.accountCategories.land',
+    icon: 'trees',
+    color: 'property',
+    kind: 'asset',
+  }),
 } as const satisfies Record<ACCOUNT_CATEGORIES, AccountCategoryDefinition>;
 
 type AccountCategoryRegistry = typeof ACCOUNT_CATEGORY_REGISTRY;
@@ -250,7 +282,7 @@ export const getAccountKind = (category: ACCOUNT_CATEGORIES): AccountKind =>
 export const getAccountDetailType = (category: ACCOUNT_CATEGORIES): AccountDetailType | null =>
   ACCOUNT_KIND_REGISTRY[getAccountKind(category)].detail;
 
-/** The categories whose kind owns a detail row and a dedicated creation flow (`/loans`, `/vehicles`). */
+/** The categories whose kind owns a detail row and a dedicated creation flow (`/loans`, `/vehicles`, `/assets`). */
 export const DEDICATED_FLOW_ACCOUNT_CATEGORIES = Object.values(ACCOUNT_CATEGORIES).filter(
   (category) => getAccountDetailType(category) !== null,
 ) as CategoriesOfKindWith<'detail', AccountDetailType>[];
@@ -281,9 +313,88 @@ export const showsCreditLimit = ({
 export const isLoanCategory = (category: ACCOUNT_CATEGORIES | null | undefined): boolean =>
   category != null && getAccountKind(category) === 'loan';
 
-/** True when the category's accounts are valued assets (vehicle today): a valuation log, no ordinary transactions. */
+/** True when the category's accounts are valued assets (a vehicle or real estate): a valuation log, no ordinary transactions. */
 export const isAssetCategory = (category: ACCOUNT_CATEGORIES | null | undefined): boolean =>
   category != null && getAccountKind(category) === 'asset';
+
+/**
+ * What an asset account's value comes from.
+ * - `depreciation`: a curve from the latest valuation (or the purchase) down to a floor.
+ * - `valuation-log`: the latest valuation on or before the date, with the purchase price as the first
+ *   point; nothing is assumed between entries.
+ */
+export type AssetValueSource = 'depreciation' | 'valuation-log';
+
+/** The fields an asset's detail rows can carry beyond the valuation columns every asset has. */
+export const ASSET_FIELDS = [
+  'make',
+  'model',
+  'trim',
+  'year',
+  'vehicleClass',
+  'depreciationPreset',
+  'customAnnualRatePct',
+  'salvageFloorPct',
+  'currentMileage',
+  'address',
+] as const;
+export type AssetField = (typeof ASSET_FIELDS)[number];
+
+export type AssetFieldRule = 'required' | 'optional';
+
+interface AssetCategoryRules {
+  valueSource: AssetValueSource;
+  /** The fields the category carries; a field not listed is neither shown nor accepted. */
+  fields: Partial<Record<AssetField, AssetFieldRule>>;
+}
+
+const REAL_ESTATE_RULES = { valueSource: 'valuation-log', fields: { address: 'optional' } } as const;
+
+/**
+ * Which fields each asset category requires or allows and where its value comes from. The vehicle
+ * columns mirror `POST /vehicles`; a test pins the two together. Real estate is created through
+ * `POST /assets`, which validates its body against these rules.
+ */
+export const ASSET_CATEGORY_RULES = {
+  [ACCOUNT_CATEGORIES.vehicle]: {
+    valueSource: 'depreciation',
+    fields: {
+      make: 'required',
+      model: 'required',
+      trim: 'optional',
+      year: 'required',
+      vehicleClass: 'required',
+      depreciationPreset: 'optional',
+      customAnnualRatePct: 'optional',
+      salvageFloorPct: 'optional',
+      currentMileage: 'optional',
+    },
+  },
+  [ACCOUNT_CATEGORIES.house]: REAL_ESTATE_RULES,
+  [ACCOUNT_CATEGORIES.apartment]: REAL_ESTATE_RULES,
+  [ACCOUNT_CATEGORIES.land]: REAL_ESTATE_RULES,
+} as const satisfies Record<AssetCategory, AssetCategoryRules>;
+
+type AssetCategoryKey = keyof typeof ASSET_CATEGORY_RULES;
+
+/** Every category of the asset kind, typed so a new one must be given rules. */
+export type AssetCategory = CategoriesOfKindWith<'detail', 'asset'>;
+
+/** Categories created through `POST /assets`: the asset categories valued by their log alone. */
+export const REAL_ESTATE_CATEGORIES = [
+  ACCOUNT_CATEGORIES.house,
+  ACCOUNT_CATEGORIES.apartment,
+  ACCOUNT_CATEGORIES.land,
+] as const;
+export type RealEstateCategory = (typeof REAL_ESTATE_CATEGORIES)[number];
+
+export const getAssetCategoryRules = (category: AssetCategory): AssetCategoryRules => ASSET_CATEGORY_RULES[category];
+
+export const getAssetValueSource = (category: ACCOUNT_CATEGORIES): AssetValueSource | null =>
+  isAssetCategory(category) ? ASSET_CATEGORY_RULES[category as AssetCategoryKey].valueSource : null;
+
+export const isRealEstateCategory = (category: ACCOUNT_CATEGORIES | null | undefined): category is RealEstateCategory =>
+  category != null && (REAL_ESTATE_CATEGORIES as readonly ACCOUNT_CATEGORIES[]).includes(category);
 
 /**
  * How an existing account moves from one category to another.

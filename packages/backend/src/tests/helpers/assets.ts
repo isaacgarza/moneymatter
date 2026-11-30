@@ -1,0 +1,66 @@
+import { asDecimal, type RealEstateCategory } from '@bt/shared/types';
+import type { AssetApiResponse } from '@root/serializers/assets.serializer';
+
+import { balanceAdjustment } from './account';
+import { makeRequest } from './common';
+
+interface CreateAssetPayload {
+  category: RealEstateCategory;
+  name: string;
+  currencyCode: string;
+  purchasePrice: number;
+  purchaseDate: string;
+  address?: string | null;
+  /** Fields a category does not accept, to test that they are refused. */
+  [extra: string]: unknown;
+}
+
+interface UpdateAssetPayload {
+  name?: string;
+  address?: string | null;
+  [extra: string]: unknown;
+}
+
+export async function createAsset<R extends boolean | undefined = undefined>({
+  raw,
+  ...payload
+}: CreateAssetPayload & { raw?: R }) {
+  return makeRequest<AssetApiResponse, R>({ method: 'post', url: '/assets', payload, raw });
+}
+
+export async function getAsset<R extends boolean | undefined = undefined>({
+  accountId,
+  raw,
+}: {
+  accountId: string;
+  raw?: R;
+}) {
+  return makeRequest<AssetApiResponse, R>({ method: 'get', url: `/assets/${accountId}`, raw });
+}
+
+export async function updateAsset<R extends boolean | undefined = undefined>({
+  accountId,
+  raw,
+  ...payload
+}: UpdateAssetPayload & { accountId: string; raw?: R }) {
+  return makeRequest<AssetApiResponse, R>({ method: 'patch', url: `/assets/${accountId}`, payload, raw });
+}
+
+/** An asset's value on a date is a valuation: a balance adjustment on its account writes one. */
+export async function setAssetValue({
+  accountId,
+  value,
+  time,
+  note,
+}: {
+  accountId: string;
+  value: number;
+  time?: Date;
+  note?: string;
+}) {
+  return balanceAdjustment({
+    id: accountId,
+    payload: { targetBalance: asDecimal(value), note, time: time?.toISOString() },
+    raw: true,
+  });
+}

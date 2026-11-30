@@ -17,7 +17,6 @@ import {
 } from '@services/stats/get-combined-balance-history/exchange-rate-lookup';
 import { computeVehicleValue } from '@services/vehicles/compute-vehicle-value';
 import { VEHICLE_JOIN } from '@services/vehicles/helpers';
-import { vehicleOf } from '@services/vehicles/vehicle-of';
 import { endOfDay, format, parseISO, startOfDay, subDays } from 'date-fns';
 import { Op } from 'sequelize';
 
@@ -29,14 +28,17 @@ const vehicleValueAtDate = (vehicle: VehicleCompute, dateStr: string): number =>
   // The purchase anchor is dated on or before `dateStr` (checked above), so one always holds.
   const activeAnchor = latestValuationOnOrBefore({ valuations: vehicle.anchors, asOf: dateStr })!;
 
+  // An asset without a depreciation curve is worth what its log says on the day.
+  if (!vehicle.curve) return activeAnchor.valueMinor;
+
   const value = computeVehicleValue({
     anchorValue: Money.fromMinorUnits({ value: activeAnchor.valueMinor, decimals: vehicle.accountDecimals }),
     anchorDate: parseISO(activeAnchor.date),
     asOf: parseISO(dateStr),
-    vehicleClass: vehicle.vehicleClass,
-    preset: vehicle.preset,
-    customAnnualRatePct: vehicle.customAnnualRatePct,
-    salvageFloorPct: vehicle.salvageFloorPct,
+    vehicleClass: vehicle.curve.vehicleClass,
+    preset: vehicle.curve.preset,
+    customAnnualRatePct: vehicle.curve.customAnnualRatePct,
+    salvageFloorPct: vehicle.curve.salvageFloorPct,
   });
 
   return value.toMinorUnits({ decimals: vehicle.accountDecimals });
@@ -56,10 +58,13 @@ interface VehicleCompute {
   /** Decimals of the account currency: the scale of every anchor and per-day value of this vehicle. */
   accountDecimals: number;
   purchaseDate: string;
-  vehicleClass: VehicleDetails['vehicleClass'];
-  preset: VehicleDetails['depreciationPreset'];
-  customAnnualRatePct: number | null;
-  salvageFloorPct: number;
+  /** The depreciation curve of a vehicle; null for an asset valued by its log alone (real estate). */
+  curve: {
+    vehicleClass: VehicleDetails['vehicleClass'];
+    preset: VehicleDetails['depreciationPreset'];
+    customAnnualRatePct: number | null;
+    salvageFloorPct: number;
+  } | null;
   /**
    * Anchor history in chronological order. First entry is always the purchase
    * (purchaseDate, purchasePrice). Subsequent entries are the account's
@@ -69,7 +74,8 @@ interface VehicleCompute {
 }
 
 /**
- * Day-by-day depreciated value of all vehicle accounts for a user, in minor units of the base currency.
+ * Day-by-day value of every asset account of a user (vehicles and real estate), in minor units of
+ * the base currency. A vehicle follows its depreciation curve; real estate is worth what its log says.
  *
  * Why we don't read `Balances` for vehicles: those rows are sparse — written
  * only on vehicle create, on a new valuation, and on the 7-day lazy refresh.
@@ -100,7 +106,10 @@ export const calculateVehiclesBalanceHistory = async ({
     userBaseCurrencyPromise,
     AssetDetails.findAll({
       where: { userId },
-      include: [VEHICLE_JOIN, { model: Accounts, attributes: ['id', 'currencyCode', 'excludeFromStats'] }],
+      include: [
+        { ...VEHICLE_JOIN, required: false },
+        { model: Accounts, attributes: ['id', 'currencyCode', 'excludeFromStats'] },
+      ],
     }),
   ]);
 
@@ -137,7 +146,7 @@ export const calculateVehiclesBalanceHistory = async ({
   }
 
   const vehicleComputes: VehicleCompute[] = activeVehicles.map((asset) => {
-    const vehicle = vehicleOf(asset);
+    const vehicle = asset.vehicle;
     const accountDecimals = decimalsByCurrency.get(asset.account.currencyCode)!;
     const compute: VehicleCompute = {
       id: asset.id,
@@ -145,10 +154,14 @@ export const calculateVehiclesBalanceHistory = async ({
       accountCurrencyCode: asset.account.currencyCode,
       accountDecimals,
       purchaseDate: asset.purchaseDate,
-      vehicleClass: vehicle.vehicleClass,
-      preset: vehicle.depreciationPreset,
-      customAnnualRatePct: vehicle.customAnnualRatePct ? Number(vehicle.customAnnualRatePct) : null,
-      salvageFloorPct: Number(vehicle.salvageFloorPct),
+      curve: vehicle
+        ? {
+            vehicleClass: vehicle.vehicleClass,
+            preset: vehicle.depreciationPreset,
+            customAnnualRatePct: vehicle.customAnnualRatePct ? Number(vehicle.customAnnualRatePct) : null,
+            salvageFloorPct: Number(vehicle.salvageFloorPct),
+          }
+        : null,
       anchors: [
         { date: asset.purchaseDate, valueMinor: asset.purchasePrice.toMinorUnits({ decimals: accountDecimals }) },
       ],

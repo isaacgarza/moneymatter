@@ -19,7 +19,7 @@
           "accounts": "Accounts",
           "portfolios": "Portfolios",
           "ventures": "Ventures",
-          "vehicles": "Vehicles",
+          "vehicles": "Property & vehicles",
           "loans": "Loans"
         },
         "tooltip": {
@@ -27,7 +27,7 @@
           "portfolios": "Portfolios:",
           "total": "Total:",
           "ventures": "Ventures:",
-          "vehicles": "Vehicles:",
+          "vehicles": "Property & vehicles:",
           "loans": "Loans:"
         },
         "today": "Today",
@@ -68,7 +68,7 @@
         },
         "componentsSettings": {
           "description": "Choose which components count toward the Total balance line.",
-          "vehicles": "Vehicles",
+          "vehicles": "Property & vehicles",
           "ventures": "Ventures",
           "loans": "Loans",
           "loansTooltip": "When on, your outstanding loan balances are subtracted from the total (true net worth). When off, loans are ignored so the total shows assets only.",
@@ -165,13 +165,13 @@
         "loadFailed": "Couldn't load net worth data.",
         "components": {
           "ventures": "Ventures",
-          "vehicles": "Vehicles",
+          "vehicles": "Property & vehicles",
           "loans": "Loans"
         },
         "settings": {
           "title": "Include in net worth",
           "loans": "Loans",
-          "vehicles": "Vehicles",
+          "vehicles": "Property & vehicles",
           "ventures": "Ventures"
         },
         "trendTooltip": {
@@ -210,7 +210,7 @@
           "cash": "Cash",
           "investments": "Investments",
           "ventures": "Ventures",
-          "vehicles": "Vehicles",
+          "vehicles": "Property & vehicles",
           "loans": "Loans",
           "creditAndOverdrafts": "Credit & overdrafts"
         }
