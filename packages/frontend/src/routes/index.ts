@@ -42,7 +42,7 @@ const routes: RouteRecordRaw[] = [
         meta: {
           navSection: 'accounts',
           parent: ROUTES_NAMES.accounts,
-          i18nChunks: ['pages/account', 'pages/transactions'],
+          i18nChunks: ['pages/account', 'pages/loans', 'pages/transactions'],
         },
       },
       {
