@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { createAccount } from '@/api';
-import {
-  NO_PAYMENT_TYPE_OPTION,
-  NULLABLE_PAYMENT_TYPE_OPTIONS,
-  type NullablePaymentTypeOption,
-  VUE_QUERY_GLOBAL_PREFIXES,
-} from '@/common/const';
+import { VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
 import { ACCOUNT_CATEGORIES_TRANSLATION_KEYS } from '@/common/const/account-categories-verbose';
 import { normalizeExternalUrl, validateOptionalExternalUrl } from '@/common/utils/external-url';
 import AccountLogo from '@/components/common/account-logo.vue';
@@ -15,7 +10,6 @@ import LogoSquareField from '@/components/common/logo-square-field.vue';
 import FieldLabel from '@/components/fields/components/field-label.vue';
 import ExternalUrlField from '@/components/fields/external-url-field.vue';
 import InputField from '@/components/fields/input-field.vue';
-import SelectField from '@/components/fields/select-field.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import * as Select from '@/components/lib/ui/select';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
@@ -27,7 +21,12 @@ import * as validators from '@/js/helpers/validators';
 import { trackAnalyticsEvent } from '@/lib/posthog';
 import { useCurrenciesStore } from '@/stores';
 import { useOnboardingStore } from '@/stores/onboarding';
-import { ACCOUNT_CATEGORIES, isDedicatedFlowAccountCategory } from '@bt/shared/types';
+import {
+  ACCOUNT_CATEGORIES,
+  ACCOUNT_KIND_REGISTRY,
+  getAccountKind,
+  isDedicatedFlowAccountCategory,
+} from '@bt/shared/types';
 import { PlusIcon } from '@lucide/vue';
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
 import { storeToRefs } from 'pinia';
@@ -60,7 +59,6 @@ const form = reactive<{
   name: string;
   currencyCode: string;
   accountCategory: ACCOUNT_CATEGORIES;
-  defaultPaymentType: NullablePaymentTypeOption | null;
   initialBalance: number;
   creditLimit: number;
   externalUrl: string;
@@ -70,7 +68,6 @@ const form = reactive<{
   name: '',
   currencyCode: String(defaultCurrency.value),
   accountCategory: defaultAccountCategory,
-  defaultPaymentType: NO_PAYMENT_TYPE_OPTION,
   initialBalance: 0,
   creditLimit: 0,
   externalUrl: '',
@@ -109,6 +106,9 @@ const selectableAccountCategories = computed(() =>
   ),
 );
 
+// A credit limit only means something for the credit kind; other accounts are created without one.
+const hasCreditLimit = computed(() => ACCOUNT_KIND_REGISTRY[getAccountKind(form.accountCategory)].creditLimit);
+
 const createAccountMutation = useMutation({ mutationFn: createAccount });
 const showExternalUrlError = ref(false);
 const isExternalUrlValid = computed(() => validateOptionalExternalUrl({ value: form.externalUrl }) === null);
@@ -124,8 +124,7 @@ const submit = async () => {
       currencyCode: form.currencyCode,
       name: form.name.trim(),
       accountCategory: form.accountCategory,
-      defaultPaymentType: form.defaultPaymentType?.value ?? null,
-      creditLimit: form.creditLimit,
+      creditLimit: hasCreditLimit.value ? form.creditLimit : 0,
       initialBalance: form.initialBalance,
       ...(normalizedExternalUrl ? { externalUrl: normalizedExternalUrl } : {}),
       ...toOptionalLogoPayload({ selection: form.logo }),
@@ -242,14 +241,8 @@ const submit = async () => {
       </Select.Select>
     </FieldLabel>
 
-    <SelectField
-      v-model="form.defaultPaymentType"
-      :values="NULLABLE_PAYMENT_TYPE_OPTIONS"
-      :label-key="(item) => $t(item.label)"
-      :label="$t('forms.createAccount.defaultPaymentTypeLabel')"
-    />
-
     <input-field
+      v-if="hasCreditLimit"
       v-model="form.creditLimit"
       type="number"
       :decimals="amountDecimals"

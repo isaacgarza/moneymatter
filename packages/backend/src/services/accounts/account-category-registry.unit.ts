@@ -13,6 +13,7 @@ import {
   isDedicatedFlowAccountCategory,
   isLiabilityCategory,
   isLoanCategory,
+  showsCreditLimit,
 } from '@bt/shared/types';
 
 // Pins the lists the account-category registry derives, so moving them onto the
@@ -157,5 +158,21 @@ describe('category conversions', () => {
     expect(convert(ACCOUNT_CATEGORIES.loan, ACCOUNT_CATEGORIES.general)).toBeNull();
     expect(convert(ACCOUNT_CATEGORIES.vehicle, ACCOUNT_CATEGORIES.general)).toBeNull();
     expect(convert(ACCOUNT_CATEGORIES.loan, ACCOUNT_CATEGORIES.loan)).toBeNull();
+  });
+});
+
+describe('credit limit visibility', () => {
+  it('shows a credit limit for the credit kind and no other', () => {
+    const shown = Object.values(ACCOUNT_CATEGORIES).filter((category) =>
+      showsCreditLimit({ category, creditLimit: 0 }),
+    );
+
+    expect(shown).toEqual(getAccountCategoriesOfKind('credit'));
+  });
+
+  it('keeps a stored limit visible on an account of any other kind', () => {
+    expect(showsCreditLimit({ category: ACCOUNT_CATEGORIES.checking, creditLimit: 500 })).toBe(true);
+    expect(showsCreditLimit({ category: ACCOUNT_CATEGORIES.checking, creditLimit: 0 })).toBe(false);
+    expect(showsCreditLimit({ category: ACCOUNT_CATEGORIES.checking, creditLimit: null })).toBe(false);
   });
 });

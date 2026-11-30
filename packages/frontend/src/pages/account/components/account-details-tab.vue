@@ -13,7 +13,13 @@ import { useAccountCurrencyCode } from '@/composable/use-account-currency-code';
 import { toLocalCurrencyNumber } from '@/js/helpers';
 import { ROUTES_NAMES } from '@/routes';
 import { useCurrenciesStore } from '@/stores';
-import { ACCOUNT_TYPES, AccountModel, isDedicatedFlowAccountCategory, isLoanCategory } from '@bt/shared/types';
+import {
+  ACCOUNT_TYPES,
+  AccountModel,
+  isDedicatedFlowAccountCategory,
+  isLoanCategory,
+  showsCreditLimit,
+} from '@bt/shared/types';
 import { ChevronDownIcon, ChevronUpIcon, ExternalLinkIcon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { computed, defineAsyncComponent, ref, toRef } from 'vue';
@@ -46,6 +52,12 @@ const isCategoryEditable = computed(
 // A loan links to its loan page. Adding details starts from the account category, where Loan is a
 // choice like any other.
 const hasLoanDetails = computed(() => isOwner.value && isLoanCategory(props.account.accountCategory));
+const hasCreditLimit = computed(() =>
+  showsCreditLimit({ category: props.account.accountCategory, creditLimit: props.account.creditLimit }),
+);
+// The per-account payment type is only shown where one is already set, so it can be changed or cleared;
+// new accounts use the user-level default.
+const hasDefaultPaymentType = computed(() => props.account.defaultPaymentType != null);
 const defaultPaymentTypeLabelKey = computed(
   () =>
     (
@@ -65,25 +77,27 @@ const externalUrlLabel = computed(() =>
 <template>
   <Tabs.TabsContent :value="tabName">
     <div class="grid gap-4 py-6 text-sm">
-      <div class="flex items-center justify-between gap-2">
-        <span>{{ t('pages.account.details.creditLimit') }}</span>
+      <template v-if="hasCreditLimit">
+        <div class="flex items-center justify-between gap-2">
+          <span>{{ t('pages.account.details.creditLimit') }}</span>
 
-        <div class="flex items-center gap-1.5">
-          <span
-            >{{
-              toLocalCurrencyNumber(account.creditLimit, {
-                currency: currencyCode,
-                meta: account.currencyMeta,
-                fullPrecision: true,
-              })
-            }}
-            {{ currencyCode }}</span
-          >
+          <div class="flex items-center gap-1.5">
+            <span
+              >{{
+                toLocalCurrencyNumber(account.creditLimit, {
+                  currency: currencyCode,
+                  meta: account.currencyMeta,
+                  fullPrecision: true,
+                })
+              }}
+              {{ currencyCode }}</span
+            >
 
-          <CreditLimitEditPopover v-if="isOwner" :account="account" :currency-code="currencyCode" />
+            <CreditLimitEditPopover v-if="isOwner" :account="account" :currency-code="currencyCode" />
+          </div>
         </div>
-      </div>
-      <Separator />
+        <Separator />
+      </template>
 
       <div class="flex items-center justify-between gap-2">
         <span>{{ t('pages.account.details.initialBalance') }}</span>
@@ -131,16 +145,18 @@ const externalUrlLabel = computed(() =>
         <Separator />
       </div>
 
-      <div class="flex items-center justify-between gap-2">
-        <span>{{ t('pages.account.details.defaultPaymentType') }}</span>
+      <template v-if="hasDefaultPaymentType">
+        <div class="flex items-center justify-between gap-2">
+          <span>{{ t('pages.account.details.defaultPaymentType') }}</span>
 
-        <div class="flex items-center gap-1.5">
-          <span>{{ t(defaultPaymentTypeLabelKey) }}</span>
+          <div class="flex items-center gap-1.5">
+            <span>{{ t(defaultPaymentTypeLabelKey) }}</span>
 
-          <AccountDefaultPaymentTypeEditPopover v-if="isOwner" :account="account" />
+            <AccountDefaultPaymentTypeEditPopover v-if="isOwner" :account="account" />
+          </div>
         </div>
-      </div>
-      <Separator />
+        <Separator />
+      </template>
 
       <div class="flex items-center justify-between gap-2">
         <span>{{ $t('pages.account.details.externalUrl') }}</span>
