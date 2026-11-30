@@ -276,7 +276,12 @@ describe('Real estate assets', () => {
   describe('Value history', () => {
     it('counts a house from its purchase date at its latest valuation', async () => {
       const purchaseDate = day(subDays(new Date(), 40));
-      const asset = await createHouse({ purchaseDate, purchasePrice: 200_000 });
+      // In the base currency, so the history needs no exchange rate.
+      const asset = await createHouse({
+        purchaseDate,
+        purchasePrice: 200_000,
+        currencyCode: global.BASE_CURRENCY.code,
+      });
       await helpers.setAssetValue({ accountId: asset.accountId, value: 230_000, time: subDays(new Date(), 10) });
 
       // A one-day range is a snapshot of that day.

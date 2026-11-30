@@ -37,6 +37,11 @@ const insertAsset = ({
     },
   });
 
+// A vehicle row points at its owner, and the new table keeps that reference.
+const seedUsers = async (ctx: ScenarioContext) => {
+  for (const id of [1, 2]) await ctx.insert({ table: 'Users', values: { id } });
+};
+
 const details = (ctx: ScenarioContext) =>
   ctx.rows<Record<string, unknown>>(`SELECT * FROM "VehicleDetails" ORDER BY "assetDetailsId"`);
 const assets = (ctx: ScenarioContext) => ctx.rows<Record<string, unknown>>(`SELECT * FROM "AssetDetails" ORDER BY id`);
@@ -53,6 +58,7 @@ const scenario: MigrationScenarioFile = {
     {
       name: 'vehicles of two users with every column filled in',
       seed: async (ctx) => {
+        await seedUsers(ctx);
         await ctx.relaxForeignKeys(['AssetDetails']);
         await insertAsset({
           ctx,
@@ -149,6 +155,7 @@ const scenario: MigrationScenarioFile = {
     {
       name: 'an asset row that is not a vehicle gets no vehicle row',
       seed: async (ctx) => {
+        await seedUsers(ctx);
         await ctx.relaxForeignKeys(['AssetDetails']);
         await insertAsset({ ctx, id: ID.assetA, accountId: ID.accountA });
         await insertAsset({
@@ -187,6 +194,7 @@ const scenario: MigrationScenarioFile = {
     {
       name: 'a vehicle with a valuation log',
       seed: async (ctx) => {
+        await seedUsers(ctx);
         await ctx.relaxForeignKeys(['AssetDetails', 'AccountValuations']);
         await insertAsset({ ctx, id: ID.assetA, accountId: ID.accountA });
         await ctx.insert({
