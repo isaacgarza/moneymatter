@@ -3,7 +3,7 @@
     <DemoBanner />
     <TrialBanner />
     <div class="shadow-header border-border flex items-center justify-between border-b px-4 py-2 sm:px-6">
-      <div class="flex items-center gap-4">
+      <div class="flex min-w-0 items-center gap-4">
         <Button v-if="canGoBack" size="icon-sm" variant="ghost" :aria-label="$t('header.back')" @click="goBack">
           <ChevronLeftIcon class="size-4" />
         </Button>
@@ -29,6 +29,8 @@
             </Sheet.SheetContent>
           </Sheet.Sheet>
         </template>
+
+        <UiBreadcrumbs />
       </div>
 
       <div class="ml-auto flex items-center gap-2">
@@ -94,6 +96,7 @@ import * as Popover from '@/components/lib/ui/popover';
 import * as Sheet from '@/components/lib/ui/sheet';
 import NotificationsPopover from '@/components/notifications-popover/index.vue';
 import Sidebar from '@/components/sidebar/index.vue';
+import UiBreadcrumbs from '@/components/ui-breadcrumbs.vue';
 import SyncConfirmationDialog from '@/components/sync-confirmation-dialog.vue';
 import SyncStatusTooltip from '@/components/sync-status-tooltip.vue';
 import UserMenu from '@/components/user-menu.vue';

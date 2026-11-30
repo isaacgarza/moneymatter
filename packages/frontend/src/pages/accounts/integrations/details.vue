@@ -417,6 +417,7 @@ import { useNotificationCenter } from '@/components/notification-center';
 import { useBankConnectionDetails } from '@/composable/data-queries/bank-providers/bank-connection-details';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useBaseBalanceTotals } from '@/composable/use-base-balance-totals';
+import { useBreadcrumbTitle } from '@/composable/use-breadcrumbs';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { useSyncStatus } from '@/composable/use-sync-status';
 import { ApiErrorResponseError, isNotFoundError } from '@/js/errors';
@@ -487,6 +488,8 @@ const {
     refetchInterval: (query) => (isHistoryLoading({ history: query.state.data?.history }) ? 60_000 : false),
   },
 });
+
+useBreadcrumbTitle(() => connectionDetails.value?.providerName);
 
 const isConnectionNotFound = computed(() => isNotFoundError(error.value));
 
