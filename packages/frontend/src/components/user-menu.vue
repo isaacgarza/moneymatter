@@ -171,24 +171,14 @@ const isRealCommit = /^[0-9a-f]{40}$/.test(commitHash);
       <template v-if="config.isSelfHost">
         <div class="bg-border/50 mx-1 my-1 h-px" />
         <div class="flex items-center justify-between gap-2 px-3 py-2 text-xs">
-          <i18n-t keypath="navigation.appVersion" tag="span" class="text-muted-foreground truncate">
+          <i18n-t keypath="navigation.appVersion" tag="span" class="text-muted-foreground min-w-0">
             <template #version>
               <span class="text-foreground font-medium">{{ appRelease }}</span>
               <span v-if="forkBuild" class="text-foreground font-medium"> ({{ forkBuild }})</span>
             </template>
           </i18n-t>
           <a
-            v-if="availableUpdate"
-            :href="availableUpdate.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="bg-primary/15 text-primary-text hover:bg-primary/25 flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 font-semibold transition-colors"
-          >
-            <CircleArrowUpIcon class="size-3" />
-            {{ t('navigation.updateToVersion', { version: availableUpdate.version }) }}
-          </a>
-          <a
-            v-else-if="isRealCommit"
+            v-if="isRealCommit"
             :href="`https://github.com/letehaha/moneymatter/commit/${commitHash}`"
             target="_blank"
             rel="noopener noreferrer"
