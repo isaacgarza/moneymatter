@@ -3,6 +3,8 @@
     "title": "Accounts",
     "createAccount": "Create account",
     "createVehicle": "Add vehicle",
+    "newAccount": "New account",
+    "createLoan": "Add loan",
     "actionsMenu": "Account actions",
     "sections": {
       "archived": "Archived",
