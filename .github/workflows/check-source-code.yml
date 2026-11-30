@@ -36,6 +36,7 @@ jobs:
       frontend-only: ${{ steps.detect.outputs.frontend_only }}
       backend-only: ${{ steps.detect.outputs.backend_only }}
       money-migration: ${{ steps.money-migration.outputs.changed }}
+      migrations: ${{ steps.migrations.outputs.changed }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,6 +53,13 @@ jobs:
               - 'packages/backend/src/migrations/utils/money-columns-20261115.ts'
               - 'packages/backend/src/migrations/utils/real-transactions-view.ts'
               - 'packages/backend/scripts/check-money-migration.ts'
+      - id: migrations
+        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
+        with:
+          filters: |
+            changed:
+              - 'packages/backend/src/migrations/**'
+              - 'packages/backend/scripts/migration-scenarios/**'
 
   frontend:
     name: Frontend tasks
@@ -193,6 +201,31 @@ jobs:
       - uses: ./.github/actions/prepare-local-env
       - name: Run check:money-migration
         run: npm run check:money-migration -w packages/backend
+
+  # Migrations that have scenarios (packages/backend/scripts/migration-scenarios) run against seeded
+  # rows, which the e2e template does not cover because it migrates empty tables.
+  backend-migration-scenarios:
+    name: Migration scenarios
+    needs: [prepare-dependencies, detect-changes]
+    if: needs.detect-changes.outputs.migrations == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/prepare-local-env
+      - name: Run check:migration-scenarios
+        run: npm run check:migration-scenarios -w packages/backend
 
   backend-e2e:
     name: Backend e2e tests (shard ${{ matrix.shardIndex }})
