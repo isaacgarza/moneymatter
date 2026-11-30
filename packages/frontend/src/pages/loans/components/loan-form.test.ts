@@ -89,6 +89,13 @@ describe('LoanForm', () => {
     expect(wrapper.text()).not.toContain(CURRENT_BALANCE_LABEL);
   });
 
+  it('omits the balance field when editing a loan whose balance the user keeps by hand', () => {
+    const wrapper = mountForm({ mode: 'edit', initialLoan: loanWith({ balanceSource: LOAN_BALANCE_SOURCE.manual }) });
+
+    expect(wrapper.text()).toContain(NAME_LABEL);
+    expect(wrapper.text()).not.toContain(CURRENT_BALANCE_LABEL);
+  });
+
   it('keeps the balance field when editing an engine-owned loan', () => {
     const wrapper = mountForm({ mode: 'edit', initialLoan: loanWith({ balanceSource: LOAN_BALANCE_SOURCE.engine }) });
 

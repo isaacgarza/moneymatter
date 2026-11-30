@@ -140,21 +140,16 @@ describe('account kinds', () => {
 });
 
 describe('category conversions', () => {
-  const convert = (from: ACCOUNT_CATEGORIES, to: ACCOUNT_CATEGORIES, isSynced = true) =>
-    getCategoryConversion({ from, to, isSynced });
+  const convert = (from: ACCOUNT_CATEGORIES, to: ACCOUNT_CATEGORIES) => getCategoryConversion({ from, to });
 
   it('moves between categories without a detail directly', () => {
     expect(convert(ACCOUNT_CATEGORIES.general, ACCOUNT_CATEGORIES.checking)).toBe('direct');
-    expect(convert(ACCOUNT_CATEGORIES.creditCard, ACCOUNT_CATEGORIES.overdraft, false)).toBe('direct');
+    expect(convert(ACCOUNT_CATEGORIES.creditCard, ACCOUNT_CATEGORIES.overdraft)).toBe('direct');
   });
 
-  it('moves a synced account into loan by attaching loan details', () => {
+  it('moves an account into loan by attaching loan details', () => {
     expect(convert(ACCOUNT_CATEGORIES.general, ACCOUNT_CATEGORIES.loan)).toBe('attach-loan');
     expect(convert(ACCOUNT_CATEGORIES.creditCard, ACCOUNT_CATEGORIES.loan)).toBe('attach-loan');
-  });
-
-  it('does not let a manual account take loan details', () => {
-    expect(convert(ACCOUNT_CATEGORIES.general, ACCOUNT_CATEGORIES.loan, false)).toBeNull();
   });
 
   it('never moves into a vehicle, and never out of a loan or vehicle', () => {

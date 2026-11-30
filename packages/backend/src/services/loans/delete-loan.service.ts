@@ -20,10 +20,11 @@ const deleteLoanImpl = async ({ userId, accountId }: DeleteLoanParams) => {
     message: t({ key: 'loans.loanNotFound' }),
   });
 
-  // A loan the bank reports belongs to an account that is not the loan's to
-  // delete: only the loan details go, and the account returns to the fallback
-  // category, whether or not it is still linked to its connection.
-  if (loan.balanceSource === LOAN_BALANCE_SOURCE.provider) {
+  // A loan the engine does not own (a bank reports it, or the user kept it by
+  // hand) belongs to an account that is not the loan's to delete: only the loan
+  // details go, and the account returns to the fallback category, whether or not
+  // it is still linked to its connection.
+  if (loan.balanceSource !== LOAN_BALANCE_SOURCE.engine) {
     await loan.destroy();
     await Accounts.update({ accountCategory: ACCOUNT_CATEGORIES.general }, { where: { id: accountId, userId } });
     return { id: accountId };

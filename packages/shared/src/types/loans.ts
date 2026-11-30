@@ -19,13 +19,16 @@ export enum LOAN_TYPE {
 /**
  * Who owns a loan's balance, recorded on `LoanDetails.balanceSource`. `engine`: the
  * loan engine derives it from the anchor snapshot and payment legs. `provider`: a
- * bank connection reports it and the engine leaves it alone. Stored on the loan,
- * not read from the account type, because unlinking or archiving a synced account
- * changes its type while the balance it holds stays the provider's last report.
+ * bank connection reports it and the engine leaves it alone. `manual`: the user keeps it
+ * by hand on an account that was manual before it took loan details; the engine leaves
+ * it alone and it behaves as an ordinary manual account. Stored on the loan, not read
+ * from the account type, because unlinking or archiving a synced account changes its
+ * type while the balance it holds stays the provider's last report.
  */
 export enum LOAN_BALANCE_SOURCE {
   engine = 'engine',
   provider = 'provider',
+  manual = 'manual',
 }
 
 /** Subset of `LOAN_TYPE` the form picker exposes; HELOC-style types need multi-disbursement support first. */

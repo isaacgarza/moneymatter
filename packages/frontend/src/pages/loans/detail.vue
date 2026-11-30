@@ -1,7 +1,7 @@
 <template>
   <PageWrapper>
     <div v-if="loan" class="mb-4 flex flex-wrap items-center justify-end gap-2">
-      <RecordPaymentButton v-if="!loan.projection.isPaidOff && !isBankOwned" :loan="loan" />
+      <RecordPaymentButton v-if="!loan.projection.isPaidOff && isEngineOwned" :loan="loan" />
       <LoanActionsMenu :loan="loan" />
     </div>
 
@@ -31,8 +31,8 @@
       <div ref="gridContainerRef">
         <ArchivedBanner v-if="isArchived" :loan="loan" class="mb-4" />
         <SettledBanner v-if="isPaidOff" :loan="loan" class="mb-4" />
-        <p v-if="isBankOwned" class="text-muted-foreground mb-4 text-sm">
-          {{ $t(isSynced ? 'loans.detail.bankOwnedNotice' : 'loans.detail.unlinkedNotice') }}
+        <p v-if="!isEngineOwned" class="text-muted-foreground mb-4 text-sm">
+          {{ $t(notOwnedNoticeKey) }}
           <RouterLink
             :to="{ name: ROUTES_NAMES.account, params: { id: loan.id } }"
             class="text-primary-text hover:underline"
@@ -58,7 +58,7 @@
             </Card>
             <div class="flex flex-col gap-4">
               <SecuredByCard :loan-account-id="loan.id" />
-              <RecentPayments v-if="!isBankOwned" :loan="loan" />
+              <RecentPayments v-if="isEngineOwned" :loan="loan" />
               <EventsTimeline :events="loan.loanDetails.events" :currency-code="loan.currencyCode" />
             </div>
           </div>
@@ -99,7 +99,7 @@
           </Card>
 
           <SecuredByCard :loan-account-id="loan.id" />
-          <RecentPayments v-if="!isBankOwned" :loan="loan" />
+          <RecentPayments v-if="isEngineOwned" :loan="loan" />
           <EventsTimeline :events="loan.loanDetails.events" :currency-code="loan.currencyCode" />
         </div>
       </div>
@@ -148,8 +148,13 @@ const isPaidOff = computed(() => loan.value?.projection.isPaidOff ?? false);
 
 const isArchived = computed(() => loan.value?.status === ACCOUNT_STATUSES.archived);
 
-// A synced loan's balance is the bank's, so the page offers no payment recording.
+// Only the loan engine records payments; a loan a bank reports or the user keeps by hand has no payment recording.
+const isEngineOwned = computed(() => loan.value?.loanDetails.balanceSource === LOAN_BALANCE_SOURCE.engine);
 const isBankOwned = computed(() => loan.value?.loanDetails.balanceSource === LOAN_BALANCE_SOURCE.provider);
+const notOwnedNoticeKey = computed(() => {
+  if (!isBankOwned.value) return 'loans.detail.manualNotice';
+  return isSynced.value ? 'loans.detail.bankOwnedNotice' : 'loans.detail.unlinkedNotice';
+});
 
 // Unlinking keeps the loan's provider-owned flag, but nothing syncs it any more: the balance then moves only
 // through ordinary transactions on the account.

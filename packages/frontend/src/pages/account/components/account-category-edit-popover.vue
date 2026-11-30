@@ -7,7 +7,7 @@ import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useNotificationCenter } from '@/components/notification-center';
 import { useAccountsStore } from '@/stores';
 import AttachLoanDialog from '@/pages/loans/components/attach-loan-dialog.vue';
-import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES, AccountModel, getCategoryConversion } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, AccountModel, getCategoryConversion } from '@bt/shared/types';
 import { PencilIcon } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -25,10 +25,8 @@ const isSaving = ref(false);
 
 type CategoryOption = { value: ACCOUNT_CATEGORIES; label: string };
 
-const isSynced = computed(() => props.account.type !== ACCOUNT_TYPES.system);
-
 const conversionTo = (category: ACCOUNT_CATEGORIES) =>
-  getCategoryConversion({ from: props.account.accountCategory, to: category, isSynced: isSynced.value });
+  getCategoryConversion({ from: props.account.accountCategory, to: category });
 
 // The registry says which categories this account can move to. Loan appears for a synced account
 // and opens the loan form instead of saving, because a loan needs its details.

@@ -2,7 +2,6 @@ import {
   ACCOUNT_CATEGORIES,
   ACCOUNT_STATUSES,
   ACCOUNT_TYPES,
-  API_ERROR_CODES,
   BANK_PROVIDER_TYPE,
   type RecordId,
   TRANSACTION_TYPES,
@@ -13,7 +12,7 @@ import * as helpers from '@tests/helpers';
 import { SIMPLEFIN_ACCOUNT_1, getMockedSimplefinAccountSet } from '@tests/mocks/simplefin/data';
 import { VALID_SIMPLEFIN_SETUP_TOKEN, getSimplefinAccountsMock } from '@tests/mocks/simplefin/mock-api';
 
-/** A bank-synced account: the only kind loan details can be attached to. */
+/** A bank-synced account, whose balance stays the provider's once loan details are attached. */
 const createSyncedAccount = async ({ currencyCode }: { currencyCode?: string } = {}): Promise<{
   accountId: RecordId;
   connectionId: string;
@@ -60,17 +59,73 @@ describe('POST /loans/attach', () => {
     expect(listed.map((item) => item.id)).toContain(accountId);
   });
 
-  it('rejects a manually tracked account', async () => {
-    const account = await helpers.createAccount({ raw: true });
+  describe('on a manually tracked account', () => {
+    it('adds loan details and leaves the balance to the user', async () => {
+      const account = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({ initialBalance: -5_000 }),
+        raw: true,
+      });
 
-    const result = await helpers.attachLoan({
-      payload: helpers.buildAttachLoanPayload({ accountId: account.id }),
-      raw: false,
+      const loan = await helpers.attachLoan({
+        payload: helpers.buildAttachLoanPayload({ accountId: account.id }),
+        raw: true,
+      });
+
+      expect(loan.id).toBe(account.id);
+      expect(loan.loanDetails.balanceSource).toBe('manual');
+      const after = await helpers.getAccount({ id: account.id, raw: true });
+      expect(after.accountCategory).toBe(ACCOUNT_CATEGORIES.loan);
+      expect(after.currentBalance).toEqual(account.currentBalance);
     });
 
-    expect(result.statusCode).toBe(422);
-    expect((result.body.response as unknown as { code: string }).code).toBe(API_ERROR_CODES.validationError);
-    expect(JSON.stringify(result.body)).toContain('bank-synced');
+    it('takes an ordinary transaction and a balance correction on the account', async () => {
+      const account = await helpers.createAccount({
+        payload: helpers.buildAccountPayload({ initialBalance: -5_000 }),
+        raw: true,
+      });
+      await helpers.attachLoan({ payload: helpers.buildAttachLoanPayload({ accountId: account.id }), raw: true });
+
+      await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: account.id,
+          amount: 100,
+          transactionType: TRANSACTION_TYPES.income,
+        }),
+        raw: true,
+      });
+      const afterPayment = await helpers.getAccount({ id: account.id, raw: true });
+      expect(Number(afterPayment.currentBalance)).toBeCloseTo(-4_900, 2);
+
+      await helpers.updateAccount({ id: account.id, payload: { currentBalance: -4_000 }, raw: true });
+      const corrected = await helpers.getAccount({ id: account.id, raw: true });
+      expect(Number(corrected.currentBalance)).toBeCloseTo(-4_000, 2);
+    });
+
+    it('refuses a balance correction through the loan, which only the engine anchors', async () => {
+      const account = await helpers.createAccount({ raw: true });
+      await helpers.attachLoan({ payload: helpers.buildAttachLoanPayload({ accountId: account.id }), raw: true });
+
+      const edited = await helpers.updateLoan({ id: account.id, payload: { interestRate: 5.5 }, raw: true });
+      expect(edited.loanDetails.interestRate).toBe(5.5);
+
+      const correction = await helpers.updateLoan({
+        id: account.id,
+        payload: { currentBalance: 1_000 },
+        raw: false,
+      });
+      expect(correction.statusCode).toBe(422);
+    });
+
+    it('removing the loan keeps the account and returns it to Uncategorized', async () => {
+      const account = await helpers.createAccount({ raw: true });
+      await helpers.attachLoan({ payload: helpers.buildAttachLoanPayload({ accountId: account.id }), raw: true });
+
+      const removed = await helpers.deleteLoan({ id: account.id, raw: false });
+      expect(removed.statusCode).toBe(204);
+
+      const kept = await helpers.getAccount({ id: account.id, raw: true });
+      expect(kept.accountCategory).toBe(ACCOUNT_CATEGORIES.general);
+    });
   });
 
   it('rejects an account that already has loan details', async () => {

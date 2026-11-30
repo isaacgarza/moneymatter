@@ -53,9 +53,12 @@ const emit = defineEmits<{
 
 const isEdit = computed(() => props.mode === 'edit');
 const isAttach = computed(() => props.mode === 'attach');
-// The bank reports a synced loan's balance, so the form has no balance to ask for or correct.
-const hasBankOwnedBalance = computed(
-  () => isAttach.value || props.initialLoan?.loanDetails.balanceSource === LOAN_BALANCE_SOURCE.provider,
+// Only the loan engine owns a balance the form can correct: a bank reports a synced loan's, and the user keeps
+// a manual one on the account, so the form has no balance to ask for or correct.
+const hasExternalBalance = computed(
+  () =>
+    isAttach.value ||
+    (!!props.initialLoan && props.initialLoan.loanDetails.balanceSource !== LOAN_BALANCE_SOURCE.engine),
 );
 
 const { t } = useI18n();
@@ -195,7 +198,7 @@ const referencePrincipal = computed<number | null>(() =>
 );
 const balanceExceedsPrincipal = computed(
   () =>
-    !hasBankOwnedBalance.value &&
+    !hasExternalBalance.value &&
     referencePrincipal.value !== null &&
     form.balance !== null &&
     Number(form.balance) > Number(referencePrincipal.value),
@@ -249,7 +252,7 @@ const validationRules = {
   balance: {
     required: helpers.withMessage(
       () => t('forms.loan.errors.required'),
-      hasBankOwnedBalance.value ? () => true : required,
+      hasExternalBalance.value ? () => true : required,
     ),
     nonNegative: nonNegativeMoney,
     currencyDecimal: currencyDecimalRule,
@@ -323,7 +326,7 @@ const submit = () => {
     // only send it when actually changed. `currentBalanceAsOf` travels with it. A bank-owned balance
     // is never sent: the backend refuses it.
     const balance = Number(form.balance);
-    if (!hasBankOwnedBalance.value && (!props.initialLoan || Math.abs(props.initialLoan.currentBalance) !== balance)) {
+    if (!hasExternalBalance.value && (!props.initialLoan || Math.abs(props.initialLoan.currentBalance) !== balance)) {
       payload.currentBalance = balance;
       payload.currentBalanceAsOf = form.balanceAsOf;
     }
@@ -388,7 +391,7 @@ const submit = () => {
         @blur="touchField('form.originalPrincipal')"
       />
       <FormattedAmountField
-        v-if="!hasBankOwnedBalance"
+        v-if="!hasExternalBalance"
         v-model="form.balance"
         :decimals="amountDecimals"
         :label="isEdit ? $t('forms.loan.currentBalanceLabel') : $t('forms.loan.initialBalanceLabel')"

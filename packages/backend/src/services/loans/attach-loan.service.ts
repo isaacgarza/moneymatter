@@ -18,10 +18,11 @@ interface AttachLoanParams extends AttachLoanBody {
 }
 
 /**
- * Adds loan details to a bank-synced account and moves it into the `loan`
- * category. The provider keeps owning the balance: the details are stored with
- * `balanceSource: provider`, which keeps the loan engine from writing it, so
- * they only add the rate, term and projection around it.
+ * Adds loan details to an existing account and moves it into the `loan`
+ * category. Whoever owned the balance keeps owning it: a bank-synced account is
+ * stored with `balanceSource: provider`, a manual one with `manual`. Either keeps
+ * the loan engine from writing the balance, so the details only add the rate,
+ * term and projection around it.
  */
 const attachLoanImpl = async (params: AttachLoanParams) => {
   const {
@@ -41,16 +42,10 @@ const attachLoanImpl = async (params: AttachLoanParams) => {
     message: t({ key: 'accounts.accountNotFound' }),
   });
 
-  if (account.type === ACCOUNT_TYPES.system) {
-    throw new ValidationError({ message: t({ key: 'loans.attachRequiresSyncedAccount' }) });
-  }
   if (await LoanDetails.findOne({ where: { accountId }, attributes: ['id'] })) {
     throw new ValidationError({ message: t({ key: 'loans.alreadyALoan' }) });
   }
-  if (
-    getCategoryConversion({ from: account.accountCategory, to: ACCOUNT_CATEGORIES.loan, isSynced: true }) !==
-    'attach-loan'
-  ) {
+  if (getCategoryConversion({ from: account.accountCategory, to: ACCOUNT_CATEGORIES.loan }) !== 'attach-loan') {
     throw new ValidationError({ message: t({ key: 'loans.attachCategoryNotAllowed' }) });
   }
 
@@ -75,7 +70,7 @@ const attachLoanImpl = async (params: AttachLoanParams) => {
     accountId,
     currencyCode: account.currencyCode,
     loanType,
-    balanceSource: LOAN_BALANCE_SOURCE.provider,
+    balanceSource: account.type === ACCOUNT_TYPES.system ? LOAN_BALANCE_SOURCE.manual : LOAN_BALANCE_SOURCE.provider,
     originalPrincipal,
     minPayment,
     plannedPayment,
