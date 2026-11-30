@@ -1,9 +1,4 @@
-import {
-  ACCOUNT_CATEGORIES,
-  ACCOUNT_TYPES,
-  LOAN_BALANCE_SOURCE,
-  isDedicatedFlowAccountCategory,
-} from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES, LOAN_BALANCE_SOURCE, getCategoryConversion } from '@bt/shared/types';
 import { roundMoneyValues } from '@common/lib/currency-precision';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
@@ -52,7 +47,10 @@ const attachLoanImpl = async (params: AttachLoanParams) => {
   if (await LoanDetails.findOne({ where: { accountId }, attributes: ['id'] })) {
     throw new ValidationError({ message: t({ key: 'loans.alreadyALoan' }) });
   }
-  if (isDedicatedFlowAccountCategory(account.accountCategory)) {
+  if (
+    getCategoryConversion({ from: account.accountCategory, to: ACCOUNT_CATEGORIES.loan, isSynced: true }) !==
+    'attach-loan'
+  ) {
     throw new ValidationError({ message: t({ key: 'loans.attachCategoryNotAllowed' }) });
   }
 

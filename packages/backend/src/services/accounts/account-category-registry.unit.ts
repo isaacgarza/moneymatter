@@ -8,6 +8,7 @@ import {
   getAccountDetailType,
   getAccountKind,
   getAccountSection,
+  getCategoryConversion,
   isAssetCategory,
   isDedicatedFlowAccountCategory,
   isLiabilityCategory,
@@ -135,5 +136,31 @@ describe('account kinds', () => {
     expect(getAccountCategoriesOfKind('loan')).toEqual([ACCOUNT_CATEGORIES.loan]);
     expect(getAccountCategoriesOfKind('asset')).toEqual([ACCOUNT_CATEGORIES.vehicle]);
     expect(getAccountCategoriesOfKind('credit')).toEqual([ACCOUNT_CATEGORIES.creditCard, ACCOUNT_CATEGORIES.overdraft]);
+  });
+});
+
+describe('category conversions', () => {
+  const convert = (from: ACCOUNT_CATEGORIES, to: ACCOUNT_CATEGORIES, isSynced = true) =>
+    getCategoryConversion({ from, to, isSynced });
+
+  it('moves between categories without a detail directly', () => {
+    expect(convert(ACCOUNT_CATEGORIES.general, ACCOUNT_CATEGORIES.checking)).toBe('direct');
+    expect(convert(ACCOUNT_CATEGORIES.creditCard, ACCOUNT_CATEGORIES.overdraft, false)).toBe('direct');
+  });
+
+  it('moves a synced account into loan by attaching loan details', () => {
+    expect(convert(ACCOUNT_CATEGORIES.general, ACCOUNT_CATEGORIES.loan)).toBe('attach-loan');
+    expect(convert(ACCOUNT_CATEGORIES.creditCard, ACCOUNT_CATEGORIES.loan)).toBe('attach-loan');
+  });
+
+  it('does not let a manual account take loan details', () => {
+    expect(convert(ACCOUNT_CATEGORIES.general, ACCOUNT_CATEGORIES.loan, false)).toBeNull();
+  });
+
+  it('never moves into a vehicle, and never out of a loan or vehicle', () => {
+    expect(convert(ACCOUNT_CATEGORIES.general, ACCOUNT_CATEGORIES.vehicle)).toBeNull();
+    expect(convert(ACCOUNT_CATEGORIES.loan, ACCOUNT_CATEGORIES.general)).toBeNull();
+    expect(convert(ACCOUNT_CATEGORIES.vehicle, ACCOUNT_CATEGORIES.general)).toBeNull();
+    expect(convert(ACCOUNT_CATEGORIES.loan, ACCOUNT_CATEGORIES.loan)).toBeNull();
   });
 });

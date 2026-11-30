@@ -5,7 +5,6 @@ import {
   NULLABLE_PAYMENT_TYPE_OPTIONS,
 } from '@/common/const';
 import { formatExternalUrlLabel, safeExternalUrl } from '@/common/utils/external-url';
-import { Button } from '@/components/lib/ui/button';
 import * as Collapsible from '@/components/lib/ui/collapsible';
 import { Separator } from '@/components/lib/ui/separator';
 import * as Tabs from '@/components/lib/ui/tabs';
@@ -27,7 +26,6 @@ const AccountDefaultPaymentTypeEditPopover = defineAsyncComponent(
   () => import('./account-default-payment-type-edit-popover.vue'),
 );
 const AccountExternalUrlEditPopover = defineAsyncComponent(() => import('./account-external-url-edit-popover.vue'));
-const AttachLoanDialog = defineAsyncComponent(() => import('@/pages/loans/components/attach-loan-dialog.vue'));
 
 const { t } = useI18n();
 
@@ -45,11 +43,10 @@ const { isOwner } = useAccountAccess(toRef(() => props.account));
 const isCategoryEditable = computed(
   () => isOwner.value && !isDedicatedFlowAccountCategory(props.account.accountCategory),
 );
-// A bank-synced account can take loan details; one that already has them links to its loan page.
-const isSynced = computed(() => props.account.type !== ACCOUNT_TYPES.system);
-const isSyncedLoan = computed(() => isOwner.value && isSynced.value && isLoanCategory(props.account.accountCategory));
-const isLoanAttachable = computed(
-  () => isOwner.value && isSynced.value && !isDedicatedFlowAccountCategory(props.account.accountCategory),
+// A synced account that already has loan details links to its loan page. Adding details starts from
+// the account category, where Loan is a choice like any other.
+const isSyncedLoan = computed(
+  () => isOwner.value && props.account.type !== ACCOUNT_TYPES.system && isLoanCategory(props.account.accountCategory),
 );
 const defaultPaymentTypeLabelKey = computed(
   () =>
@@ -122,20 +119,16 @@ const externalUrlLabel = computed(() =>
       </div>
       <Separator />
 
-      <div v-if="isLoanAttachable || isSyncedLoan" class="grid gap-4">
+      <div v-if="isSyncedLoan" class="grid gap-4">
         <div class="flex items-center justify-between gap-2">
           <span>{{ t('pages.account.details.loanDetails') }}</span>
 
           <RouterLink
-            v-if="isSyncedLoan"
             :to="{ name: ROUTES_NAMES.loanDetail, params: { id: account.id } }"
             class="text-primary-text hover:underline"
           >
             {{ t('pages.account.details.viewLoan') }}
           </RouterLink>
-          <AttachLoanDialog v-else :account="account">
-            <Button variant="outline" size="sm">{{ t('pages.account.details.addLoanDetails') }}</Button>
-          </AttachLoanDialog>
         </div>
         <Separator />
       </div>
