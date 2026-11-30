@@ -6,6 +6,8 @@ type Row = Record<string, unknown>;
 
 /** Format version whose archives still carry the pre-rename "budget" names for trackers. */
 const LEGACY_TRACKER_NAMING_VERSION = 1;
+/** First format version whose money columns are exact decimal strings; older ones hold integer cents. */
+const MONEY_DECIMAL_FORMAT_VERSION = 4;
 /** Format version whose archives still carry `type: 'category'` trackers instead of rules. */
 const LEGACY_TRACKER_TYPE_VERSION = 2;
 
@@ -196,6 +198,55 @@ function splitVehicleDetails({ parsedByPath }: { parsedByPath: Map<string, unkno
   if (details.length) parsedByPath.set('data/vehicle-details.json', details);
 }
 
+/** The currency of a portfolio's account when neither the portfolio nor the archive's user decides one. */
+const FALLBACK_PORTFOLIO_ACCOUNT_CURRENCY = 'USD';
+
+/**
+ * An archive written before portfolios had accounts has portfolios with no `accountId`. Each gets the
+ * account its migration would have created: category `portfolio`, nothing in it, left out of stats,
+ * archived while the portfolio is in the trash. Money is written as the archive's own format holds it
+ * (cents before format 4, decimal strings from it), so the money conversion treats it like any row.
+ */
+function addPortfolioAccounts({
+  formatVersion,
+  parsedByPath,
+}: {
+  formatVersion: number;
+  parsedByPath: Map<string, unknown>;
+}): void {
+  const portfolios = rowsAt({ parsedByPath, name: 'portfolios' }).filter((row) => row.accountId == null);
+  if (!portfolios.length) return;
+
+  const defaultCurrency = rowsAt({ parsedByPath, name: 'users-currencies' }).find(
+    (row) => row.isDefaultCurrency === true,
+  )?.currencyCode;
+  const zero = formatVersion < MONEY_DECIMAL_FORMAT_VERSION ? 0 : '0';
+
+  const accounts = portfolios.map((portfolio): Row => {
+    const id = randomUUID();
+    portfolio.accountId = id;
+    return {
+      id,
+      name: portfolio.name,
+      userId: portfolio.userId,
+      type: 'system',
+      accountCategory: 'portfolio',
+      currencyCode: portfolio.displayCurrencyCode ?? defaultCurrency ?? FALLBACK_PORTFOLIO_ACCOUNT_CURRENCY,
+      status: portfolio.deletedAt ? 'archived' : 'active',
+      excludeFromStats: true,
+      initialBalance: zero,
+      refInitialBalance: zero,
+      currentBalance: zero,
+      refCurrentBalance: zero,
+      creditLimit: zero,
+      refCreditLimit: zero,
+    };
+  });
+
+  const existing = parsedByPath.get('data/accounts.json');
+  parsedByPath.set('data/accounts.json', [...(Array.isArray(existing) ? existing : []), ...accounts]);
+}
+
 /**
  * Rewrite an older archive's tracker file names, row keys and embedded stored values
  * to the current shapes, and drop files of tables that no longer exist, in place.
@@ -219,6 +270,7 @@ export function normalizeLegacyArchive({
   replaceRemovedAccountCategories({ parsedByPath });
   moveVehicleAnchorsToValuations({ parsedByPath });
   splitVehicleDetails({ parsedByPath });
+  addPortfolioAccounts({ formatVersion, parsedByPath });
   if (formatVersion > LEGACY_TRACKER_TYPE_VERSION) return;
   if (formatVersion <= LEGACY_TRACKER_NAMING_VERSION) normalizeTrackerNaming({ parsedByPath });
   normalizeCategoryTrackers({ parsedByPath });

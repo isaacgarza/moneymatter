@@ -8,6 +8,8 @@ import * as UsersCurrencies from '@models/users-currencies.model';
 import { applyManualLogoPatch } from '@services/brand-logos';
 import { withTransaction } from '@services/common/with-transaction';
 
+import { renamePortfolioAccount } from './portfolio-account';
+
 interface UpdatePortfolioParams extends NonImageLogoPayload {
   userId: number;
   portfolioId: string;
@@ -68,6 +70,9 @@ const updatePortfolioImpl = async ({
   });
 
   await portfolio.update({ ...updateData, ...logoPatch });
+  if (updateData.name !== undefined) {
+    await renamePortfolioAccount({ accountId: portfolio.accountId, name: updateData.name });
+  }
 
   return portfolio.reload();
 };

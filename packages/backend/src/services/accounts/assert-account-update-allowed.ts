@@ -1,4 +1,10 @@
-import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES, isAssetCategory, type RecordId } from '@bt/shared/types';
+import {
+  ACCOUNT_CATEGORIES,
+  ACCOUNT_TYPES,
+  isAssetCategory,
+  type RecordId,
+  isPortfolioCategory,
+} from '@bt/shared/types';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { ValidationError } from '@js/errors';
 import Accounts from '@models/accounts.model';
@@ -39,6 +45,11 @@ export const assertAccountUpdateAllowed = async ({
   // create/cascade the details; a generic update must not move accounts between categories
   // that own details.
   if (accountCategory !== undefined && accountCategory !== account.accountCategory) {
+    if (isPortfolioCategory(accountCategory) || isPortfolioCategory(account.accountCategory)) {
+      throw new ValidationError({
+        message: `Changing accountCategory into or out of '${ACCOUNT_CATEGORIES.portfolio}' is not supported. Portfolio accounts follow their portfolio.`,
+      });
+    }
     if (isAssetCategory(accountCategory) || isAssetCategory(account.accountCategory)) {
       throw new ValidationError({
         message: `Changing accountCategory into or out of an asset category ('${account.accountCategory}' to '${accountCategory}') is not supported. Delete and recreate via /vehicles or /assets.`,

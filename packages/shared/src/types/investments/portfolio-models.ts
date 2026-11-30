@@ -30,6 +30,8 @@ export interface PortfolioBalanceModel {
 
 export interface PortfolioModel extends EntityLogoFields {
   id: string;
+  /** The portfolio's account (category `portfolio`); null only for a row not yet backfilled. */
+  accountId: string | null;
   name: string;
   userId: number;
   portfolioType: PORTFOLIO_TYPE;

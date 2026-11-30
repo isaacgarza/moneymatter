@@ -4,6 +4,7 @@ import {
   PAYMENT_TYPES,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
+  isPortfolioCategory,
 } from '@bt/shared/types';
 import { getCurrencyDecimals } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
@@ -89,6 +90,10 @@ export const adjustAccountBalance = withTransaction(
 
     if (account.type !== ACCOUNT_TYPES.system) {
       throw new ValidationError({ message: t({ key: 'transactions.manualOnConnectedAccount' }) });
+    }
+
+    if (isPortfolioCategory(account.accountCategory)) {
+      throw new ValidationError({ message: t({ key: 'accounts.portfolioAccountBalanceReadonly' }) });
     }
 
     // An asset cannot be worth less than nothing

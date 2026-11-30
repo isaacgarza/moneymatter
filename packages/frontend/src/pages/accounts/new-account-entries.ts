@@ -41,6 +41,8 @@ const DETAIL_ENTRIES: Record<AccountDetailType, NewAccountEntry[]> = {
       creator: CreatePropertyDialog,
     },
   ],
+  // Portfolios are created from the Investing pages, which also create the account.
+  portfolio: [],
 };
 
 const ACCOUNT_ENTRY: NewAccountEntry = {

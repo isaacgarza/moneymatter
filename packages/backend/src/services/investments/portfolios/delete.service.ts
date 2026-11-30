@@ -1,8 +1,11 @@
+import { ACCOUNT_STATUSES } from '@bt/shared/types';
 import Holdings from '@models/investments/holdings.model';
 import InvestmentTransaction from '@models/investments/investment-transaction.model';
 import PortfolioBalances from '@models/investments/portfolio-balances.model';
 import Portfolios from '@models/investments/portfolios.model';
 import { withTransaction } from '@services/common/with-transaction';
+
+import { deletePortfolioAccount, setPortfolioAccountStatus } from './portfolio-account';
 
 interface DeletePortfolioParams {
   userId: number;
@@ -34,6 +37,7 @@ const deletePortfolioImpl = async ({ userId, portfolioId, force = false }: Delet
     await InvestmentTransaction.destroy({ where: { portfolioId } });
     await PortfolioBalances.destroy({ where: { portfolioId } });
     await portfolio.destroy({ force: true });
+    await deletePortfolioAccount({ accountId: portfolio.accountId });
     return { success: true };
   }
 
@@ -42,6 +46,7 @@ const deletePortfolioImpl = async ({ userId, portfolioId, force = false }: Delet
   // a Portfolios query (which now hides soft-deleted parents) or includes
   // Portfolios in the join.
   await portfolio.destroy();
+  await setPortfolioAccountStatus({ accountId: portfolio.accountId, status: ACCOUNT_STATUSES.archived });
 
   return { success: true };
 };

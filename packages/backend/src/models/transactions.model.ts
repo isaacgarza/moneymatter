@@ -18,6 +18,7 @@ import {
   LOAN_BALANCE_SOURCE,
   isAssetCategory,
   isLoanCategory,
+  isPortfolioCategory,
 } from '@bt/shared/types';
 import { CURRENCY_CODE_MAX_LENGTH } from '@common/lib/currency-code-columns';
 import { roundTransactionMoney } from '@common/lib/round-transaction-money';
@@ -530,6 +531,12 @@ export default class Transactions extends Model {
     const account = await Accounts.findByPk(instance.accountId, {
       attributes: ['accountCategory'],
     });
+    // A portfolio's account holds nothing and is identified with its portfolio, so no ordinary
+    // transaction belongs on it; money moves into a portfolio through its own transfers.
+    if (account && isPortfolioCategory(account.accountCategory)) {
+      throw new ValidationError({ message: t({ key: 'transactions.portfolioAccountReadonly' }) });
+    }
+
     // A missing account isn't an asset (FK / other validation rejects orphan
     // rows); only asset accounts are locked down here.
     if (!account || !isAssetCategory(account.accountCategory)) return;

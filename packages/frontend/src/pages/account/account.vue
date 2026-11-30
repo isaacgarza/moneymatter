@@ -29,6 +29,11 @@
       <div class="text-muted-foreground text-sm">{{ t('pages.account.loading') }}</div>
     </div>
 
+    <!-- A portfolio's account stands for the portfolio; the redirect to its page fires in the script. -->
+    <div v-else-if="isPortfolioAccount" class="flex h-100 items-center justify-center">
+      <div class="text-muted-foreground text-sm">{{ t('pages.account.loading') }}</div>
+    </div>
+
     <!-- Real estate has its own detail page too; the redirect fires in the script. -->
     <div v-else-if="isRealEstateAccount" class="flex h-100 items-center justify-center">
       <div class="text-muted-foreground text-sm">{{ t('pages.account.loading') }}</div>
@@ -128,11 +133,18 @@ import { SCROLL_AREA_IDS } from '@/components/lib/ui/scroll-area/types';
 import { Separator } from '@/components/lib/ui/separator';
 import * as Tabs from '@/components/lib/ui/tabs';
 import TransactionsList from '@/components/transactions-list/transactions-list.vue';
+import { usePortfolios } from '@/composable/data-queries/portfolios';
 import { useBreadcrumbTitle } from '@/composable/use-breadcrumbs';
 import { captureException } from '@/lib/sentry';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useAccountsStore } from '@/stores';
-import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES, isLoanCategory, isRealEstateCategory } from '@bt/shared/types';
+import {
+  ACCOUNT_CATEGORIES,
+  ACCOUNT_TYPES,
+  isLoanCategory,
+  isPortfolioCategory,
+  isRealEstateCategory,
+} from '@bt/shared/types';
 import { TableIcon } from '@lucide/vue';
 import { useInfiniteQuery, useQuery } from '@tanstack/vue-query';
 import { storeToRefs } from 'pinia';
@@ -217,6 +229,20 @@ watch(
   (isRealEstate) => {
     if (!isRealEstate || !account.value) return;
     router.replace({ name: ROUTES_NAMES.accountsPropertyDetails, params: { accountId: account.value.id } });
+  },
+  { immediate: true },
+);
+
+// A portfolio's account has no page of its own: it identifies the portfolio, whose page holds everything.
+const isPortfolioAccount = computed(() => isPortfolioCategory(account.value?.accountCategory));
+const { data: portfolios } = usePortfolios({ enabled: isPortfolioAccount });
+
+watch(
+  [isPortfolioAccount, portfolios],
+  ([isPortfolio, list]) => {
+    if (!isPortfolio) return;
+    const portfolio = list?.find((item) => item.accountId === account.value?.id);
+    if (portfolio) router.replace({ name: ROUTES_NAMES.portfolioDetail, params: { portfolioId: portfolio.id } });
   },
   { immediate: true },
 );

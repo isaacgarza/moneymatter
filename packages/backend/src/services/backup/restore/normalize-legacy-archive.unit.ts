@@ -191,4 +191,61 @@ describe('normalizeLegacyArchive', () => {
       expect(parsedByPath.get('data/vehicle-details.json')).toBe(details);
     });
   });
+
+  describe('portfolio accounts', () => {
+    const portfolio = (patch: Record<string, unknown> = {}): Record<string, unknown> => ({
+      id: 'p1',
+      userId: 7,
+      name: 'Brokerage',
+      displayCurrencyCode: null,
+      deletedAt: null,
+      ...patch,
+    });
+
+    it('gives a portfolio with no account an empty portfolio account, in the archive money format', () => {
+      const portfolios = [portfolio()];
+      const parsedByPath = new Map<string, unknown>([
+        ['data/portfolios.json', portfolios],
+        ['data/users-currencies.json', [{ currencyCode: 'EUR', isDefaultCurrency: true }]],
+      ]);
+
+      normalizeLegacyArchive({ formatVersion: 4, parsedByPath });
+
+      const [account] = parsedByPath.get('data/accounts.json') as Record<string, unknown>[];
+      expect(portfolios[0]!.accountId).toBe(account!.id);
+      expect(account).toMatchObject({
+        name: 'Brokerage',
+        userId: 7,
+        accountCategory: 'portfolio',
+        type: 'system',
+        currencyCode: 'EUR',
+        status: 'active',
+        excludeFromStats: true,
+        currentBalance: '0',
+        initialBalance: '0',
+      });
+    });
+
+    it('writes cents before format 4, archives the account of a trashed portfolio and prefers the display currency', () => {
+      const parsedByPath = new Map<string, unknown>([
+        ['data/portfolios.json', [portfolio({ displayCurrencyCode: 'PLN', deletedAt: '2026-10-01T00:00:00Z' })]],
+        ['data/accounts.json', [{ id: 'existing' }]],
+      ]);
+
+      normalizeLegacyArchive({ formatVersion: 3, parsedByPath });
+
+      const accounts = parsedByPath.get('data/accounts.json') as Record<string, unknown>[];
+      expect(accounts).toHaveLength(2);
+      expect(accounts[0]).toEqual({ id: 'existing' });
+      expect(accounts[1]).toMatchObject({ currencyCode: 'PLN', status: 'archived', currentBalance: 0 });
+    });
+
+    it('leaves a portfolio that has an account alone', () => {
+      const parsedByPath = new Map<string, unknown>([['data/portfolios.json', [portfolio({ accountId: 'a1' })]]]);
+
+      normalizeLegacyArchive({ formatVersion: 4, parsedByPath });
+
+      expect(parsedByPath.has('data/accounts.json')).toBe(false);
+    });
+  });
 });
