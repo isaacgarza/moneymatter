@@ -32,6 +32,9 @@ export const getLoanSuggestions = async ({
   const rows = await findTransactions({
     planned: 'exclude',
     access: { creator: userId },
+    // A balance correction moves the balance without being a payment.
+    balanceAdjustments: 'exclude',
+    completeness: 'all',
     where: {
       accountId,
       transactionType: TRANSACTION_TYPES.income,
