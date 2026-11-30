@@ -4,8 +4,11 @@ import {
   DEDICATED_FLOW_ACCOUNT_CATEGORIES,
   GOAL_ELIGIBLE_ACCOUNT_CATEGORIES,
   NET_WORTH_LIABILITY_KINDS,
+  getAccountDetailType,
+  getAccountKind,
   getAccountSection,
   isDedicatedFlowAccountCategory,
+  isLiabilityCategory,
 } from '@bt/shared/types';
 
 // Pins the lists the account-category registry derives, so moving them onto the
@@ -70,5 +73,44 @@ describe('account category derived lists', () => {
 
   it('an unknown category lands in banking', () => {
     expect(getAccountSection('from-a-newer-server' as ACCOUNT_CATEGORIES)).toBe('banking');
+  });
+});
+
+describe('account kinds', () => {
+  const kindOf = (kind: string) =>
+    Object.values(ACCOUNT_CATEGORIES).filter((category) => getAccountKind(category) === kind);
+
+  it('maps every category to one kind', () => {
+    expect(kindOf('deposit')).toEqual([
+      ACCOUNT_CATEGORIES.checking,
+      ACCOUNT_CATEGORIES.general,
+      ACCOUNT_CATEGORIES.cash,
+      ACCOUNT_CATEGORIES.saving,
+    ]);
+    expect(kindOf('credit')).toEqual([ACCOUNT_CATEGORIES.creditCard, ACCOUNT_CATEGORIES.overdraft]);
+    expect(kindOf('investment')).toEqual([ACCOUNT_CATEGORIES.investment, ACCOUNT_CATEGORIES.crypto]);
+    expect(kindOf('asset')).toEqual([ACCOUNT_CATEGORIES.vehicle]);
+    expect(kindOf('loan')).toEqual([ACCOUNT_CATEGORIES.loan]);
+  });
+
+  it('carries a detail only for asset and loan kinds', () => {
+    expect(getAccountDetailType(ACCOUNT_CATEGORIES.vehicle)).toBe('asset');
+    expect(getAccountDetailType(ACCOUNT_CATEGORIES.loan)).toBe('loan');
+    expect(getAccountDetailType(ACCOUNT_CATEGORIES.checking)).toBeNull();
+    expect(getAccountDetailType(ACCOUNT_CATEGORIES.creditCard)).toBeNull();
+  });
+
+  it('isLiabilityCategory is true only for credit and loan kinds', () => {
+    const liabilities = Object.values(ACCOUNT_CATEGORIES).filter(isLiabilityCategory);
+    expect(liabilities).toEqual([ACCOUNT_CATEGORIES.creditCard, ACCOUNT_CATEGORIES.loan, ACCOUNT_CATEGORIES.overdraft]);
+  });
+
+  it('an unknown category behaves as a plain deposit', () => {
+    const unknown = 'from-a-newer-server' as ACCOUNT_CATEGORIES;
+
+    expect(getAccountKind(unknown)).toBe('deposit');
+    expect(getAccountDetailType(unknown)).toBeNull();
+    expect(isLiabilityCategory(unknown)).toBe(false);
+    expect(isDedicatedFlowAccountCategory(unknown)).toBe(false);
   });
 });

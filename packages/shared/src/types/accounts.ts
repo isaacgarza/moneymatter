@@ -87,43 +87,67 @@ export type AccountIconId =
 export const ACCOUNT_SECTIONS = ['banking', 'investing', 'assets', 'loans'] as const;
 export type AccountSectionId = (typeof ACCOUNT_SECTIONS)[number];
 
+/**
+ * The detail row a kind carries: a typed 1:1 sidecar keyed by the account (`LoanDetails`, `Vehicles`).
+ * An account of a kind with a detail must never be created through the generic `POST /accounts`
+ * path, which would produce a detail-less account with none of the managed-balance machinery.
+ */
+export type AccountDetailType = 'loan' | 'asset';
+
+/**
+ * Behaviour shared by every category of a kind. A category (subtype) adds label, icon, colour and
+ * the goal and budget flags; everything else about how an account behaves is read from its kind.
+ */
+interface AccountKindDefinition {
+  /** The section the kind's accounts are listed under. */
+  section: AccountSectionId;
+  /** The Net Worth report treats the kind as debt, so a balance counts against net worth. */
+  liability: boolean;
+  /**
+   * The sidecar the kind owns, or null. Its balance history belongs to the detail's flow (loan
+   * projection, depreciation curve) rather than to `initialBalance + Σtransactions`, so the
+   * balance-revalue paths skip such an account and the create-account UI hides it.
+   */
+  detail: AccountDetailType | null;
+}
+
+export const ACCOUNT_KINDS = ['deposit', 'credit', 'investment', 'asset', 'loan'] as const;
+export type AccountKind = (typeof ACCOUNT_KINDS)[number];
+
+// Ventures become a kind when their account design lands; investment accounts stay in `banking`
+// until portfolios become account details.
+export const ACCOUNT_KIND_REGISTRY = {
+  deposit: { section: 'banking', liability: false, detail: null },
+  credit: { section: 'banking', liability: true, detail: null },
+  investment: { section: 'banking', liability: false, detail: null },
+  asset: { section: 'assets', liability: false, detail: 'asset' },
+  loan: { section: 'loans', liability: true, detail: 'loan' },
+} as const satisfies Record<AccountKind, AccountKindDefinition>;
+
 interface AccountCategoryDefinition {
   /** i18n key of the category's display name. */
   labelKey: string;
   icon: AccountIconId;
   color: AccountColorId;
-  /** The section the category's accounts are listed under. */
-  section: AccountSectionId;
-  /**
-   * Owns a required 1:1 sidecar row (LoanDetails, Vehicles) and a dedicated
-   * creation flow (`/loans`, `/vehicles`). Such an account must never be created
-   * through the generic `POST /accounts` path — that would produce a sidecar-less
-   * account with none of the managed-balance machinery, so the create service
-   * rejects it and the create-account UI hides it. Its balance history belongs to
-   * the same flow (loan projection, depreciation curve) rather than to
-   * `initialBalance + Σtransactions`, so the balance-revalue paths skip it too.
-   */
-  dedicatedFlow: boolean;
+  /** The kind that decides how accounts of this category behave. */
+  kind: AccountKind;
   /** Owned accounts of this category may back a goal; debt and non-cash categories never do. */
   goalEligible: boolean;
   /** A budget plan may attach accounts of this category. */
   budgetAttachable: boolean;
-  /** The Net Worth report treats the category as a debt product. */
-  netWorthLiability: boolean;
 }
 
 const DEFAULTS = {
-  section: 'banking',
-  dedicatedFlow: false,
   goalEligible: false,
   budgetAttachable: false,
-  netWorthLiability: false,
 } as const;
 
 type Overrides = Partial<Pick<AccountCategoryDefinition, keyof typeof DEFAULTS>>;
 
 // Generic so each flag keeps its literal type; the derived category lists are typed from it.
-const definition = <const T extends Pick<AccountCategoryDefinition, 'labelKey' | 'icon' | 'color'> & Overrides>(
+const definition = <
+  const T extends Pick<AccountCategoryDefinition, 'labelKey' | 'icon' | 'color' | 'kind'> & Overrides,
+>(
   entry: T,
 ): Readonly<Omit<typeof DEFAULTS, keyof T> & T> => ({ ...DEFAULTS, ...entry });
 
@@ -136,6 +160,7 @@ export const ACCOUNT_CATEGORY_REGISTRY = {
     labelKey: 'common.accountCategories.checking',
     icon: 'landmark',
     color: 'checking',
+    kind: 'deposit',
     goalEligible: true,
     budgetAttachable: true,
   }),
@@ -143,6 +168,7 @@ export const ACCOUNT_CATEGORY_REGISTRY = {
     labelKey: 'common.accountCategories.general',
     icon: 'wallet',
     color: 'checking',
+    kind: 'deposit',
     goalEligible: true,
     budgetAttachable: true,
   }),
@@ -150,6 +176,7 @@ export const ACCOUNT_CATEGORY_REGISTRY = {
     labelKey: 'common.accountCategories.cash',
     icon: 'banknote',
     color: 'cash',
+    kind: 'deposit',
     goalEligible: true,
     budgetAttachable: true,
   }),
@@ -157,13 +184,14 @@ export const ACCOUNT_CATEGORY_REGISTRY = {
     labelKey: 'common.accountCategories.creditCard',
     icon: 'credit-card',
     color: 'credit',
+    kind: 'credit',
     budgetAttachable: true,
-    netWorthLiability: true,
   }),
   [ACCOUNT_CATEGORIES.saving]: definition({
     labelKey: 'common.accountCategories.saving',
     icon: 'piggy-bank',
     color: 'saving',
+    kind: 'deposit',
     goalEligible: true,
     budgetAttachable: true,
   }),
@@ -171,62 +199,81 @@ export const ACCOUNT_CATEGORY_REGISTRY = {
     labelKey: 'common.accountCategories.investment',
     icon: 'trending-up',
     color: 'investment',
+    kind: 'investment',
     goalEligible: true,
   }),
   [ACCOUNT_CATEGORIES.loan]: definition({
     labelKey: 'common.accountCategories.loan',
     icon: 'hand-coins',
     color: 'checking',
-    section: 'loans',
-    dedicatedFlow: true,
-    netWorthLiability: true,
+    kind: 'loan',
   }),
   [ACCOUNT_CATEGORIES.overdraft]: definition({
     labelKey: 'common.accountCategories.overdraft',
     icon: 'credit-card',
     color: 'credit',
+    kind: 'credit',
     budgetAttachable: true,
-    netWorthLiability: true,
   }),
   [ACCOUNT_CATEGORIES.crypto]: definition({
     labelKey: 'common.accountCategories.crypto',
     icon: 'bitcoin',
     color: 'crypto',
+    kind: 'investment',
     goalEligible: true,
   }),
   [ACCOUNT_CATEGORIES.vehicle]: definition({
     labelKey: 'common.accountCategories.vehicle',
     icon: 'car',
     color: 'vehicle',
-    section: 'assets',
-    dedicatedFlow: true,
+    kind: 'asset',
   }),
 } as const satisfies Record<ACCOUNT_CATEGORIES, AccountCategoryDefinition>;
 
 type AccountCategoryRegistry = typeof ACCOUNT_CATEGORY_REGISTRY;
 
-type CategoriesWithFlag<Flag extends keyof AccountCategoryDefinition> = {
+type CategoriesWithFlag<Flag extends 'goalEligible' | 'budgetAttachable'> = {
   [K in keyof AccountCategoryRegistry]: AccountCategoryRegistry[K][Flag] extends true ? K : never;
 }[keyof AccountCategoryRegistry];
 
-const categoriesWithFlag = <Flag extends keyof AccountCategoryDefinition>(flag: Flag) =>
+const categoriesWithFlag = <Flag extends 'goalEligible' | 'budgetAttachable'>(flag: Flag) =>
   Object.values(ACCOUNT_CATEGORIES).filter(
     (category) => ACCOUNT_CATEGORY_REGISTRY[category][flag] === true,
   ) as CategoriesWithFlag<Flag>[];
 
-export const DEDICATED_FLOW_ACCOUNT_CATEGORIES = categoriesWithFlag('dedicatedFlow');
+type KindRegistry = typeof ACCOUNT_KIND_REGISTRY;
 
-type DedicatedFlowAccountCategory = CategoriesWithFlag<'dedicatedFlow'>;
+/** Categories whose kind has `Key` equal to `Value`; typed from the registry so call sites narrow. */
+type CategoriesOfKindWith<Key extends keyof AccountKindDefinition, Value> = {
+  [K in keyof AccountCategoryRegistry]: KindRegistry[AccountCategoryRegistry[K]['kind']][Key] extends Value ? K : never;
+}[keyof AccountCategoryRegistry];
+
+/** The kind of an account category. An unknown category (a newer server value) is a plain deposit. */
+export const getAccountKind = (category: ACCOUNT_CATEGORIES): AccountKind =>
+  ACCOUNT_CATEGORY_REGISTRY[category]?.kind ?? 'deposit';
+
+/** The detail row accounts of a category carry, or null when the kind has none. */
+export const getAccountDetailType = (category: ACCOUNT_CATEGORIES): AccountDetailType | null =>
+  ACCOUNT_KIND_REGISTRY[getAccountKind(category)].detail;
+
+/** The categories whose kind owns a detail row and a dedicated creation flow (`/loans`, `/vehicles`). */
+export const DEDICATED_FLOW_ACCOUNT_CATEGORIES = Object.values(ACCOUNT_CATEGORIES).filter(
+  (category) => getAccountDetailType(category) !== null,
+) as CategoriesOfKindWith<'detail', AccountDetailType>[];
+
+type DedicatedFlowAccountCategory = CategoriesOfKindWith<'detail', AccountDetailType>;
 
 export const isDedicatedFlowAccountCategory = (
   category: ACCOUNT_CATEGORIES,
-): category is DedicatedFlowAccountCategory =>
-  // An unknown category (a newer server value) is not dedicated-flow.
-  ACCOUNT_CATEGORY_REGISTRY[category]?.dedicatedFlow ?? false;
+): category is DedicatedFlowAccountCategory => getAccountDetailType(category) !== null;
+
+/** True when the category's kind is a liability kind (credit card, overdraft, loan). */
+export const isLiabilityCategory = (category: ACCOUNT_CATEGORIES): boolean =>
+  ACCOUNT_KIND_REGISTRY[getAccountKind(category)].liability;
 
 /** The section a category's accounts are listed under; an unknown category (a newer server value) lands in `banking`. */
 export const getAccountSection = (category: ACCOUNT_CATEGORIES): AccountSectionId =>
-  ACCOUNT_CATEGORY_REGISTRY[category]?.section ?? 'banking';
+  ACCOUNT_KIND_REGISTRY[getAccountKind(category)].section;
 
 export const GOAL_ELIGIBLE_ACCOUNT_CATEGORIES: readonly ACCOUNT_CATEGORIES[] = categoriesWithFlag('goalEligible');
 
@@ -234,8 +281,10 @@ export const GOAL_ELIGIBLE_ACCOUNT_CATEGORIES: readonly ACCOUNT_CATEGORIES[] = c
 export const BUDGET_PLAN_ATTACHABLE_ACCOUNT_CATEGORIES: readonly ACCOUNT_CATEGORIES[] =
   categoriesWithFlag('budgetAttachable');
 
-export const NET_WORTH_LIABILITY_KINDS = categoriesWithFlag('netWorthLiability');
-export type NetWorthLiabilityKind = CategoriesWithFlag<'netWorthLiability'>;
+export type NetWorthLiabilityKind = CategoriesOfKindWith<'liability', true>;
+export const NET_WORTH_LIABILITY_KINDS = Object.values(ACCOUNT_CATEGORIES).filter(
+  isLiabilityCategory,
+) as NetWorthLiabilityKind[];
 
 /** Where linking puts the balance residual the post-link sync leaves unexplained. */
 export const LINK_RESIDUAL_TARGETS = ['opening-balance', 'adjustment'] as const;
