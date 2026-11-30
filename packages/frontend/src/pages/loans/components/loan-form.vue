@@ -26,7 +26,7 @@ import { InfoIcon } from '@lucide/vue';
 import { between, helpers, integer, maxLength, required } from '@vuelidate/validators';
 import { differenceInCalendarMonths, format, isValid, parseISO } from 'date-fns';
 import { storeToRefs } from 'pinia';
-import { computed, reactive } from 'vue';
+import { computed, reactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import TermMonthsField from './term-months-field.vue';
@@ -123,7 +123,7 @@ const buildInitialState = (): FormState => {
     currencyCode: props.account?.currencyCode ?? String(defaultCurrency.value),
     balance: null,
     balanceAsOf: format(new Date(), 'yyyy-MM-dd'),
-    loanType: LOAN_TYPE.mortgage,
+    loanType: LOAN_TYPE.personal,
     originalPrincipal: null,
     interestRate: null,
     termMonths: null,
@@ -261,14 +261,25 @@ const suggestionSummary = computed(() => {
     .filter(Boolean)
     .join(' · ');
 });
-const applySuggestions = () => {
-  const found = suggestions.value;
-  if (!found) return;
-  if (found.paymentFrequency) form.paymentFrequency = found.paymentFrequency;
-  if (found.plannedPayment !== null) form.plannedPayment = found.plannedPayment;
-  if (found.paymentDayOfMonth !== null) form.paymentDayOfMonth = found.paymentDayOfMonth;
-  if (found.lenderName) form.lenderName = found.lenderName;
-};
+// Fills in what the history suggests as soon as it arrives, leaving any field the user has already
+// filled in alone. The banner stays as the notice that these values were derived, not entered.
+watch(
+  suggestions,
+  (found) => {
+    if (!found) return;
+    const defaults = buildInitialState();
+    if (found.loanType && form.loanType === defaults.loanType) form.loanType = found.loanType;
+    if (found.paymentFrequency && form.paymentFrequency === defaults.paymentFrequency) {
+      form.paymentFrequency = found.paymentFrequency;
+    }
+    if (found.plannedPayment !== null && form.plannedPayment === null) form.plannedPayment = found.plannedPayment;
+    if (found.paymentDayOfMonth !== null && form.paymentDayOfMonth === null) {
+      form.paymentDayOfMonth = found.paymentDayOfMonth;
+    }
+    if (found.lenderName && !form.lenderName) form.lenderName = found.lenderName;
+  },
+  { immediate: true },
+);
 
 const positiveMoney = helpers.withMessage(
   () => t('forms.loan.errors.mustBePositive'),
@@ -505,9 +516,6 @@ const submit = () => {
         </div>
         <div class="font-medium">{{ suggestionSummary }}</div>
       </div>
-      <UiButton type="button" variant="outline" size="sm" @click="applySuggestions">
-        {{ $t('forms.loan.suggestionApply') }}
-      </UiButton>
     </div>
 
     <SelectField

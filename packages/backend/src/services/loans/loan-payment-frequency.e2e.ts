@@ -1,4 +1,4 @@
-import { LOAN_PAYMENT_FREQUENCY, TRANSACTION_TYPES } from '@bt/shared/types';
+import { LOAN_PAYMENT_FREQUENCY, LOAN_TYPE, TRANSACTION_TYPES } from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { describe, expect, it } from '@jest/globals';
 import * as helpers from '@tests/helpers';
@@ -55,7 +55,7 @@ describe('GET /loans/suggestions/:accountId', () => {
 
   it('proposes the cadence, amount and day from the payments on the account', async () => {
     const account = await helpers.createAccount({
-      payload: helpers.buildAccountPayload({ initialBalance: -5_000 }),
+      payload: helpers.buildAccountPayload({ name: 'Car payment', initialBalance: -5_000 }),
       raw: true,
     });
     for (const monthsAgo of [4, 3, 2, 1]) {
@@ -73,6 +73,7 @@ describe('GET /loans/suggestions/:accountId', () => {
     const suggestions = await helpers.getLoanSuggestions({ accountId: account.id, raw: true });
 
     expect(suggestions).toEqual({
+      loanType: LOAN_TYPE.auto,
       paymentFrequency: LOAN_PAYMENT_FREQUENCY.monthly,
       plannedPayment: 250,
       paymentDayOfMonth: 5,
@@ -82,11 +83,15 @@ describe('GET /loans/suggestions/:accountId', () => {
   });
 
   it('has nothing to propose for an account with no payments', async () => {
-    const account = await helpers.createAccount({ raw: true });
+    const account = await helpers.createAccount({
+      payload: helpers.buildAccountPayload({ name: 'Savings jar' }),
+      raw: true,
+    });
 
     const suggestions = await helpers.getLoanSuggestions({ accountId: account.id, raw: true });
 
     expect(suggestions).toEqual({
+      loanType: null,
       paymentFrequency: null,
       plannedPayment: null,
       paymentDayOfMonth: null,

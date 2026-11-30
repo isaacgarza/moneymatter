@@ -289,8 +289,7 @@
         "semi_monthly": "Двічі на місяць",
         "monthly": "Щомісяця"
       },
-      "suggestionTitle": "На основі ваших останніх платежів: {count}",
-      "suggestionApply": "Використати",
+      "suggestionTitle": "Заповнено за вашими останніми платежами ({count}). Перевірте їх перед збереженням.",
       "suggestionDay": "{day}-го числа",
       "paymentDayLabel": "День платежу в місяці (необов'язково)",
       "paymentDayPlaceholder": "Необов'язково, 1–31",
