@@ -4,44 +4,15 @@
       <div class="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
         <h1 class="text-3xl font-semibold tracking-tight">{{ $t('accounts.title') }}</h1>
 
-        <!-- Wide: both buttons inline. Narrow: collapse into a kebab menu so the actions
-             never wrap onto their own row. Popover-with-dialog-trigger mirrors the sidebar. -->
-        <div class="hidden flex-wrap gap-2 @[35rem]/accounts-page:flex">
-          <AccountsSortMenu trigger-variant="labeled" />
+        <div class="flex items-center gap-2">
+          <div class="hidden @[35rem]/accounts-page:block">
+            <AccountsSortMenu trigger-variant="labeled" />
+          </div>
+          <div class="@[35rem]/accounts-page:hidden">
+            <AccountsSortMenu trigger-variant="icon" />
+          </div>
 
-          <CreateVehicleDialog>
-            <UiButton variant="outline">{{ $t('accounts.createVehicle') }}</UiButton>
-          </CreateVehicleDialog>
-
-          <CreateAccountDialog>
-            <UiButton>{{ $t('accounts.createAccount') }}</UiButton>
-          </CreateAccountDialog>
-        </div>
-
-        <div class="flex items-center gap-2 @[35rem]/accounts-page:hidden">
-          <AccountsSortMenu trigger-variant="icon" />
-
-          <Popover.Popover :open="isActionsMenuOpen" @update:open="isActionsMenuOpen = $event">
-            <Popover.PopoverTrigger as-child>
-              <UiButton variant="outline" size="icon" :aria-label="$t('accounts.actionsMenu')">
-                <EllipsisVerticalIcon class="size-4" />
-              </UiButton>
-            </Popover.PopoverTrigger>
-            <Popover.PopoverContent align="end" class="w-52 p-1">
-              <CreateVehicleDialog @created="isActionsMenuOpen = false">
-                <UiButton variant="ghost" class="w-full justify-start">
-                  <CarIcon class="size-4" />
-                  {{ $t('accounts.createVehicle') }}
-                </UiButton>
-              </CreateVehicleDialog>
-              <CreateAccountDialog @created="isActionsMenuOpen = false">
-                <UiButton variant="ghost" class="w-full justify-start">
-                  <PlusIcon class="size-4" />
-                  {{ $t('accounts.createAccount') }}
-                </UiButton>
-              </CreateAccountDialog>
-            </Popover.PopoverContent>
-          </Popover.Popover>
+          <NewAccountMenu />
         </div>
       </div>
 
@@ -221,11 +192,9 @@ import { getVehicles } from '@/api/vehicles';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import PageWrapper from '@/components/common/page-wrapper.vue';
 import CreateAccountDialog from '@/components/dialogs/create-account-dialog.vue';
-import CreateVehicleDialog from '@/components/dialogs/create-vehicle-dialog.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Card } from '@/components/lib/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/lib/ui/collapsible';
-import * as Popover from '@/components/lib/ui/popover';
 import GroupTotal from '@/components/sidebar/accounts-view/group-total.vue';
 import { collectGroupAccounts, flattenAccounts } from '@/components/sidebar/accounts-view/helpers/account-totals';
 import { isCountedAccount } from '@/components/sidebar/accounts-view/helpers/compute-account-totals';
@@ -235,8 +204,8 @@ import { useProjectedBalance } from '@/composable/use-projected-balance';
 import AddIntegrationDialog from '@/pages/accounts/integrations/components/add-integration-dialog.vue';
 import { useAccountsStore } from '@/stores';
 import { ACCOUNT_CATEGORIES, ACCOUNT_STATUSES, AccountModel, getAccountSection } from '@bt/shared/types';
+import { ChevronDownIcon, LandmarkIcon, LinkIcon, PlusIcon } from '@lucide/vue';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
-import { CarIcon, ChevronDownIcon, EllipsisVerticalIcon, LandmarkIcon, LinkIcon, PlusIcon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -248,6 +217,7 @@ import AccountsOverviewCard from './components/accounts-overview-card.vue';
 import AccountsSection from './components/accounts-section.vue';
 import AccountsSortMenu from './components/accounts-sort-menu.vue';
 import BankConnectionRow from './components/bank-connection-row.vue';
+import NewAccountMenu from './components/new-account-menu.vue';
 import { collectManualAccounts, mapFolderGroupNames, pruneBankLinkedAccounts } from './manual-accounts-split';
 import { useAccountsSort } from './use-accounts-sort';
 
@@ -255,8 +225,6 @@ const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
 const { t } = useI18n();
-
-const isActionsMenuOpen = ref(false);
 
 const { sortConnectionRows, sortLeafAccounts, sortVehicles, sortManual } = useAccountsSort();
 

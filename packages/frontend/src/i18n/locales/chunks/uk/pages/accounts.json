@@ -3,6 +3,8 @@
     "title": "Рахунки",
     "createAccount": "Створити рахунок",
     "createVehicle": "Додати транспортний засіб",
+    "newAccount": "Новий рахунок",
+    "createLoan": "Додати кредит",
     "actionsMenu": "Дії з рахунком",
     "sections": {
       "archived": "Архівовані",
