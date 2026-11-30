@@ -27,6 +27,7 @@ export * from './vehicles';
 export * from './investments';
 export * from './venture';
 export * from './fire';
+export * from './net-worth-filter';
 export * from './stats';
 export * from './sharing';
 export * from './notifications';

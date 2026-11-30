@@ -329,6 +329,13 @@ const ZodFireSettingsSchema = z.object({
   paceAnchor: z.string().regex(FIRE_MONTH_REGEX).nullable().optional(),
 });
 
+// No `.default()`: a missing key means "included", and the PATCH deep merge would otherwise write defaults over stored values.
+const ZodNetWorthFilterSchema = z.object({
+  includeVentures: z.boolean().optional(),
+  includeVehicles: z.boolean().optional(),
+  includeLoans: z.boolean().optional(),
+});
+
 const ZodFireSettingsSnapshotSchema = z.object({
   month: z.string().refine((month) => month === FIRE_HISTORY_BASELINE_MONTH || FIRE_MONTH_REGEX.test(month)),
   fire: ZodFireSettingsSchema,
@@ -406,6 +413,7 @@ export const ZodSettingsSchema = z.object({
   // Stored only: the frontend sorts by it, falling back to alphabetical for unlisted categories.
   categoryOrder: z.record(ZodCategoryOrderKeySchema, z.array(z.uuid())).optional(),
   currencyDisplay: z.enum(CURRENCY_DISPLAY_PREFERENCES).optional(),
+  netWorth: ZodNetWorthFilterSchema.optional(),
   fire: ZodFireSettingsSchema.optional(),
   // Server-owned, oldest first: written by the PATCH that changes `fire`.
   fireHistory: z.array(ZodFireSettingsSnapshotSchema).max(FIRE_HISTORY_MAX_ENTRIES).optional(),
@@ -515,6 +523,7 @@ export const ZodSettingsPatchSchema = z.object({
   incomeCategoryIds: z.array(z.uuid()).optional(),
   categoryOrder: z.record(ZodCategoryOrderKeySchema, z.array(z.uuid()).optional()).optional(),
   currencyDisplay: z.enum(CURRENCY_DISPLAY_PREFERENCES).optional(),
+  netWorth: ZodNetWorthFilterSchema.optional(),
   fire: ZodFireSettingsSchema.optional(),
   payday: ZodPaydaySchema.optional(),
   unrealizedLossAlerts: ZodUnrealizedLossAlertsSchema.optional(),

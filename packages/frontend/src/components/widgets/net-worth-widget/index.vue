@@ -6,6 +6,7 @@ import { buttonVariants } from '@/components/lib/ui/button';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useAnimatedNumber } from '@/composable/use-animated-number';
+import { useNetWorthFilter } from '@/composable/use-net-worth-filter';
 import { maskAmountText } from '@/js/helpers/formatters';
 import { calculatePercentageDifference } from '@/js/helpers/math/calculate-percentage-difference';
 import { ROUTES_NAMES } from '@/routes/constants';
@@ -20,7 +21,6 @@ import LoadingState from '../components/loading-state.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
 import { type NetWorthComponentKey, computeGrowthPercent, excludedComponents } from './helpers';
 import NetWorthSettingsPopover from './net-worth-settings-popover.vue';
-import { useNetWorthConfig } from './use-net-worth-config';
 import { useNetWorthData } from './use-net-worth-data';
 
 defineOptions({ name: 'net-worth-widget' });
@@ -41,7 +41,7 @@ const NO_VALUE_LABEL = '—';
 const { t } = useI18n();
 const { formatBaseCurrency } = useFormatCurrency();
 
-const { widgetConfigRef, settings, persistSettings, isUpdating } = useNetWorthConfig();
+const { filter: settings, update: updateFilter, isUpdating } = useNetWorthFilter();
 
 const {
   startNetWorth,
@@ -156,7 +156,7 @@ const trendBars = computed(() => {
       </span>
     </template>
 
-    <template v-if="widgetConfigRef" #action>
+    <template #action>
       <DesktopOnlyTooltip
         v-if="!isEmpty && !isInitialLoading && !isError"
         :content="$t('dashboard.widgets.netWorth.viewHistory')"
@@ -172,7 +172,7 @@ const trendBars = computed(() => {
         </span>
       </DesktopOnlyTooltip>
 
-      <NetWorthSettingsPopover :settings="settings" :is-updating="isUpdating" @save="persistSettings" />
+      <NetWorthSettingsPopover :settings="settings" :is-updating="isUpdating" @save="updateFilter" />
     </template>
 
     <template v-if="isInitialLoading">

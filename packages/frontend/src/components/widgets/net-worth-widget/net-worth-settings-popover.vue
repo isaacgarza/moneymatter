@@ -13,6 +13,8 @@
         </header>
 
         <div class="flex flex-col p-2">
+          <p class="text-muted-foreground mb-1 px-2 text-xs">{{ $t('dashboard.widgets.netWorthFilterNote') }}</p>
+
           <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
             <span class="text-sm font-medium">{{ $t('dashboard.widgets.netWorth.settings.loans') }}</span>
             <Switch
@@ -49,16 +51,15 @@
 import { Button } from '@/components/lib/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/lib/ui/popover';
 import { Switch } from '@/components/lib/ui/switch';
+import type { NetWorthFilter } from '@bt/shared/types';
 import { SettingsIcon } from '@lucide/vue';
 
-import type { NetWorthIncludeSettings } from './helpers';
-
 defineProps<{
-  settings: NetWorthIncludeSettings;
+  settings: NetWorthFilter;
   isUpdating: boolean;
 }>();
 
 const emit = defineEmits<{
-  save: [payload: { patch: Partial<NetWorthIncludeSettings> }];
+  save: [payload: { patch: Partial<NetWorthFilter> }];
 }>();
 </script>

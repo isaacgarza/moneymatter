@@ -1,13 +1,4 @@
-/**
- * Shared between the balance-trend and net-worth widgets. Each widget persists its
- * own config keys (`include*InTotal` vs `include*`) and maps them onto this shape,
- * so renaming either widget's stored keys is never required.
- */
-export interface NetWorthIncludeSettings {
-  includeVentures: boolean;
-  includeVehicles: boolean;
-  includeLoans: boolean;
-}
+import type { NetWorthFilter } from '@bt/shared/types';
 
 export interface NetWorthComponentBalances {
   accountsBalance: number;
@@ -23,7 +14,7 @@ export function composeNetWorth({
   settings,
 }: {
   point: NetWorthComponentBalances;
-  settings: NetWorthIncludeSettings;
+  settings: NetWorthFilter;
 }): number {
   // With nothing excluded the server-computed total is authoritative.
   if (settings.includeVentures && settings.includeVehicles && settings.includeLoans) {

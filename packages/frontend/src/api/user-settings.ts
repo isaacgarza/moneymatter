@@ -5,6 +5,7 @@ import type {
   CategoryOrder,
   FireSettings,
   FireSettingsSnapshot,
+  StoredNetWorthFilter,
   PAYMENT_TYPES,
   TransactionOptionalField,
   SidebarSectionsConfig,
@@ -159,6 +160,8 @@ export interface UserSettingsSchema {
   /** Custom category order: parent id (or `CATEGORY_ORDER_ROOT_KEY`) → child ids in display order. */
   categoryOrder?: CategoryOrder;
   currencyDisplay?: CurrencyDisplayPreference;
+  /** Which optional components count toward net worth, for every surface that shows it. */
+  netWorth?: StoredNetWorthFilter;
   fire?: FireSettings;
   /** Server-written monthly FIRE settings snapshots, read by the pace comparison. */
   fireHistory?: FireSettingsSnapshot[];

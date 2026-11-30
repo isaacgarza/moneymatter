@@ -180,6 +180,7 @@
           "noData": "No data for this period"
         }
       },
+      "netWorthFilterNote": "These choices apply to every net worth figure in the app.",
       "creditUtilization": {
         "title": "Credit utilization",
         "description": "Shows how much of your credit limits are currently used across all accounts",
