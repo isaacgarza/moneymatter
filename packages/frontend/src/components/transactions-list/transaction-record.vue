@@ -349,8 +349,8 @@ import {
 import { formatUIAmount } from '@/js/helpers';
 import { useAccountsStore, useCategoriesStore, useUserStore } from '@/stores';
 import {
+  isLoanCategory,
   isTwoLegTransfer,
-  ACCOUNT_CATEGORIES,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
   TransactionModel,
@@ -541,7 +541,7 @@ const transferToAccount = computed(() =>
   transferDestinationLeg.value ? accountsRecord.value[transferDestinationLeg.value.accountId] : undefined,
 );
 
-const isLoanDestination = computed(() => transferToAccount.value?.accountCategory === ACCOUNT_CATEGORIES.loan);
+const isLoanDestination = computed(() => isLoanCategory(transferToAccount.value?.accountCategory));
 
 // Accounts can be undefined when hidden from the caller — e.g. a recipient viewing a
 // transfer on a shared account whose other side lives in an unshared private account of

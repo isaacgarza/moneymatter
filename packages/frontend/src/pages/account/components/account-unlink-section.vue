@@ -10,7 +10,7 @@ import { extractApiErrorMessage } from '@/js/errors';
 import { captureException } from '@/lib/sentry';
 import { ROUTES_NAMES } from '@/routes';
 import { useAccountsStore } from '@/stores';
-import { ACCOUNT_CATEGORIES, ACCOUNT_STATUSES, AccountModel } from '@bt/shared/types';
+import { ACCOUNT_STATUSES, AccountModel, isLoanCategory } from '@bt/shared/types';
 import { Unlink } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -52,7 +52,7 @@ const LOAN_OUTCOMES: Array<{ value: LoanOutcome; labelKey: string; descriptionKe
   },
 ];
 
-const isLoan = computed(() => props.account.accountCategory === ACCOUNT_CATEGORIES.loan);
+const isLoan = computed(() => isLoanCategory(props.account.accountCategory));
 const selectedLoanOutcome = ref<LoanOutcome>('keep');
 const outcome = computed<LoanOutcome>(() => (isLoan.value ? selectedLoanOutcome.value : 'keep'));
 

@@ -267,6 +267,14 @@ export const isDedicatedFlowAccountCategory = (
   category: ACCOUNT_CATEGORIES,
 ): category is DedicatedFlowAccountCategory => getAccountDetailType(category) !== null;
 
+/** True when the category's accounts are loans: a loan detail row, payments, a derived balance. */
+export const isLoanCategory = (category: ACCOUNT_CATEGORIES | null | undefined): boolean =>
+  category != null && getAccountKind(category) === 'loan';
+
+/** True when the category's accounts are valued assets (vehicle today): a valuation log, no ordinary transactions. */
+export const isAssetCategory = (category: ACCOUNT_CATEGORIES | null | undefined): boolean =>
+  category != null && getAccountKind(category) === 'asset';
+
 /** True when the category's kind is a liability kind (credit card, overdraft, loan). */
 export const isLiabilityCategory = (category: ACCOUNT_CATEGORIES): boolean =>
   ACCOUNT_KIND_REGISTRY[getAccountKind(category)].liability;

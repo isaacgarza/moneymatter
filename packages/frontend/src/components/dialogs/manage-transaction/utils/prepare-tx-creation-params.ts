@@ -1,7 +1,7 @@
 import { createTransaction } from '@/api';
 import { OUT_OF_WALLET_ACCOUNT_MOCK } from '@/common/const';
 import {
-  ACCOUNT_CATEGORIES,
+  isLoanCategory,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
   type RecordId,
@@ -96,10 +96,9 @@ export const prepareTxCreationParams = ({
     creationParams.destinationAmount = isCurrenciesDifferent ? form.targetAmount! : amount!;
     // Destination is loan-category → stamp transfer_to_loan so reports can
     // isolate loan payments without joining through the destination account.
-    creationParams.transferNature =
-      toAccount!.accountCategory === ACCOUNT_CATEGORIES.loan
-        ? TRANSACTION_TRANSFER_NATURE.transfer_to_loan
-        : TRANSACTION_TRANSFER_NATURE.common_transfer;
+    creationParams.transferNature = isLoanCategory(toAccount!.accountCategory)
+      ? TRANSACTION_TRANSFER_NATURE.transfer_to_loan
+      : TRANSACTION_TRANSFER_NATURE.common_transfer;
   } else {
     if (!category) {
       throw new Error('A non-transfer transaction cannot be created without a category');

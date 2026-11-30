@@ -5,9 +5,9 @@ import { i18n } from '@/i18n';
 import { captureException } from '@/lib/sentry';
 import { useAccountsStore } from '@/stores';
 import {
-  isTwoLegTransfer,
-  ACCOUNT_CATEGORIES,
   AccountModel,
+  isLoanCategory,
+  isTwoLegTransfer,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
   TransactionModel,
@@ -74,7 +74,7 @@ export function useManageTransactionDialog() {
     const sourceTx = baseTx.transactionType === TRANSACTION_TYPES.expense ? baseTx : oppositeTx;
     const loanTx = baseTx.transactionType === TRANSACTION_TYPES.income ? baseTx : oppositeTx;
     const loanAccount = accountsRecord.value[loanTx.accountId];
-    if (!loanAccount || loanAccount.accountCategory !== ACCOUNT_CATEGORIES.loan) return false;
+    if (!loanAccount || !isLoanCategory(loanAccount.accountCategory)) return false;
 
     loanDialogProps.value = {
       loanAccount,

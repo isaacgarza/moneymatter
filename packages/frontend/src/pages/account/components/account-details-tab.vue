@@ -14,7 +14,7 @@ import { useAccountCurrencyCode } from '@/composable/use-account-currency-code';
 import { toLocalCurrencyNumber } from '@/js/helpers';
 import { ROUTES_NAMES } from '@/routes';
 import { useCurrenciesStore } from '@/stores';
-import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES, AccountModel, isDedicatedFlowAccountCategory } from '@bt/shared/types';
+import { ACCOUNT_TYPES, AccountModel, isDedicatedFlowAccountCategory, isLoanCategory } from '@bt/shared/types';
 import { ChevronDownIcon, ChevronUpIcon, ExternalLinkIcon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { computed, defineAsyncComponent, ref, toRef } from 'vue';
@@ -47,9 +47,7 @@ const isCategoryEditable = computed(
 );
 // A bank-synced account can take loan details; one that already has them links to its loan page.
 const isSynced = computed(() => props.account.type !== ACCOUNT_TYPES.system);
-const isSyncedLoan = computed(
-  () => isOwner.value && isSynced.value && props.account.accountCategory === ACCOUNT_CATEGORIES.loan,
-);
+const isSyncedLoan = computed(() => isOwner.value && isSynced.value && isLoanCategory(props.account.accountCategory));
 const isLoanAttachable = computed(
   () => isOwner.value && isSynced.value && !isDedicatedFlowAccountCategory(props.account.accountCategory),
 );

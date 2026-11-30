@@ -11,11 +11,12 @@ import { isBankAccount } from '@/common/utils/bank-row-permissions';
 import { hasAccountWriteAccess } from '@/composable/use-account-access';
 import { registerFallbackCurrencyMeta } from '@/js/helpers/currency-decimals';
 import {
-  ACCOUNT_CATEGORIES,
   ACCOUNT_STATUSES,
   ACCOUNT_TYPES,
   AccountWithRelinkStatus,
+  isAssetCategory,
   isDedicatedFlowAccountCategory,
+  isLoanCategory,
 } from '@bt/shared/types';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { defineStore, storeToRefs } from 'pinia';
@@ -76,7 +77,7 @@ export const useAccountsStore = defineStore('accounts', () => {
   // them from transaction/transfer account pickers so users never select an
   // account that would 422 on submit. Their value is edited from the vehicle page.
   const txTargetableAccountsActiveFirst = computed(() =>
-    systemAccountsActiveFirst.value.filter((item) => item.accountCategory !== ACCOUNT_CATEGORIES.vehicle),
+    systemAccountsActiveFirst.value.filter((item) => !isAssetCategory(item.accountCategory)),
   );
 
   // Loans are liabilities — money only flows in via transfer_to_loan, never out.
@@ -84,7 +85,7 @@ export const useAccountsStore = defineStore('accounts', () => {
   // Read-only shares are dropped too: picking one disables the whole transaction form.
   const txTargetableSourceAccountsActiveFirst = computed(() =>
     txTargetableAccountsActiveFirst.value.filter(
-      (item) => item.accountCategory !== ACCOUNT_CATEGORIES.loan && hasAccountWriteAccess({ account: item }),
+      (item) => !isLoanCategory(item.accountCategory) && hasAccountWriteAccess({ account: item }),
     ),
   );
 

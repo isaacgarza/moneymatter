@@ -10,7 +10,7 @@ import { useInvalidateSubscriptionQueries } from '@/composable/data-queries/subs
 import { ApiErrorResponseError } from '@/js/errors';
 import { cn } from '@/lib/utils';
 import { useAccountsStore } from '@/stores';
-import { ACCOUNT_CATEGORIES, type AccountModel, type SubscriptionMatchingRule } from '@bt/shared/types';
+import { isAssetCategory, isLoanCategory, type AccountModel, type SubscriptionMatchingRule } from '@bt/shared/types';
 import { useMutation } from '@tanstack/vue-query';
 import { HandCoinsIcon, SearchCheckIcon, ZapIcon } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
@@ -83,8 +83,7 @@ const accountOptions = computed(() =>
   isRecordMode.value
     ? accountsStore.txTargetableSourceAccountsActiveFirst
     : (accountsStore.accounts ?? []).filter(
-        (account) =>
-          account.accountCategory !== ACCOUNT_CATEGORIES.vehicle && account.accountCategory !== ACCOUNT_CATEGORIES.loan,
+        (account) => !isAssetCategory(account.accountCategory) && !isLoanCategory(account.accountCategory),
       ),
 );
 

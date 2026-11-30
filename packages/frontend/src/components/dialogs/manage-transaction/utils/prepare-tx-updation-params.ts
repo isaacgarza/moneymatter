@@ -1,10 +1,10 @@
 import { editTransaction } from '@/api';
 import {
-  ACCOUNT_CATEGORIES,
+  isLoanCategory,
+  isTwoLegTransfer,
   TRANSACTION_TRANSFER_NATURE,
   TRANSACTION_TYPES,
   TransactionModel,
-  isTwoLegTransfer,
   type RecordId,
   type SplitInput,
 } from '@bt/shared/types';
@@ -222,10 +222,9 @@ export const prepareTxUpdationParams = ({
         if (isTwoLegTransfer(transaction.transferNature)) {
           editionParams.transferNature = transaction.transferNature;
         } else {
-          editionParams.transferNature =
-            destinationAccount.accountCategory === ACCOUNT_CATEGORIES.loan
-              ? TRANSACTION_TRANSFER_NATURE.transfer_to_loan
-              : TRANSACTION_TRANSFER_NATURE.common_transfer;
+          editionParams.transferNature = isLoanCategory(destinationAccount.accountCategory)
+            ? TRANSACTION_TRANSFER_NATURE.transfer_to_loan
+            : TRANSACTION_TRANSFER_NATURE.common_transfer;
         }
       }
     } else {
