@@ -13,6 +13,11 @@ const MIN_PAYMENTS_FOR_FREQUENCY = 3;
 // A day of the month or a weekday counts as "the" payment day when this share of payments fall on it.
 const DOMINANT_SHARE = 0.6;
 
+// ceiling: a payee that is only a transaction label ("Payment", "Transfer") names no lender, so it is
+// skipped. The list is short and hand-kept; upgrade to reading the institution from the bank
+// connection once providers report one (SimpleFIN connections carry only a generic name today).
+const GENERIC_PAYEE_NAMES = new Set(['payment', 'payments', 'transfer', 'deposit', 'credit', 'ach', 'online payment']);
+
 const median = ({ values }: { values: number[] }): number => {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
@@ -74,7 +79,9 @@ export const deriveLoanSuggestions = ({ payments }: { payments: PaymentSample[] 
       : null;
 
   const payee = mode({
-    values: sorted.flatMap((payment) => (payment.payeeName ? [payment.payeeName] : [])),
+    values: sorted.flatMap((payment) =>
+      payment.payeeName && !GENERIC_PAYEE_NAMES.has(payment.payeeName.trim().toLowerCase()) ? [payment.payeeName] : [],
+    ),
   });
 
   return {

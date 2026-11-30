@@ -86,4 +86,12 @@ describe('deriveLoanSuggestions', () => {
     expect(result.paymentFrequency).toBe(LOAN_PAYMENT_FREQUENCY.monthly);
     expect(result.paymentDayOfMonth).toBeNull();
   });
+
+  it('does not offer a transaction label as the lender', () => {
+    const result = deriveLoanSuggestions({
+      payments: ['2026-07-05', '2026-08-05', '2026-09-05'].map((date) => pay({ date, payeeName: 'Payment' })),
+    });
+
+    expect(result.lenderName).toBeNull();
+  });
 });
