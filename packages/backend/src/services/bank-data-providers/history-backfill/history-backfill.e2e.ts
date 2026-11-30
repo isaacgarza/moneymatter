@@ -123,7 +123,15 @@ describe('Bank history backfill', () => {
 
       const finished = await getHistory({ connectionId });
       expect(finished?.accounts).toMatchObject([
-        { accountId, state: BANK_HISTORY_ACCOUNT_STATE.loaded, rowsLoaded: 3, lastError: null },
+        {
+          accountId,
+          state: BANK_HISTORY_ACCOUNT_STATE.loaded,
+          rowsLoaded: 3,
+          rowsFetched: 3,
+          oldestPosted: daysAgoAsDay({ days: 265 }),
+          bridgeNotice: null,
+          lastError: null,
+        },
       ]);
       expect(finished?.events.map((event) => event.kind)).toEqual([
         BANK_HISTORY_EVENT_KIND.completed,
@@ -131,6 +139,70 @@ describe('Bank history backfill', () => {
         BANK_HISTORY_EVENT_KIND.windowLoaded,
         BANK_HISTORY_EVENT_KIND.windowLoaded,
       ]);
+    });
+
+    it('reports a loaded window that got nothing from the bank as zero received, not as a quiet success', async () => {
+      const { connectionId, accountId } = await setUp({ transactions: [] });
+      await setStartDate({ connectionId, daysAgo: 270 });
+
+      await runBankHistoryBackfill();
+
+      const history = await getHistory({ connectionId });
+      expect(history?.accounts).toMatchObject([
+        {
+          accountId,
+          state: BANK_HISTORY_ACCOUNT_STATE.loaded,
+          rowsLoaded: 0,
+          rowsFetched: 0,
+          oldestPosted: null,
+        },
+      ]);
+      expect(history?.events[0]).toMatchObject({ kind: BANK_HISTORY_EVENT_KIND.windowLoaded, rows: 0, fetched: 0 });
+    });
+
+    it('counts what the bank sent apart from what was new when it resends stored transactions', async () => {
+      const { connectionId, accountId } = await setUp({ transactions: getMockedSimplefinTransactionsOnDaysAgo([190]) });
+      await setStartDate({ connectionId, daysAgo: 270 });
+
+      // The mock returns the same transaction in every window, so only the first one stores it.
+      await runBankHistoryBackfill();
+      await runBankHistoryBackfill();
+
+      const history = await getHistory({ connectionId });
+      expect(await Transactions.count({ where: { accountId } })).toBe(1);
+      expect(history?.accounts).toMatchObject([{ accountId, rowsLoaded: 1, rowsFetched: 2 }]);
+      expect(history?.events[0]).toMatchObject({ rows: 0, fetched: 1 });
+    });
+
+    it("shows the bridge's notice about an account's incomplete listing on the account and the window", async () => {
+      const connectionId = await connectSimplefin();
+      const [accountId] = await importAccounts({ connectionId });
+      global.mswMockServer.use(
+        getSimplefinAccountsMock({
+          response: getMockedSimplefinAccountSet({
+            errlist: [
+              { code: 'act.missingdata', msg: 'Transaction listing is incomplete', account_id: SIMPLEFIN_ACCOUNT_1 },
+              { code: 'act.missingdata', msg: 'Not this account', account_id: SIMPLEFIN_ACCOUNT_2 },
+            ],
+          }),
+        }),
+      );
+      await setStartDate({ connectionId, daysAgo: 270 });
+
+      await runBankHistoryBackfill();
+
+      const history = await getHistory({ connectionId });
+      expect(history?.accounts).toMatchObject([
+        {
+          accountId,
+          state: BANK_HISTORY_ACCOUNT_STATE.loaded,
+          bridgeNotice: 'act.missingdata: Transaction listing is incomplete',
+        },
+      ]);
+      expect(history?.events[0]).toMatchObject({
+        kind: BANK_HISTORY_EVENT_KIND.windowLoaded,
+        message: 'act.missingdata: Transaction listing is incomplete',
+      });
     });
 
     it('stores each transaction once and does nothing further after completion', async () => {
