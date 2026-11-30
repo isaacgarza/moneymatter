@@ -59,7 +59,7 @@ const syncPortfolioAccountBalanceImpl = async ({ portfolioId }: { portfolioId: s
   return value;
 };
 
-export const syncPortfolioAccountBalance = withTransaction(syncPortfolioAccountBalanceImpl);
+const syncPortfolioAccountBalance = withTransaction(syncPortfolioAccountBalanceImpl);
 
 /** For a sweep over accounts: the account of a portfolio is re-valued from the portfolio, not re-converted. */
 export const syncPortfolioAccountBalanceByAccountId = async ({ accountId }: { accountId: string }) => {
