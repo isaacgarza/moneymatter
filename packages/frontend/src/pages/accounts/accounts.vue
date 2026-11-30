@@ -79,9 +79,9 @@
         <div class="grid grid-cols-1 gap-5 @[30rem]/accounts-page:gap-8">
           <AccountsOverviewCard
             v-if="baseCurrencyCode"
-            :overview="overview"
+            :net-worth="totals.netWorth"
             :base-currency-code="baseCurrencyCode"
-            :has-vehicles="!!vehiclesWithAccount.length"
+            :vehicles-total="vehiclesCardTotal"
             :planned="plannedTotals"
             :projected-total="projectedTotal"
           />
@@ -136,9 +136,9 @@
           >
             <template v-if="baseCurrencyCode" #action>
               <GroupTotal
-                :amount="vehiclesBaseTotal.total"
+                :amount="totals.sections.assets.total"
                 :currency-code="baseCurrencyCode"
-                :is-approx="vehiclesBaseTotal.isApprox"
+                :is-approx="totals.sections.assets.isApprox"
                 emphasis
               />
             </template>
@@ -228,8 +228,9 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import * as Popover from '@/components/lib/ui/popover';
 import GroupTotal from '@/components/sidebar/accounts-view/group-total.vue';
 import { collectGroupAccounts, flattenAccounts } from '@/components/sidebar/accounts-view/helpers/account-totals';
+import { isCountedAccount } from '@/components/sidebar/accounts-view/helpers/compute-account-totals';
 import { useAccountGroupsQuery } from '@/composable/data-queries/account-groups';
-import { useBaseBalanceTotals } from '@/composable/use-base-balance-totals';
+import { useAccountTotals } from '@/composable/use-account-totals';
 import { useProjectedBalance } from '@/composable/use-projected-balance';
 import AddIntegrationDialog from '@/pages/accounts/integrations/components/add-integration-dialog.vue';
 import { useAccountsStore } from '@/stores';
@@ -241,7 +242,6 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
-import { computeAccountsOverview } from './accounts-overview-totals';
 import AccountGroupRow from './components/account-group-row.vue';
 import AccountListRow from './components/account-list-row.vue';
 import AccountsOverviewCard from './components/accounts-overview-card.vue';
@@ -283,7 +283,7 @@ const { data: bankConnections, isFetched: isConnectionsFetched } = useQuery({
   placeholderData: [] as BankConnection[],
 });
 
-const { baseCurrencyCode, includeCreditLimit, sumBaseBalance } = useBaseBalanceTotals();
+const { totals, filter: netWorthFilter, baseCurrencyCode } = useAccountTotals();
 
 // Gate the skeleton on the groups and connections queries too: until they resolve every
 // account would render as ungrouped and Bank connections would flash "no banks connected".
@@ -347,12 +347,11 @@ const archivedAccounts = computed(() =>
   ),
 );
 
-// Overview net worth spans grouped + ungrouped money accounts (vehicles counted separately),
-// excluding archived accounts so a grouped-but-archived one doesn't skew net worth.
+// The planned-summary endpoint covers every account, so the projected total is scoped to the
+// banking accounts the overview's banking figures are built from.
 const moneyAccounts = computed(() =>
-  [...Object.values(accountsInGroups.value), ...ungroupedAccounts.value].filter(
-    (account) =>
-      getAccountSection(account.accountCategory) === 'banking' && account.status !== ACCOUNT_STATUSES.archived,
+  (accounts.value ?? []).filter(
+    (account) => getAccountSection(account.accountCategory) === 'banking' && isCountedAccount({ account }),
   ),
 );
 
@@ -382,22 +381,14 @@ const sortedVehicles = computed(() => sortVehicles(vehiclesWithAccount.value));
 const sortedShared = computed(() => sortLeafAccounts(sharedAccounts.value));
 const sortedArchived = computed(() => sortLeafAccounts(archivedAccounts.value));
 
-const vehicleAccounts = computed(() => vehiclesWithAccount.value.map((v) => v.account!));
-
-const overview = computed(() =>
-  computeAccountsOverview({
-    moneyAccounts: moneyAccounts.value,
-    vehicleAccounts: vehicleAccounts.value,
-    baseCurrencyCode: baseCurrencyCode.value,
-    includeCreditLimit: includeCreditLimit.value,
-  }),
+// The vehicles column is a net worth component, so it hides when the filter leaves vehicles out.
+const vehiclesCardTotal = computed(() =>
+  vehiclesWithAccount.value.length && netWorthFilter.value.includeVehicles ? totals.value.sections.assets.total : null,
 );
 
-// The planned-summary endpoint also covers archived accounts, so the projected total is
-// scoped to the very accounts the real total above is built from.
 const { aggregateFor } = useProjectedBalance();
 const plannedTotals = computed(() => aggregateFor({ accountIds: moneyAccounts.value.map((account) => account.id) }));
-const projectedTotal = computed(() => overview.value.total + plannedTotals.value.refPlannedDelta);
+const projectedTotal = computed(() => totals.value.netWorth.total + plannedTotals.value.refPlannedDelta);
 
 const connectionAccountsCount = computed(() => connectionRows.value.reduce((sum, row) => sum + row.accounts.length, 0));
 
@@ -410,8 +401,6 @@ const manualCount = computed(() => {
   const inFolders = manualFolderGroups.value.reduce((sum, group) => sum + collectGroupAccounts({ group }).length, 0);
   return inFolders + manualLooseAccounts.value.length;
 });
-
-const vehiclesBaseTotal = computed(() => sumBaseBalance({ accounts: vehicleAccounts.value }));
 
 const isArchivedOpen = ref(false);
 

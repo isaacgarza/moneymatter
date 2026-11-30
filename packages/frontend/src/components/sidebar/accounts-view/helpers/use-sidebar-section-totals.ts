@@ -3,7 +3,7 @@ import { useLoans } from '@/composable/data-queries/loans';
 import { usePortfolioSummaries } from '@/composable/data-queries/portfolio-summary';
 import { usePortfolios } from '@/composable/data-queries/portfolios';
 import { useVentureDeals } from '@/composable/data-queries/venture/deals';
-import { useBaseBalanceTotals } from '@/composable/use-base-balance-totals';
+import { useAccountTotals } from '@/composable/use-account-totals';
 import { useIdleEnabled } from '@/composable/use-idle-enabled';
 import { useSidebarSections } from '@/composable/use-sidebar-sections';
 import { partitionLoans } from '@/pages/loans/utils/partition-loans';
@@ -38,12 +38,9 @@ export const useSidebarSectionTotals = () => {
     activeAccounts.value.filter((account) => !accountsInGroups.value[account.id] && isInSection(account, 'banking')),
   );
 
-  const { baseCurrencyCode, sumBaseBalance } = useBaseBalanceTotals();
-
-  // Bank Accounts total = every account rendered under the section (grouped + ungrouped).
-  const bankAccountsTotal = computed(() =>
-    sumBaseBalance({ accounts: [...Object.values(accountsInGroups.value), ...accountsWithoutGroups.value] }),
-  );
+  // Section totals come from the shared roll-up; this view only decides what to show.
+  const { totals, baseCurrencyCode } = useAccountTotals();
+  const bankAccountsTotal = computed(() => totals.value.sections.banking);
 
   // Non-critical sidebar batches (portfolio roll-up summaries, venture deals) are deferred until
   // the browser is idle so above-the-fold dashboard data loads first.
@@ -68,15 +65,14 @@ export const useSidebarSectionTotals = () => {
   const { data: ventureDeals } = useVentureDeals({ enabled: idleEnabled });
   const venturesCount = computed(() => (ventureDeals.value?.data ?? []).length);
 
-  // Assets total = the assets section's accounts in base currency.
-  const assetsTotal = computed(() => sumBaseBalance({ accounts: assetAccounts.value }));
+  const assetsTotal = computed(() => totals.value.sections.assets);
   const assetsCount = computed(() => assetAccounts.value.length);
 
   const { data: loans } = useLoans();
   const activeLoans = computed(() => partitionLoans({ loans: loans.value ?? [] }).active);
   const loansCount = computed(() => activeLoans.value.length);
   // Loans are liabilities (negative balances), so this total reads red like the loan rows.
-  const loansTotal = computed(() => sumBaseBalance({ accounts: activeLoans.value }));
+  const loansTotal = computed(() => totals.value.sections.loans);
 
   const { sidebarSections } = useSidebarSections();
 
