@@ -6,7 +6,7 @@ import AssetDetails from '@models/asset-details.model';
 import { withTransaction } from '@services/common/with-transaction';
 import { canUserAccessResource } from '@services/sharing/auth/can-user-access-resource.service';
 
-import { VEHICLE_RESPONSE_INCLUDE } from './helpers';
+import { VEHICLE_JOIN, VEHICLE_RESPONSE_INCLUDE } from './helpers';
 import { refreshVehicleValueIfStale } from './refresh-vehicle-value.service';
 
 interface GetVehicleParams {
@@ -17,7 +17,7 @@ interface GetVehicleParams {
 const getVehicleImpl = async ({ userId, vehicleId }: GetVehicleParams) => {
   const message = t({ key: 'vehicles.notFound' });
   const vehicle = await findOrThrowNotFound({
-    query: AssetDetails.findByPk(vehicleId, { attributes: ['accountId'] }),
+    query: AssetDetails.findByPk(vehicleId, { attributes: ['accountId'], include: [VEHICLE_JOIN] }),
     message,
   });
   const access = await canUserAccessResource({

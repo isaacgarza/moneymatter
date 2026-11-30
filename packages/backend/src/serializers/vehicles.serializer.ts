@@ -11,6 +11,7 @@ import { moneyToApiDecimal } from '@common/types/money';
 import type AssetDetails from '@models/asset-details.model';
 import { serializeAccount, type AccountApiResponse } from '@root/serializers/accounts.serializer';
 import { latestValuationOnOrBefore } from '@services/account-valuations/latest-valuation';
+import { vehicleOf } from '@services/vehicles/vehicle-of';
 
 export interface VehicleApiResponse {
   id: string;
@@ -39,20 +40,21 @@ export interface VehicleApiResponse {
  * `valueAnchor` and `valueAnchorDate` are the vehicle's latest valuation (null: the curve starts
  * from the purchase). They are read from the log the vehicle was loaded with, never stored.
  */
-export function serializeVehicle(vehicle: AssetDetails): VehicleApiResponse {
-  const anchor = latestValuationOnOrBefore({ valuations: vehicle.valuations ?? [] });
+export function serializeVehicle(asset: AssetDetails): VehicleApiResponse {
+  const vehicle = vehicleOf(asset);
+  const anchor = latestValuationOnOrBefore({ valuations: asset.valuations ?? [] });
 
   return {
-    id: vehicle.id,
-    accountId: vehicle.accountId,
-    userId: vehicle.userId,
+    id: asset.id,
+    accountId: asset.accountId,
+    userId: asset.userId,
     make: vehicle.make,
     model: vehicle.model,
     trim: vehicle.trim,
     year: vehicle.year,
     vehicleClass: vehicle.vehicleClass,
-    purchasePrice: moneyToApiDecimal(vehicle.purchasePrice),
-    purchaseDate: vehicle.purchaseDate,
+    purchasePrice: moneyToApiDecimal(asset.purchasePrice),
+    purchaseDate: asset.purchaseDate,
     valueAnchor: anchor ? moneyToApiDecimal(anchor.value) : null,
     valueAnchorDate: anchor ? anchor.date : null,
     depreciationPreset: vehicle.depreciationPreset,
@@ -60,9 +62,9 @@ export function serializeVehicle(vehicle: AssetDetails): VehicleApiResponse {
     salvageFloorPct: Number(vehicle.salvageFloorPct),
     currentMileage: vehicle.currentMileage,
     valueLastComputedAt: vehicle.valueLastComputedAt ? vehicle.valueLastComputedAt.toISOString() : null,
-    createdAt: vehicle.createdAt.toISOString(),
-    updatedAt: vehicle.updatedAt.toISOString(),
-    account: vehicle.account ? serializeAccount(vehicle.account) : null,
+    createdAt: asset.createdAt.toISOString(),
+    updatedAt: asset.updatedAt.toISOString(),
+    account: asset.account ? serializeAccount(asset.account) : null,
   };
 }
 

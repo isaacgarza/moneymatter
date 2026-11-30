@@ -6,6 +6,7 @@ import AccountValuations from '@models/account-valuations.model';
 import Accounts from '@models/accounts.model';
 import AssetDetails from '@models/asset-details.model';
 import Balances from '@models/balances.model';
+import VehicleDetails from '@models/vehicle-details.model';
 import { latestValuationOnOrBefore } from '@services/account-valuations/latest-valuation';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
@@ -14,6 +15,8 @@ import { getAccessibleAccountIdsForUser } from '@services/sharing/auth/get-acces
 import { format, parseISO } from 'date-fns';
 
 import { computeVehicleValue } from './compute-vehicle-value';
+import { VEHICLE_JOIN } from './helpers';
+import { vehicleOf } from './vehicle-of';
 
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -43,13 +46,14 @@ const refreshVehicleValueIfStaleImpl = async ({
   force = false,
   asOf,
 }: RefreshSingleParams): Promise<RefreshSingleResult> => {
-  const vehicle = await AssetDetails.findByPk(vehicleId, { include: [{ model: Accounts }] });
+  const asset = await AssetDetails.findByPk(vehicleId, { include: [VEHICLE_JOIN, { model: Accounts }] });
 
-  if (!vehicle) {
+  if (!asset) {
     throw new NotFoundError({ message: 'Vehicle not found' });
   }
 
-  const account = vehicle.account;
+  const vehicle = vehicleOf(asset);
+  const account = asset.account;
   const now = asOf ?? new Date();
 
   // While a base-currency recalculation holds the user's lock it is rewriting
@@ -57,7 +61,7 @@ const refreshVehicleValueIfStaleImpl = async ({
   // fires from GET /vehicles/:id and GET /accounts, including the force-refresh
   // detail read) would race that migration. Serve the stored value untouched,
   // exactly like a cache hit — the next lazy read after the lock clears refreshes.
-  if (await isBaseCurrencyChangeLocked({ userId: vehicle.userId })) {
+  if (await isBaseCurrencyChangeLocked({ userId: asset.userId })) {
     return {
       value: account.currentBalance,
       refValue: account.refCurrentBalance,
@@ -80,11 +84,11 @@ const refreshVehicleValueIfStaleImpl = async ({
 
   // Depreciation starts from the latest valuation that already holds today; with none, the purchase.
   const valuation = latestValuationOnOrBefore({
-    valuations: await AccountValuations.findAll({ where: { accountId: vehicle.accountId } }),
+    valuations: await AccountValuations.findAll({ where: { accountId: asset.accountId } }),
     asOf: format(now, 'yyyy-MM-dd'),
   });
-  const anchorValue = valuation ? valuation.value : vehicle.purchasePrice;
-  const anchorDate = parseISO(valuation ? valuation.date : vehicle.purchaseDate);
+  const anchorValue = valuation ? valuation.value : asset.purchasePrice;
+  const anchorDate = parseISO(valuation ? valuation.date : asset.purchaseDate);
 
   const newValue = await roundToCurrency({
     money: computeVehicleValue({
@@ -96,14 +100,14 @@ const refreshVehicleValueIfStaleImpl = async ({
       customAnnualRatePct: vehicle.customAnnualRatePct ? Number(vehicle.customAnnualRatePct) : null,
       salvageFloorPct: Number(vehicle.salvageFloorPct),
     }),
-    userId: vehicle.userId,
+    userId: asset.userId,
     currencyCode: account.currencyCode,
     mode: 'half-up',
   });
 
   const newRefValue = await calculateRefAmount({
-    userId: vehicle.userId,
-    definitionOwnerUserId: vehicle.userId,
+    userId: asset.userId,
+    definitionOwnerUserId: asset.userId,
     amount: newValue,
     baseCode: account.currencyCode,
     date: now,
@@ -154,9 +158,16 @@ export const refreshStaleVehicleValuesForUser = async ({
     return { refreshedCount: 0 };
   }
 
-  const vehicles = await AssetDetails.findAll({
-    where: { accountId: await getAccessibleAccountIdsForUser({ userId }) },
-    attributes: ['id', 'valueLastComputedAt'],
+  const vehicles = await VehicleDetails.findAll({
+    include: [
+      {
+        model: AssetDetails,
+        attributes: ['id'],
+        required: true,
+        where: { accountId: await getAccessibleAccountIdsForUser({ userId }) },
+      },
+    ],
+    attributes: ['assetDetailsId', 'valueLastComputedAt'],
   });
 
   if (!vehicles.length) {
@@ -175,12 +186,12 @@ export const refreshStaleVehicleValuesForUser = async ({
     if (cacheValid) continue;
 
     try {
-      await refreshVehicleValueIfStale({ vehicleId: vehicle.id, force, asOf });
+      await refreshVehicleValueIfStale({ vehicleId: vehicle.assetDetailsId, force, asOf });
       refreshedCount += 1;
     } catch (err) {
       logger.warn(`Failed to refresh vehicle value during bulk refresh`, {
         userId,
-        vehicleId: vehicle.id,
+        vehicleId: vehicle.assetDetailsId,
         err: err instanceof Error ? err.message : String(err),
       });
     }

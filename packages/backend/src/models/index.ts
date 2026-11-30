@@ -79,6 +79,7 @@ import UserExchangeRatesModel from './user-exchange-rates.model';
 import UserSettingsModel from './user-settings.model';
 import UsersCurrenciesModel from './users-currencies.model';
 import UsersModel from './users.model';
+import VehicleDetailsModel from './vehicle-details.model';
 import VentureDealsModel from './venture/venture-deals.model';
 import VentureEventLinksModel from './venture/venture-event-links.model';
 import VentureEventsModel from './venture/venture-events.model';
@@ -164,6 +165,7 @@ const models = [
   VentureEventsModel,
   VentureEventLinksModel,
   AssetDetailsModel,
+  VehicleDetailsModel,
   LoanDetailsModel,
   AccountLinksModel,
   AccountValuationsModel,

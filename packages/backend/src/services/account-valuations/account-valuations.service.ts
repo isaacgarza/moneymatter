@@ -8,7 +8,9 @@ import Accounts from '@models/accounts.model';
 import AssetDetails from '@models/asset-details.model';
 import { withTransaction } from '@services/common/with-transaction';
 import { canUserAccessResource } from '@services/sharing/auth/can-user-access-resource.service';
+import { VEHICLE_JOIN } from '@services/vehicles/helpers';
 import { refreshVehicleValueIfStale } from '@services/vehicles/refresh-vehicle-value.service';
+import { vehicleOf } from '@services/vehicles/vehicle-of';
 
 const serializeAccountValuation = (valuation: AccountValuations): AccountValuationApiResponse => ({
   id: valuation.id,
@@ -24,10 +26,10 @@ const serializeAccountValuation = (valuation: AccountValuations): AccountValuati
  * agree. Other categories own no derived value yet.
  */
 const refreshDerivedValue = async ({ accountId }: { accountId: string }): Promise<Money | null> => {
-  const vehicle = await AssetDetails.findOne({ where: { accountId }, attributes: ['id'] });
-  if (!vehicle) return null;
-  await vehicle.update({ valueLastComputedAt: null });
-  const refreshed = await refreshVehicleValueIfStale({ vehicleId: vehicle.id, force: true });
+  const asset = await AssetDetails.findOne({ where: { accountId }, attributes: ['id'], include: [VEHICLE_JOIN] });
+  if (!asset) return null;
+  await vehicleOf(asset).update({ valueLastComputedAt: null });
+  const refreshed = await refreshVehicleValueIfStale({ vehicleId: asset.id, force: true });
   return refreshed.value;
 };
 

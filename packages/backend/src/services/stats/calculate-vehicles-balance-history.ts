@@ -7,6 +7,7 @@ import AssetDetails from '@models/asset-details.model';
 import ExchangeRates from '@models/exchange-rates.model';
 import UserExchangeRates from '@models/user-exchange-rates.model';
 import UsersCurrencies from '@models/users-currencies.model';
+import type VehicleDetails from '@models/vehicle-details.model';
 import { latestValuationOnOrBefore } from '@services/account-valuations/latest-valuation';
 import { API_LAYER_BASE_CURRENCY_CODE } from '@services/exchange-rates/constants';
 import { buildUsdRateLookup } from '@services/stats/build-usd-rate-lookup';
@@ -15,6 +16,8 @@ import {
   createGetExchangeRate,
 } from '@services/stats/get-combined-balance-history/exchange-rate-lookup';
 import { computeVehicleValue } from '@services/vehicles/compute-vehicle-value';
+import { VEHICLE_JOIN } from '@services/vehicles/helpers';
+import { vehicleOf } from '@services/vehicles/vehicle-of';
 import { endOfDay, format, parseISO, startOfDay, subDays } from 'date-fns';
 import { Op } from 'sequelize';
 
@@ -53,8 +56,8 @@ interface VehicleCompute {
   /** Decimals of the account currency: the scale of every anchor and per-day value of this vehicle. */
   accountDecimals: number;
   purchaseDate: string;
-  vehicleClass: AssetDetails['vehicleClass'];
-  preset: AssetDetails['depreciationPreset'];
+  vehicleClass: VehicleDetails['vehicleClass'];
+  preset: VehicleDetails['depreciationPreset'];
   customAnnualRatePct: number | null;
   salvageFloorPct: number;
   /**
@@ -97,7 +100,7 @@ export const calculateVehiclesBalanceHistory = async ({
     userBaseCurrencyPromise,
     AssetDetails.findAll({
       where: { userId },
-      include: [{ model: Accounts, attributes: ['id', 'currencyCode', 'excludeFromStats'] }],
+      include: [VEHICLE_JOIN, { model: Accounts, attributes: ['id', 'currencyCode', 'excludeFromStats'] }],
     }),
   ]);
 
@@ -133,24 +136,25 @@ export const calculateVehiclesBalanceHistory = async ({
     decimalsByCurrency.set(account.currencyCode, await getCurrencyDecimals({ userId, code: account.currencyCode }));
   }
 
-  const vehicleComputes: VehicleCompute[] = activeVehicles.map((vehicle) => {
-    const accountDecimals = decimalsByCurrency.get(vehicle.account.currencyCode)!;
+  const vehicleComputes: VehicleCompute[] = activeVehicles.map((asset) => {
+    const vehicle = vehicleOf(asset);
+    const accountDecimals = decimalsByCurrency.get(asset.account.currencyCode)!;
     const compute: VehicleCompute = {
-      id: vehicle.id,
-      accountId: vehicle.accountId,
-      accountCurrencyCode: vehicle.account.currencyCode,
+      id: asset.id,
+      accountId: asset.accountId,
+      accountCurrencyCode: asset.account.currencyCode,
       accountDecimals,
-      purchaseDate: vehicle.purchaseDate,
+      purchaseDate: asset.purchaseDate,
       vehicleClass: vehicle.vehicleClass,
       preset: vehicle.depreciationPreset,
       customAnnualRatePct: vehicle.customAnnualRatePct ? Number(vehicle.customAnnualRatePct) : null,
       salvageFloorPct: Number(vehicle.salvageFloorPct),
       anchors: [
-        { date: vehicle.purchaseDate, valueMinor: vehicle.purchasePrice.toMinorUnits({ decimals: accountDecimals }) },
+        { date: asset.purchaseDate, valueMinor: asset.purchasePrice.toMinorUnits({ decimals: accountDecimals }) },
       ],
     };
 
-    for (const valuation of valuationsByAccount.get(vehicle.accountId) ?? []) {
+    for (const valuation of valuationsByAccount.get(asset.accountId) ?? []) {
       compute.anchors.push({
         date: valuation.date,
         valueMinor: valuation.value.toMinorUnits({ decimals: accountDecimals }),

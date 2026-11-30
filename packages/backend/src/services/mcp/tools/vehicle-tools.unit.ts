@@ -55,24 +55,31 @@ const call = async ({
 }) => parseToolResult({ result: await (args === undefined ? tool.handler(extra) : tool.handler(args, extra)) });
 
 /** A vehicle row with its account as the model returns it, with the fields an assistant has no use for. */
-const makeVehicle = (patch: Record<string, unknown> = {}, ownerId = 42) =>
-  ({
+const ASSET_KEYS = new Set(['id', 'accountId', 'userId', 'purchasePrice', 'purchaseDate', 'valuations', 'account']);
+
+const makeVehicle = (patch: Record<string, unknown> = {}, ownerId = 42) => {
+  const assetPatch = Object.fromEntries(Object.entries(patch).filter(([key]) => ASSET_KEYS.has(key)));
+  const vehiclePatch = Object.fromEntries(Object.entries(patch).filter(([key]) => !ASSET_KEYS.has(key)));
+  return {
     id: VEHICLE_ID,
     accountId: ACCOUNT_ID,
     userId: ownerId,
-    make: 'Toyota',
-    model: 'Camry',
-    trim: 'XSE',
-    year: 2020,
-    vehicleClass: VEHICLE_CLASS.sedan,
     purchasePrice: Money.fromDecimal(25_000.5),
     purchaseDate: '2023-05-01',
     valuations: [{ value: Money.fromDecimal(22_000), date: '2024-01-01' }],
-    depreciationPreset: DEPRECIATION_PRESET.classDefault,
-    customAnnualRatePct: null,
-    salvageFloorPct: '10.00',
-    currentMileage: 42_000,
-    valueLastComputedAt: new Date('2026-10-10T08:00:00.000Z'),
+    vehicle: {
+      make: 'Toyota',
+      model: 'Camry',
+      trim: 'XSE',
+      year: 2020,
+      vehicleClass: VEHICLE_CLASS.sedan,
+      depreciationPreset: DEPRECIATION_PRESET.classDefault,
+      customAnnualRatePct: null,
+      salvageFloorPct: '10.00',
+      currentMileage: 42_000,
+      valueLastComputedAt: new Date('2026-10-10T08:00:00.000Z'),
+      ...vehiclePatch,
+    },
     createdAt: new Date('2026-09-01T08:00:00.000Z'),
     updatedAt: new Date('2026-10-10T08:00:00.000Z'),
     account: {
@@ -96,8 +103,9 @@ const makeVehicle = (patch: Record<string, unknown> = {}, ownerId = 42) =>
       logoInitials: null,
       logoColor: null,
     },
-    ...patch,
-  }) as unknown as AssetDetails;
+    ...assetPatch,
+  } as unknown as AssetDetails;
+};
 
 /** What an assistant sees of that vehicle. */
 const presentedVehicle = (patch: Record<string, unknown> = {}) => ({

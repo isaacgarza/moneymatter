@@ -1,21 +1,18 @@
-import { DEPRECIATION_PRESET, RecordId, VEHICLE_CLASS } from '@bt/shared/types';
+import { RecordId } from '@bt/shared/types';
 import { IdColumn } from '@common/types/id-column';
 import { Money } from '@common/types/money';
 import { MoneyField } from '@common/types/money-column';
 import AccountValuations from '@models/account-valuations.model';
 import Accounts from '@models/accounts.model';
 import Users from '@models/users.model';
-import { BelongsTo, Column, HasMany, DataType, ForeignKey, Model, Table } from 'sequelize-typescript';
+import VehicleDetails from '@models/vehicle-details.model';
+import { BelongsTo, Column, HasMany, HasOne, DataType, ForeignKey, Model, Table } from 'sequelize-typescript';
 
 /**
  * 1:1 detail row of an asset account, keyed by the account; the account's subtype lives only on the
- * account (`accountCategory`). The valuation columns (purchase price and date, value computed at) are
- * shared by every asset; make, model, trim, year, class and mileage describe a vehicle and the
- * depreciation columns drive its value curve; `address` is for real estate.
- *
- * ceiling: the vehicle-only columns are nullable in the database but typed as present here, because
- * every row is a vehicle until another asset subtype can be created. Upgrade trigger: the first
- * non-vehicle asset flow, which must move vehicle-only reads behind a per-subtype type.
+ * account (`accountCategory`). It holds what every asset has: owner, purchase price and date, and
+ * the address of real estate. A vehicle's own columns are in its `VehicleDetails` row (`vehicle`),
+ * which other subtypes do not have.
  */
 @Table({
   tableName: 'AssetDetails',
@@ -41,36 +38,6 @@ export default class AssetDetails extends Model {
   })
   userId!: number;
 
-  @Column({
-    type: DataType.STRING(100),
-    allowNull: true,
-  })
-  make!: string;
-
-  @Column({
-    type: DataType.STRING(100),
-    allowNull: true,
-  })
-  model!: string;
-
-  @Column({
-    type: DataType.STRING(100),
-    allowNull: true,
-  })
-  trim!: string | null;
-
-  @Column({
-    type: DataType.SMALLINT,
-    allowNull: true,
-  })
-  year!: number;
-
-  @Column({
-    type: DataType.STRING(20),
-    allowNull: true,
-  })
-  vehicleClass!: VEHICLE_CLASS;
-
   @MoneyField()
   declare purchasePrice: Money;
 
@@ -79,38 +46,6 @@ export default class AssetDetails extends Model {
     allowNull: false,
   })
   purchaseDate!: string;
-
-  @Column({
-    type: DataType.STRING(20),
-    allowNull: false,
-    defaultValue: DEPRECIATION_PRESET.classDefault,
-  })
-  depreciationPreset!: DEPRECIATION_PRESET;
-
-  @Column({
-    type: DataType.DECIMAL(5, 2),
-    allowNull: true,
-  })
-  customAnnualRatePct!: string | null;
-
-  @Column({
-    type: DataType.DECIMAL(5, 2),
-    allowNull: false,
-    defaultValue: 10,
-  })
-  salvageFloorPct!: string;
-
-  @Column({
-    type: DataType.INTEGER,
-    allowNull: true,
-  })
-  currentMileage!: number | null;
-
-  @Column({
-    type: DataType.DATE,
-    allowNull: true,
-  })
-  valueLastComputedAt!: Date | null;
 
   /** Street address of a real estate asset; null for every other subtype. */
   @Column({
@@ -127,6 +62,10 @@ export default class AssetDetails extends Model {
 
   @BelongsTo(() => Users)
   user!: Users;
+
+  /** Present for a vehicle only. */
+  @HasOne(() => VehicleDetails, { foreignKey: 'assetDetailsId' })
+  vehicle?: VehicleDetails;
 
   /** The account's valuation log; the latest entry is the depreciation anchor. */
   @HasMany(() => AccountValuations, { foreignKey: 'accountId', sourceKey: 'accountId', constraints: false })
