@@ -324,6 +324,63 @@
         }
       }
     },
+    "propertyDetails": {
+      "notFound": "Нерухомість не знайдено",
+      "backToAccounts": "Назад до рахунків",
+      "updateValueButton": "Оновити вартість",
+      "editButton": "Редагувати",
+      "deleteTitle": "Видалити нерухомість?",
+      "deleteConfirm": "Видалити",
+      "deleteDescription": "Це назавжди видалить нерухомість та пов'язаний рахунок. Дію не можна скасувати.",
+      "deleteSuccess": "Нерухомість видалено",
+      "deleteError": "Не вдалося видалити нерухомість",
+      "currentValue": "Поточна вартість",
+      "sincePurchased": "З моменту придбання {date}",
+      "purchasePrice": "Ціна придбання",
+      "valueChange": "Зміна вартості",
+      "valueChangeExplain": "Остання оцінка порівняно з ціною придбання",
+      "latestValuation": "Остання оцінка",
+      "noValuationYet": "Оцінки ще немає. Вартість дорівнює ціні придбання, доки ви не додасте оцінку.",
+      "sections": {
+        "property": "Нерухомість"
+      },
+      "type": "Тип",
+      "address": "Адреса",
+      "purchased": "Придбано",
+      "valuationHistory": {
+        "title": "Історія оцінок",
+        "empty": "Поки що немає оцінок. Додайте оцінку, щоб записати.",
+        "delete": "Видалити",
+        "deleteConfirm": "Видалити",
+        "deleteTitle": "Видалити цю оцінку?",
+        "deleteDescription": "Видалення оцінки повертає вартість до попередньої оцінки (або до ціни придбання, якщо її немає). Цю дію не можна скасувати.",
+        "deleteSuccess": "Оцінку видалено",
+        "deleteError": "Не вдалося видалити оцінку"
+      },
+      "valueDialog": {
+        "title": "Оновлення вартості нерухомості",
+        "setToBalance": "Встановити вартість",
+        "adjustByAmount": "Змінити на суму",
+        "newBalance": "Нова вартість",
+        "enterTargetBalance": "Введіть нову вартість",
+        "amount": "Сума зміни",
+        "enterAmount": "Введіть суму",
+        "income": "Збільшити",
+        "expense": "Зменшити",
+        "incomeWillBeCreated": "Вартість зросте на {amount} {currency}",
+        "expenseWillBeCreated": "Вартість зменшиться на {amount} {currency}",
+        "enterAmountAbove": "Введіть нову вартість вище",
+        "noAdjustmentNeeded": "Така ж, як поточна — нічого записувати",
+        "transactionNote": "Примітка",
+        "optionalNote": "Необов'язково (наприклад, оцінка експерта, ремонт)",
+        "effectiveDate": "Коли це сталося?",
+        "successNotification": "Вартість нерухомості оновлено",
+        "errorNotification": "Не вдалося оновити вартість нерухомості",
+        "confirm": "Зберегти вартість",
+        "saving": "Збереження...",
+        "cancel": "Скасувати"
+      }
+    },
     "vehicleDetails": {
       "notFound": "Транспортний засіб не знайдено",
       "backToAccounts": "Назад до рахунків",

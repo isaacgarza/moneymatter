@@ -7,11 +7,14 @@ import {
 import {
   BanknoteIcon,
   BitcoinIcon,
+  Building2Icon,
   CarIcon,
   CreditCardIcon,
   HandCoinsIcon,
+  HouseIcon,
   LandmarkIcon,
   PiggyBankIcon,
+  TreesIcon,
   TrendingUpIcon,
   WalletIcon,
 } from '@lucide/vue';
@@ -34,6 +37,9 @@ const ACCOUNT_ICONS: Record<AccountIconId, Component> = {
   'trending-up': TrendingUpIcon,
   bitcoin: BitcoinIcon,
   car: CarIcon,
+  house: HouseIcon,
+  building: Building2Icon,
+  trees: TreesIcon,
   'hand-coins': HandCoinsIcon,
 };
 
@@ -49,6 +55,7 @@ const TINTED_CHIP_CLASSES: Record<AccountColorId, string> = {
   investment: 'bg-account-investment/15 text-account-investment',
   crypto: 'bg-account-crypto/15 text-account-crypto',
   vehicle: 'bg-account-vehicle/15 text-account-vehicle',
+  property: 'bg-account-property/15 text-account-property',
 };
 
 /** Opaque counterpart, for a chip that overlaps other content where the tint would let it show through. */
@@ -60,6 +67,7 @@ const SOLID_CHIP_CLASSES: Record<AccountColorId, string> = {
   investment: 'bg-account-investment text-background',
   crypto: 'bg-account-crypto text-background',
   vehicle: 'bg-account-vehicle text-background',
+  property: 'bg-account-property text-background',
 };
 
 // Fall back to `general` so an unrecognized category (e.g. new server-side value) still renders.

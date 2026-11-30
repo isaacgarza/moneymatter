@@ -89,6 +89,11 @@ describe('Restoring a format version 3 backup (cents to decimals)', () => {
       purchasePrice: 20000.5,
       valueAnchor: 15000.75,
     });
+    // The vehicle columns of the archive's rows are restored as a vehicle-details row of the asset.
+    expect(vehicle).not.toHaveProperty('make');
+    const [vehicleDetails] = helpers.backupRows({ archive, name: 'vehicle-details' });
+    expect(vehicleDetails!.assetDetailsId).toBe(vehicle!.id);
+    expect(vehicleDetails!.make).toBe(servedVehicle!.make);
 
     const [refundLink] = helpers.backupRows({ archive, name: 'refund-transactions' });
     helpers.expectDecimal({ actual: refundLink!.amount, expected: '12.35' });

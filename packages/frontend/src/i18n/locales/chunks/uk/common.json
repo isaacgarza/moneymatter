@@ -81,7 +81,9 @@
     "dialogs": {
       "createAccount": "Створити рахунок",
       "createVehicle": "Додати транспортний засіб",
-      "editVehicle": "Редагувати транспортний засіб"
+      "editVehicle": "Редагувати транспортний засіб",
+      "createProperty": "Додати нерухомість",
+      "editProperty": "Редагувати нерухомість"
     },
     "accountLinks": {
       "securedBy": "Забезпечено",
@@ -106,7 +108,10 @@
       "loan": "Кредит",
       "mortgage": "Іпотека",
       "crypto": "Криптовалюта",
-      "vehicle": "Транспорт"
+      "vehicle": "Транспорт",
+      "house": "Будинок",
+      "apartment": "Квартира",
+      "land": "Земельна ділянка"
     },
     "paymentTypes": {
       "creditCard": "Кредитна картка",

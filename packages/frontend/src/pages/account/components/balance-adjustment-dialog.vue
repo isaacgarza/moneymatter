@@ -12,7 +12,7 @@ import { getCurrencyDecimals, toLocalCurrencyNumber, trimAmountNoise } from '@/j
 import * as validators from '@/js/helpers/validators';
 import { captureException } from '@/lib/sentry';
 import { cn } from '@/lib/utils';
-import { ACCOUNT_CATEGORIES, AccountModel } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, AccountModel, isRealEstateCategory } from '@bt/shared/types';
 import { computed, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -26,18 +26,23 @@ const { hasCreditLimitAdjustment, displayBalance } = useAccountDisplayBalance({
 });
 const { t, te } = useI18n();
 
-const isVehicle = computed(() => props.account.accountCategory === ACCOUNT_CATEGORIES.vehicle);
+// A vehicle and a property each have their own wording for stating what the asset is worth.
+const assetCopyNamespace = computed(() => {
+  if (props.account.accountCategory === ACCOUNT_CATEGORIES.vehicle) return 'pages.vehicleDetails.valueOverrideDialog';
+  if (isRealEstateCategory(props.account.accountCategory)) return 'pages.propertyDetails.valueDialog';
+  return null;
+});
 
 /**
- * Look up a copy key, preferring the vehicle-override namespace when the
- * underlying account is a vehicle, falling back to the generic
- * balance-adjustment namespace otherwise (or when no vehicle-specific copy
+ * Look up a copy key, preferring the asset's own namespace when the underlying
+ * account is a vehicle or real estate, falling back to the generic
+ * balance-adjustment namespace otherwise (or when no asset-specific copy
  * exists for that key). `params` is forwarded to `$t` when present.
  */
 const label = (key: string, params?: Record<string, string | number>): string => {
-  if (isVehicle.value) {
-    const vehicleKey = `pages.vehicleDetails.valueOverrideDialog.${key}`;
-    if (te(vehicleKey)) return params ? t(vehicleKey, params) : t(vehicleKey);
+  if (assetCopyNamespace.value) {
+    const assetKey = `${assetCopyNamespace.value}.${key}`;
+    if (te(assetKey)) return params ? t(assetKey, params) : t(assetKey);
   }
   const fallbackKey = `pages.account.balanceAdjustmentDialog.${key}`;
   return params ? t(fallbackKey, params) : t(fallbackKey);

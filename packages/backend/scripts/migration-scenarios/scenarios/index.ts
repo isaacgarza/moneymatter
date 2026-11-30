@@ -2,6 +2,7 @@ import type { MigrationScenarioFile } from '../types';
 import addLoanPaymentFrequency from './add-loan-payment-frequency';
 import foldOverdraftIntoCreditCard from './fold-overdraft-into-credit-card';
 import renameVehiclesToAssetDetails from './rename-vehicles-to-asset-details';
+import splitVehicleDetailsFromAssetDetails from './split-vehicle-details-from-asset-details';
 
 /**
  * Every migration that has scenarios. To check a new migration against seeded data, add a file
@@ -12,4 +13,5 @@ export const SCENARIO_FILES: MigrationScenarioFile[] = [
   addLoanPaymentFrequency,
   foldOverdraftIntoCreditCard,
   renameVehiclesToAssetDetails,
+  splitVehicleDetailsFromAssetDetails,
 ];

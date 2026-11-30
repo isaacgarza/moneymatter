@@ -28,6 +28,7 @@
   "breadcrumbs": {
     "account": "Account",
     "vehicle": "Vehicle",
+    "property": "Property",
     "integration": "Integration",
     "loan": "Loan",
     "portfolio": "Portfolio",

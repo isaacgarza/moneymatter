@@ -126,6 +126,12 @@ export const MAX_NET_WORTH_HISTORY_BUCKETS = 500;
 // `cash` folds every deposit account (regular/savings/cash, plus a positive-balance
 // card) into one bucket. The client derives filtered views by toggling
 // kinds, so it never refetches.
+//
+// ceiling: the `vehicles` bucket holds every asset account, real estate included, and is shown as
+// "Property & vehicles". Its id also appears in API fields (`assets.vehicles`, `vehiclesBalance`),
+// the FIRE and net worth filters (`includeVehicles`) and the saved sidebar section. Upgrade trigger:
+// rename it to `property` everywhere, with a settings migration, once a second asset family beyond
+// property and vehicles is added or before the id is documented to API consumers.
 export const NET_WORTH_ASSET_KINDS = ['cash', 'investments', 'vehicles', 'ventures'] as const;
 export type NetWorthAssetKind = (typeof NET_WORTH_ASSET_KINDS)[number];
 

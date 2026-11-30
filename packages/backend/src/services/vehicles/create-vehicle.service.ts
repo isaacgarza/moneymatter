@@ -4,6 +4,7 @@ import { Money } from '@common/types/money';
 import { ValidationError } from '@js/errors';
 import { createAccount as createAccountInDb } from '@models/accounts.model';
 import AssetDetails from '@models/asset-details.model';
+import VehicleDetails from '@models/vehicle-details.model';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { ensureUserCurrencyConnected } from '@services/sharing/auth/ensure-currency-connected.service';
@@ -100,16 +101,21 @@ const createVehicleImpl = async (params: CreateVehicleParams) => {
     throw new ValidationError({ message: 'Failed to create vehicle account' });
   }
 
-  const vehicle = await AssetDetails.create({
+  const asset = await AssetDetails.create({
     accountId: account.id,
+    userId,
+    purchasePrice: anchorPrice,
+    purchaseDate,
+  });
+
+  await VehicleDetails.create({
+    assetDetailsId: asset.id,
     userId,
     make,
     model,
     trim,
     year,
     vehicleClass,
-    purchasePrice: anchorPrice,
-    purchaseDate,
     depreciationPreset,
     customAnnualRatePct,
     salvageFloorPct,
@@ -117,7 +123,7 @@ const createVehicleImpl = async (params: CreateVehicleParams) => {
     valueLastComputedAt: now,
   });
 
-  return loadVehicleWithAccount({ vehicleId: vehicle.id });
+  return loadVehicleWithAccount({ vehicleId: asset.id });
 };
 
 export const createVehicle = withTransaction(createVehicleImpl);

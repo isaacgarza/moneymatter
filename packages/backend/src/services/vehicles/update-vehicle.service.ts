@@ -6,6 +6,7 @@ import { withTransaction } from '@services/common/with-transaction';
 
 import { findVehicleOrThrow, VEHICLE_RESPONSE_INCLUDE } from './helpers';
 import { refreshVehicleValueIfStale } from './refresh-vehicle-value.service';
+import { vehicleOf } from './vehicle-of';
 
 interface UpdateVehicleParams {
   userId: number;
@@ -25,7 +26,8 @@ interface UpdateVehicleParams {
 const updateVehicleImpl = async (params: UpdateVehicleParams) => {
   const { userId, vehicleId, name, ...rest } = params;
 
-  const vehicle = await findVehicleOrThrow({ vehicleId, userId });
+  const asset = await findVehicleOrThrow({ vehicleId, userId });
+  const vehicle = vehicleOf(asset);
 
   const currentCustomRate = vehicle.customAnnualRatePct ? Number(vehicle.customAnnualRatePct) : null;
   const currentSalvageFloor = Number(vehicle.salvageFloorPct);
@@ -54,7 +56,7 @@ const updateVehicleImpl = async (params: UpdateVehicleParams) => {
   await vehicle.update(rest);
 
   if (name !== undefined) {
-    await Accounts.update({ name }, { where: { id: vehicle.accountId, userId } });
+    await Accounts.update({ name }, { where: { id: asset.accountId, userId } });
   }
 
   if (curveAffectingChange) {

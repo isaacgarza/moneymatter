@@ -1,0 +1,39 @@
+---
+title: Property
+description: Track a house, apartment or plot of land as an asset whose value is whatever you last said it was worth.
+sidebar:
+  order: 5
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+A property is a special kind of account for a **House**, **Apartment** or **Land** you own. Instead of tracking transactions, it holds a value. MoneyMatter doesn't estimate that value for you: it starts at what you paid and changes only when you enter a new valuation.
+
+## Add a property
+
+<Steps>
+
+1. In the sidebar, open **Accounts** → **All Accounts**.
+2. Click **Add property**. On a narrow screen, click the ⋮ button (**Account actions**) first, then **Add property**.
+3. Choose the **Type**, then fill in the **Name** and **Currency**. The **Address (optional)** is up to you.
+4. Enter the **Purchase price** and **Purchase date**.
+5. Click **Add property**.
+
+</Steps>
+
+Properties have their own form. You can't create one with **Create account**, and you can't turn an existing account into a property.
+
+## How the value works
+
+- Until you add a valuation, the value is the **Purchase price**.
+- A valuation says what the property was worth on a date. From that date on, the value is the latest valuation dated on or before today.
+- Nothing is assumed in between. A property doesn't lose or gain value on its own, so the value stays put until you enter the next valuation.
+- Before the purchase date, the property isn't counted in your net worth history.
+
+## Update the value
+
+Open the property and click **Update value**, then enter what it's worth and the date that applies. A valuation dated in the past is kept in the **Valuation history** but only changes today's value if it's the latest one. Delete a valuation from the history to remove it.
+
+## Where it counts
+
+Properties are listed under **Assets** and count toward your net worth together with vehicles, in the **Property & vehicles** figure. You can leave that figure out of net worth in the net worth settings. Link a mortgage to a property to see your equity on its page.

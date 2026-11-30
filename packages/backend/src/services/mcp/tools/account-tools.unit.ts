@@ -327,19 +327,19 @@ describe('update_account', () => {
     expect(service.updateAccount).toHaveBeenCalledTimes(1);
   });
 
-  it('refuses a move into the vehicle category', async () => {
+  it('refuses a move into an asset category', async () => {
     await expect(
       tool.handler({ accountId: ACCOUNT_ID, accountCategory: ACCOUNT_CATEGORIES.vehicle }, WRITE),
-    ).rejects.toThrow(/into or out of 'vehicle' is not supported/);
+    ).rejects.toThrow(/into or out of an asset category \('general' to 'vehicle'\) is not supported/);
     expect(service.updateAccount).not.toHaveBeenCalled();
   });
 
-  it('refuses a move out of the vehicle category', async () => {
+  it('refuses a move out of an asset category', async () => {
     accountModel.findOne.mockResolvedValue(makeAccountRow({ accountCategory: ACCOUNT_CATEGORIES.vehicle }) as never);
 
     await expect(
       tool.handler({ accountId: ACCOUNT_ID, accountCategory: ACCOUNT_CATEGORIES.general }, WRITE),
-    ).rejects.toThrow(/into or out of 'vehicle' is not supported/);
+    ).rejects.toThrow(/into or out of an asset category \('vehicle' to 'general'\) is not supported/);
     expect(service.updateAccount).not.toHaveBeenCalled();
   });
 

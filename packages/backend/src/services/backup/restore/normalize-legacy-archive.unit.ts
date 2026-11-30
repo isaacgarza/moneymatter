@@ -111,4 +111,84 @@ describe('normalizeLegacyArchive', () => {
       expect(parsedByPath.get('data/transactions.json')).toEqual(kept);
     });
   });
+
+  describe('vehicle details', () => {
+    const asset = (patch: Record<string, unknown> = {}) => ({
+      id: 'a1',
+      userId: 1,
+      accountId: 'acc-car',
+      purchasePrice: '20000',
+      purchaseDate: '2024-01-01',
+      make: 'Toyota',
+      model: 'Camry',
+      trim: null,
+      year: 2020,
+      vehicleClass: 'sedan',
+      depreciationPreset: 'class-default',
+      customAnnualRatePct: null,
+      salvageFloorPct: '10.00',
+      currentMileage: 42000,
+      valueLastComputedAt: '2026-11-01T00:00:00.000Z',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-02-01T00:00:00.000Z',
+      ...patch,
+    });
+
+    it('moves the vehicle columns of an asset row into a detail row that reuses its id', () => {
+      const assets = [asset()];
+      const parsedByPath = new Map<string, unknown>([['data/vehicles.json', assets]]);
+
+      normalizeLegacyArchive({ formatVersion: 4, parsedByPath });
+
+      expect(parsedByPath.get('data/vehicle-details.json')).toEqual([
+        {
+          id: 'a1',
+          assetDetailsId: 'a1',
+          userId: 1,
+          make: 'Toyota',
+          model: 'Camry',
+          trim: null,
+          year: 2020,
+          vehicleClass: 'sedan',
+          depreciationPreset: 'class-default',
+          customAnnualRatePct: null,
+          salvageFloorPct: '10.00',
+          currentMileage: 42000,
+          valueLastComputedAt: '2026-11-01T00:00:00.000Z',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-02-01T00:00:00.000Z',
+        },
+      ]);
+      expect(assets[0]).toEqual({
+        id: 'a1',
+        userId: 1,
+        accountId: 'acc-car',
+        purchasePrice: '20000',
+        purchaseDate: '2024-01-01',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-02-01T00:00:00.000Z',
+      });
+    });
+
+    it('gives an asset row without a make no detail row', () => {
+      const parsedByPath = new Map<string, unknown>([['data/vehicles.json', [asset({ make: undefined })]]]);
+
+      normalizeLegacyArchive({ formatVersion: 4, parsedByPath });
+
+      expect(parsedByPath.has('data/vehicle-details.json')).toBe(false);
+    });
+
+    it('leaves an archive that already has detail rows as it is', () => {
+      const details = [{ id: 'a1', assetDetailsId: 'a1', userId: 1, make: 'Toyota' }];
+      const assets = [asset({ make: undefined, model: undefined })];
+      const parsedByPath = new Map<string, unknown>([
+        ['data/vehicles.json', assets],
+        ['data/vehicle-details.json', details],
+      ]);
+
+      normalizeLegacyArchive({ formatVersion: 5, parsedByPath });
+
+      expect(parsedByPath.get('data/vehicle-details.json')).toBe(details);
+    });
+  });
 });

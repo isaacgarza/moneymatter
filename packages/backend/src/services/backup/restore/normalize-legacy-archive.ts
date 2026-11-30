@@ -155,6 +155,47 @@ function moveVehicleAnchorsToValuations({ parsedByPath }: { parsedByPath: Map<st
   );
 }
 
+/** Columns that moved from the `vehicles` file's rows (the asset details) to `vehicle-details`. */
+const VEHICLE_DETAIL_COLUMNS = [
+  'make',
+  'model',
+  'trim',
+  'year',
+  'vehicleClass',
+  'depreciationPreset',
+  'customAnnualRatePct',
+  'salvageFloorPct',
+  'currentMileage',
+  'valueLastComputedAt',
+];
+
+/**
+ * An archive written while the vehicle columns sat on the asset row carries them in `vehicles`;
+ * they move to a `vehicle-details` row that reuses the asset's id, as the migration that split the
+ * table did. A `vehicles` row without a make is not a vehicle and gets none.
+ */
+function splitVehicleDetails({ parsedByPath }: { parsedByPath: Map<string, unknown> }): void {
+  if (parsedByPath.has('data/vehicle-details.json')) return;
+
+  const details: Row[] = [];
+  for (const asset of rowsAt({ parsedByPath, name: 'vehicles' })) {
+    if (typeof asset.make !== 'string') continue;
+    const detail: Row = {
+      id: asset.id,
+      assetDetailsId: asset.id,
+      userId: asset.userId,
+      createdAt: asset.createdAt,
+      updatedAt: asset.updatedAt,
+    };
+    for (const column of VEHICLE_DETAIL_COLUMNS) {
+      if (column in asset) detail[column] = asset[column];
+      delete asset[column];
+    }
+    details.push(detail);
+  }
+  if (details.length) parsedByPath.set('data/vehicle-details.json', details);
+}
+
 /**
  * Rewrite an older archive's tracker file names, row keys and embedded stored values
  * to the current shapes, and drop files of tables that no longer exist, in place.
@@ -177,6 +218,7 @@ export function normalizeLegacyArchive({
   }
   replaceRemovedAccountCategories({ parsedByPath });
   moveVehicleAnchorsToValuations({ parsedByPath });
+  splitVehicleDetails({ parsedByPath });
   if (formatVersion > LEGACY_TRACKER_TYPE_VERSION) return;
   if (formatVersion <= LEGACY_TRACKER_NAMING_VERSION) normalizeTrackerNaming({ parsedByPath });
   normalizeCategoryTrackers({ parsedByPath });

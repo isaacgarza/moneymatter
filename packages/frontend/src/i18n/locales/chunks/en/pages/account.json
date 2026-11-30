@@ -324,6 +324,63 @@
         }
       }
     },
+    "propertyDetails": {
+      "notFound": "Property not found",
+      "backToAccounts": "Back to accounts",
+      "updateValueButton": "Update value",
+      "editButton": "Edit",
+      "deleteTitle": "Delete property",
+      "deleteConfirm": "Delete",
+      "deleteDescription": "This will permanently remove the property and its underlying account. Cannot be undone.",
+      "deleteSuccess": "Property deleted",
+      "deleteError": "Failed to delete property",
+      "currentValue": "Current value",
+      "sincePurchased": "Since purchase on {date}",
+      "purchasePrice": "Purchase price",
+      "valueChange": "Change in value",
+      "valueChangeExplain": "Latest valuation against the purchase price",
+      "latestValuation": "Latest valuation",
+      "noValuationYet": "No valuation yet. The value is the purchase price until you add one.",
+      "sections": {
+        "property": "Property"
+      },
+      "type": "Type",
+      "address": "Address",
+      "purchased": "Purchased",
+      "valuationHistory": {
+        "title": "Valuation history",
+        "empty": "No valuations yet. Add a valuation to record one.",
+        "delete": "Delete",
+        "deleteConfirm": "Delete",
+        "deleteTitle": "Delete this valuation?",
+        "deleteDescription": "Removing this valuation reverts the value to the previous valuation (or the purchase price if there is none). This cannot be undone.",
+        "deleteSuccess": "Valuation removed",
+        "deleteError": "Failed to remove valuation"
+      },
+      "valueDialog": {
+        "title": "Update property value",
+        "setToBalance": "Set value",
+        "adjustByAmount": "Adjust value",
+        "newBalance": "New value",
+        "enterTargetBalance": "Enter new value",
+        "amount": "Change amount",
+        "enterAmount": "Enter amount",
+        "income": "Value up",
+        "expense": "Value down",
+        "incomeWillBeCreated": "Value will increase by {amount} {currency}",
+        "expenseWillBeCreated": "Value will decrease by {amount} {currency}",
+        "enterAmountAbove": "Enter a new value above",
+        "noAdjustmentNeeded": "Same as current value — nothing to record",
+        "transactionNote": "Note",
+        "optionalNote": "Optional note (e.g. appraisal, renovation)",
+        "effectiveDate": "When did this happen?",
+        "successNotification": "Property value updated",
+        "errorNotification": "Failed to update property value",
+        "confirm": "Save value",
+        "saving": "Saving...",
+        "cancel": "Cancel"
+      }
+    },
     "vehicleDetails": {
       "notFound": "Vehicle not found",
       "backToAccounts": "Back to accounts",

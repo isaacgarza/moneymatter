@@ -260,10 +260,17 @@ const TABLE_DEFS = [
   {
     // ceiling: the file keeps its name from before the table held other assets, so archives of every
     // format version restore without a mapping. Rename it, with a legacy alias, at the next backup
-    // format version once a non-vehicle asset exists.
+    // format version.
     fileName: 'vehicles',
     model: models.AssetDetails,
     tier: 3,
+    scope: { strategy: 'userColumn', column: 'userId' },
+    restoreMode: 'insert',
+  },
+  {
+    fileName: 'vehicle-details',
+    model: models.VehicleDetails,
+    tier: 4,
     scope: { strategy: 'userColumn', column: 'userId' },
     restoreMode: 'insert',
   },

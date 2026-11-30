@@ -81,7 +81,9 @@
     "dialogs": {
       "createAccount": "Create account",
       "createVehicle": "Add vehicle",
-      "editVehicle": "Edit vehicle"
+      "editVehicle": "Edit vehicle",
+      "createProperty": "Add property",
+      "editProperty": "Edit property"
     },
     "accountLinks": {
       "securedBy": "Secured by",
@@ -106,7 +108,10 @@
       "loan": "Loan",
       "mortgage": "Mortgage",
       "crypto": "Crypto",
-      "vehicle": "Vehicle"
+      "vehicle": "Vehicle",
+      "house": "House",
+      "apartment": "Apartment",
+      "land": "Land"
     },
     "paymentTypes": {
       "creditCard": "Credit card",

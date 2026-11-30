@@ -100,11 +100,7 @@
             </div>
           </AccountsSection>
 
-          <AccountsSection
-            v-if="vehiclesWithAccount.length"
-            :title="$t('accounts.sections.assets')"
-            :count="vehiclesWithAccount.length"
-          >
+          <AccountsSection v-if="assetCount" :title="$t('accounts.sections.assets')" :count="assetCount">
             <template v-if="baseCurrencyCode" #action>
               <GroupTotal
                 :amount="totals.sections.assets.total"
@@ -122,6 +118,7 @@
                 :subtitle="`${vehicle.year} ${vehicle.make} ${vehicle.model}`"
                 :category-override="ACCOUNT_CATEGORIES.vehicle"
               />
+              <AccountListRow v-for="property in sortedProperty" :key="property.id" :account="property" />
             </div>
           </AccountsSection>
 
@@ -203,7 +200,13 @@ import { useAccountTotals } from '@/composable/use-account-totals';
 import { useProjectedBalance } from '@/composable/use-projected-balance';
 import AddIntegrationDialog from '@/pages/accounts/integrations/components/add-integration-dialog.vue';
 import { useAccountsStore } from '@/stores';
-import { ACCOUNT_CATEGORIES, ACCOUNT_STATUSES, AccountModel, getAccountSection } from '@bt/shared/types';
+import {
+  ACCOUNT_CATEGORIES,
+  ACCOUNT_STATUSES,
+  AccountModel,
+  getAccountSection,
+  isRealEstateCategory,
+} from '@bt/shared/types';
 import { ChevronDownIcon, LandmarkIcon, LinkIcon, PlusIcon } from '@lucide/vue';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { storeToRefs } from 'pinia';
@@ -309,6 +312,13 @@ const ungroupedAccounts = computed(() =>
 
 const sharedAccounts = computed(() => (accounts.value ?? []).filter((account) => account.share?.isOwner === false));
 
+// Real estate is listed from the accounts themselves: unlike a vehicle it has no list endpoint of its own.
+const propertyAccounts = computed(() =>
+  (activeAccounts.value ?? []).filter(
+    (account) => isRealEstateCategory(account.accountCategory) && account.share?.isOwner !== false,
+  ),
+);
+
 const archivedAccounts = computed(() =>
   (accounts.value ?? []).filter(
     (account) => account.status === ACCOUNT_STATUSES.archived && account.share?.isOwner !== false,
@@ -346,12 +356,14 @@ const manualLooseAccounts = computed(() => [
 const sortedConnectionRows = computed(() => sortConnectionRows(connectionRows.value));
 const manualItems = computed(() => sortManual(manualFolderGroups.value, manualLooseAccounts.value));
 const sortedVehicles = computed(() => sortVehicles(vehiclesWithAccount.value));
+const sortedProperty = computed(() => sortLeafAccounts(propertyAccounts.value));
+const assetCount = computed(() => vehiclesWithAccount.value.length + propertyAccounts.value.length);
 const sortedShared = computed(() => sortLeafAccounts(sharedAccounts.value));
 const sortedArchived = computed(() => sortLeafAccounts(archivedAccounts.value));
 
 // The vehicles column is a net worth component, so it hides when the filter leaves vehicles out.
 const vehiclesCardTotal = computed(() =>
-  vehiclesWithAccount.value.length && netWorthFilter.value.includeVehicles ? totals.value.sections.assets.total : null,
+  assetCount.value && netWorthFilter.value.includeVehicles ? totals.value.sections.assets.total : null,
 );
 
 const { aggregateFor } = useProjectedBalance();

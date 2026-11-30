@@ -33,6 +33,9 @@ describe('account-type-presentation', () => {
       [ACCOUNT_CATEGORIES.investment, 'bg-account-investment/15 text-account-investment'],
       [ACCOUNT_CATEGORIES.crypto, 'bg-account-crypto/15 text-account-crypto'],
       [ACCOUNT_CATEGORIES.vehicle, 'bg-account-vehicle/15 text-account-vehicle'],
+      [ACCOUNT_CATEGORIES.house, 'bg-account-property/15 text-account-property'],
+      [ACCOUNT_CATEGORIES.apartment, 'bg-account-property/15 text-account-property'],
+      [ACCOUNT_CATEGORIES.land, 'bg-account-property/15 text-account-property'],
     ])('returns the exact chip literal for %s', (category, expected) => {
       expect(getAccountTypeTintedChipClass({ category })).toBe(expected);
     });

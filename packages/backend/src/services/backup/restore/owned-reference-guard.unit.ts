@@ -59,6 +59,7 @@ const EXPECTED_GUARDED_COLUMNS: Record<string, string[]> = {
   'transaction-templates': ['accountId', 'categoryId', 'payeeId'],
   transactions: ['accountId', 'categoryId', 'mergedIntoId', 'payeeId', 'paymentParentId'],
   'transfer-suggestion-dismissals': ['expenseTransactionId', 'incomeTransactionId'],
+  'vehicle-details': ['assetDetailsId'],
   vehicles: ['accountId'],
   'venture-deals': ['platformId'],
   'venture-event-links': ['transactionId', 'ventureEventId'],

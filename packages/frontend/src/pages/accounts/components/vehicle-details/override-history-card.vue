@@ -8,13 +8,16 @@ import { NotificationType, useNotificationCenter } from '@/components/notificati
 import { useFormatCurrency } from '@/composable';
 import { maskAmountText } from '@/js/helpers/formatters';
 import { captureException } from '@/lib/sentry';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { HistoryIcon, Trash2Icon } from '@lucide/vue';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { format, parseISO } from 'date-fns';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-const props = defineProps<{ accountId: string; currencyCode: string; readonly?: boolean }>();
+const props = withDefaults(
+  defineProps<{ accountId: string; currencyCode: string; readonly?: boolean; copyPrefix?: string }>(),
+  { copyPrefix: 'pages.vehicleDetails.overrideHistory' },
+);
 
 const { t } = useI18n();
 const queryClient = useQueryClient();
@@ -44,7 +47,7 @@ const confirmDelete = async () => {
   try {
     await deleteMutation.mutateAsync(id);
     addNotification({
-      text: t('pages.vehicleDetails.overrideHistory.deleteSuccess'),
+      text: t(`${props.copyPrefix}.deleteSuccess`),
       type: NotificationType.success,
     });
     // Vehicle cache keys are prefixed with `transactionChange`, so this single
@@ -55,7 +58,7 @@ const confirmDelete = async () => {
     });
   } catch (error) {
     addNotification({
-      text: t('pages.vehicleDetails.overrideHistory.deleteError'),
+      text: t(`${props.copyPrefix}.deleteError`),
       type: NotificationType.error,
     });
     captureException({ error, context: { source: 'accountValuationDelete', valuationId: id } });
@@ -67,13 +70,13 @@ const confirmDelete = async () => {
   <div class="bg-card rounded-2xl border p-5 shadow-xs">
     <div class="mb-4 flex items-center gap-2">
       <HistoryIcon class="text-muted-foreground size-4" />
-      <h3 class="text-sm font-semibold tracking-tight">{{ $t('pages.vehicleDetails.overrideHistory.title') }}</h3>
+      <h3 class="text-sm font-semibold tracking-tight">{{ $t(`${copyPrefix}.title`) }}</h3>
     </div>
 
     <div v-if="isLoading" class="bg-muted/30 h-16 animate-pulse rounded-lg"></div>
 
     <p v-else-if="valuations.length === 0" class="text-muted-foreground py-2 text-sm">
-      {{ $t('pages.vehicleDetails.overrideHistory.empty') }}
+      {{ $t(`${copyPrefix}.empty`) }}
     </p>
 
     <ul v-else class="divide-border grid divide-y">
@@ -92,7 +95,7 @@ const confirmDelete = async () => {
           </div>
         </div>
 
-        <DesktopOnlyTooltip v-if="!readonly" :content="$t('pages.vehicleDetails.overrideHistory.delete')">
+        <DesktopOnlyTooltip v-if="!readonly" :content="$t(`${copyPrefix}.delete`)">
           <UiButton
             variant="ghost-destructive"
             size="icon-sm"
@@ -107,13 +110,13 @@ const confirmDelete = async () => {
 
     <ResponsiveAlertDialog
       :open="idToDelete !== null"
-      :confirm-label="$t('pages.vehicleDetails.overrideHistory.deleteConfirm')"
+      :confirm-label="$t(`${copyPrefix}.deleteConfirm`)"
       confirm-variant="destructive"
       @update:open="(val) => (val ? null : (idToDelete = null))"
       @confirm="confirmDelete"
     >
-      <template #title>{{ $t('pages.vehicleDetails.overrideHistory.deleteTitle') }}</template>
-      <template #description>{{ $t('pages.vehicleDetails.overrideHistory.deleteDescription') }}</template>
+      <template #title>{{ $t(`${copyPrefix}.deleteTitle`) }}</template>
+      <template #description>{{ $t(`${copyPrefix}.deleteDescription`) }}</template>
     </ResponsiveAlertDialog>
   </div>
 </template>

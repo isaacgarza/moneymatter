@@ -254,6 +254,30 @@
         "error": "Не вдалося оновити транспортний засіб"
       }
     },
+    "createProperty": {
+      "categoryLabel": "Тип",
+      "nameLabel": "Назва",
+      "namePlaceholder": "напр. Будинок на вулиці Кленовій",
+      "addressLabel": "Адреса (необов'язково)",
+      "addressPlaceholder": "вул. Кленова, 12",
+      "currencyLabel": "Валюта",
+      "purchasePriceLabel": "Ціна придбання",
+      "purchaseDateLabel": "Дата придбання",
+      "submitButton": "Додати нерухомість",
+      "submitButtonLoading": "Додаю...",
+      "notifications": {
+        "success": "Нерухомість додано",
+        "error": "Не вдалося додати нерухомість"
+      }
+    },
+    "editProperty": {
+      "submitButton": "Зберегти зміни",
+      "submitButtonLoading": "Зберігаю...",
+      "notifications": {
+        "success": "Нерухомість оновлено",
+        "error": "Не вдалося оновити нерухомість"
+      }
+    },
     "loan": {
       "nameLabel": "Назва кредиту",
       "namePlaceholder": "напр. Основна іпотека",

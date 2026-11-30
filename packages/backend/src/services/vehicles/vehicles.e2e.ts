@@ -9,7 +9,7 @@ import {
 } from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { describe, expect, it } from '@jest/globals';
-import AssetDetails from '@models/asset-details.model';
+import VehicleDetails from '@models/vehicle-details.model';
 import { redisClient } from '@root/redis-client';
 import { buildLockKey } from '@services/currencies/base-currency-lock';
 import * as helpers from '@tests/helpers';
@@ -215,7 +215,9 @@ describe('Vehicles', () => {
     it('updates currentMileage without retriggering value recompute (cache stays)', async () => {
       const vehicle = await helpers.createVehicle({ ...basePayload(), raw: true });
 
-      const initialComputedAt = await AssetDetails.findByPk(vehicle.id).then((v) => v?.valueLastComputedAt);
+      const initialComputedAt = await VehicleDetails.findOne({ where: { assetDetailsId: vehicle.id } }).then(
+        (v) => v?.valueLastComputedAt,
+      );
       expect(initialComputedAt).toBeDefined();
 
       const updated = await helpers.updateVehicle({
@@ -226,7 +228,9 @@ describe('Vehicles', () => {
 
       expect(updated.currentMileage).toBe(65000);
       // cache stamp unchanged
-      const after = await AssetDetails.findByPk(vehicle.id).then((v) => v?.valueLastComputedAt);
+      const after = await VehicleDetails.findOne({ where: { assetDetailsId: vehicle.id } }).then(
+        (v) => v?.valueLastComputedAt,
+      );
       expect(after?.getTime()).toBe(initialComputedAt?.getTime());
     });
 
@@ -411,20 +415,31 @@ describe('Vehicles', () => {
       // GET /vehicles/:id force-refreshes deliberately, so this test deliberately
       // uses the list endpoint to exercise the cache.
       const vehicle = await helpers.createVehicle({ ...basePayload(), raw: true });
-      const first = await AssetDetails.findByPk(vehicle.id).then((v) => v!.valueLastComputedAt!.getTime());
+      const first = await VehicleDetails.findOne({ where: { assetDetailsId: vehicle.id } }).then((v) =>
+        v!.valueLastComputedAt!.getTime(),
+      );
 
       await helpers.getVehicles({ raw: true });
 
-      const second = await AssetDetails.findByPk(vehicle.id).then((v) => v!.valueLastComputedAt!.getTime());
+      const second = await VehicleDetails.findOne({ where: { assetDetailsId: vehicle.id } }).then((v) =>
+        v!.valueLastComputedAt!.getTime(),
+      );
       expect(second).toBe(first);
 
       // Backdate the cache stamp to 10 days ago to simulate staleness.
-      await AssetDetails.update({ valueLastComputedAt: subDays(new Date(), 10) }, { where: { id: vehicle.id } });
-      const stale = await AssetDetails.findByPk(vehicle.id).then((v) => v!.valueLastComputedAt!.getTime());
+      await VehicleDetails.update(
+        { valueLastComputedAt: subDays(new Date(), 10) },
+        { where: { assetDetailsId: vehicle.id } },
+      );
+      const stale = await VehicleDetails.findOne({ where: { assetDetailsId: vehicle.id } }).then((v) =>
+        v!.valueLastComputedAt!.getTime(),
+      );
 
       await helpers.getVehicles({ raw: true });
 
-      const refreshed = await AssetDetails.findByPk(vehicle.id).then((v) => v!.valueLastComputedAt!.getTime());
+      const refreshed = await VehicleDetails.findOne({ where: { assetDetailsId: vehicle.id } }).then((v) =>
+        v!.valueLastComputedAt!.getTime(),
+      );
       expect(refreshed).toBeGreaterThan(stale);
     }, 30000);
   });
@@ -494,14 +509,16 @@ describe('Vehicles', () => {
       });
 
       const stale = subDays(new Date(), 10);
-      await AssetDetails.update({ valueLastComputedAt: stale }, { where: { id: vehicle.id } });
+      await VehicleDetails.update({ valueLastComputedAt: stale }, { where: { assetDetailsId: vehicle.id } });
 
       await helpers.asUser({
         cookies: recipient.cookies,
         fn: async () => {
           const list = await helpers.getVehicles({ raw: true });
           expect(list.map((v) => v.id)).toEqual([vehicle.id]);
-          const refreshedAt = await AssetDetails.findByPk(vehicle.id).then((v) => v!.valueLastComputedAt!.getTime());
+          const refreshedAt = await VehicleDetails.findOne({ where: { assetDetailsId: vehicle.id } }).then((v) =>
+            v!.valueLastComputedAt!.getTime(),
+          );
           expect(refreshedAt).toBeGreaterThan(stale.getTime());
 
           const detail = await helpers.getVehicleById({ id: vehicle.id, raw: false });
