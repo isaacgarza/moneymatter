@@ -274,6 +274,7 @@ import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
 import { useFormatCurrency } from '@/composable';
 import { useAccountAccess } from '@/composable/use-account-access';
+import { useBreadcrumbTitle } from '@/composable/use-breadcrumbs';
 import { captureException } from '@/lib/sentry';
 import AccountLogoPicker from '@/pages/account/components/account-logo-picker.vue';
 import BalanceAdjustmentDialog from '@/pages/account/components/balance-adjustment-dialog.vue';
@@ -311,6 +312,10 @@ const { data: vehicle, isLoading } = useQuery({
   queryKey: [...VUE_QUERY_CACHE_KEYS.vehicleDetail, vehicleId],
   queryFn: () => getVehicleById({ id: vehicleId.value }),
 });
+
+useBreadcrumbTitle(() =>
+  vehicle.value ? vehicle.value.account?.name || `${vehicle.value.make} ${vehicle.value.model}` : null,
+);
 
 const { accountsRecord } = storeToRefs(useAccountsStore());
 const linkedAccount = computed(() => (vehicle.value ? accountsRecord.value[vehicle.value.accountId] : undefined));

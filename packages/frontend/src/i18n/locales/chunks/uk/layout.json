@@ -25,6 +25,25 @@
     },
     "budget": "Бюджет"
   },
+  "breadcrumbs": {
+    "account": "Рахунок",
+    "vehicle": "Транспортний засіб",
+    "integration": "Інтеграція",
+    "loan": "Кредит",
+    "portfolio": "Портфель",
+    "portfolioImport": "Імпорт транзакцій",
+    "venture": "Венчур",
+    "venturePlatforms": "Платформи",
+    "ventureDeal": "Угода",
+    "goal": "Ціль",
+    "transactionsTrash": "Смітник",
+    "optimizationsTransfers": "Зіставлення переказів",
+    "optimizationsAiCategorization": "AI-категоризація",
+    "optimizationsReconciliation": "Звірка",
+    "automationCreate": "Нова автоматизація",
+    "automationDetails": "Автоматизація",
+    "navLabel": "Навігаційний ланцюжок"
+  },
   "sidebar": {
     "collapse": "Згорнути бічну панель",
     "expand": "Розгорнути бічну панель",

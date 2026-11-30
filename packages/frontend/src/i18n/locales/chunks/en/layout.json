@@ -25,6 +25,25 @@
     },
     "budget": "Budget"
   },
+  "breadcrumbs": {
+    "account": "Account",
+    "vehicle": "Vehicle",
+    "integration": "Integration",
+    "loan": "Loan",
+    "portfolio": "Portfolio",
+    "portfolioImport": "Import transactions",
+    "venture": "Venture",
+    "venturePlatforms": "Platforms",
+    "ventureDeal": "Deal",
+    "goal": "Goal",
+    "transactionsTrash": "Trash",
+    "optimizationsTransfers": "Transfer matching",
+    "optimizationsAiCategorization": "AI categorization",
+    "optimizationsReconciliation": "Reconciliation",
+    "automationCreate": "New automation",
+    "automationDetails": "Automation",
+    "navLabel": "Breadcrumb"
+  },
   "sidebar": {
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
