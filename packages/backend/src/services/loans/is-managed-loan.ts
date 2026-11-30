@@ -1,4 +1,9 @@
-import { ACCOUNT_CATEGORIES, LOAN_BALANCE_SOURCE, isDedicatedFlowAccountCategory } from '@bt/shared/types';
+import {
+  ACCOUNT_CATEGORIES,
+  LOAN_BALANCE_SOURCE,
+  isDedicatedFlowAccountCategory,
+  isLoanCategory,
+} from '@bt/shared/types';
 import LoanDetails from '@models/loan-details.model';
 
 /**
@@ -15,7 +20,7 @@ export const isManagedLoan = async ({
   accountId: string;
   accountCategory: ACCOUNT_CATEGORIES;
 }): Promise<boolean> => {
-  if (accountCategory !== ACCOUNT_CATEGORIES.loan) return false;
+  if (!isLoanCategory(accountCategory)) return false;
 
   const details = await LoanDetails.findOne({ where: { accountId }, attributes: ['balanceSource'] });
   return details?.balanceSource !== LOAN_BALANCE_SOURCE.provider;
@@ -48,6 +53,6 @@ export const hasDerivedBalance = async ({
   accountCategory: ACCOUNT_CATEGORIES;
 }): Promise<boolean> => {
   if (!isDedicatedFlowAccountCategory(accountCategory)) return false;
-  if (accountCategory !== ACCOUNT_CATEGORIES.loan) return true;
+  if (!isLoanCategory(accountCategory)) return true;
   return isManagedLoan({ accountId, accountCategory });
 };

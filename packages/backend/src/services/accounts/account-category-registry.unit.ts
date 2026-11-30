@@ -4,6 +4,7 @@ import {
   DEDICATED_FLOW_ACCOUNT_CATEGORIES,
   GOAL_ELIGIBLE_ACCOUNT_CATEGORIES,
   NET_WORTH_LIABILITY_KINDS,
+  getAccountCategoriesOfKind,
   getAccountDetailType,
   getAccountKind,
   getAccountSection,
@@ -128,5 +129,11 @@ describe('account kinds', () => {
     expect(isLoanCategory(null)).toBe(false);
     expect(isAssetCategory(undefined)).toBe(false);
     expect(isAssetCategory(null)).toBe(false);
+  });
+
+  it('getAccountCategoriesOfKind lists the categories of each kind', () => {
+    expect(getAccountCategoriesOfKind('loan')).toEqual([ACCOUNT_CATEGORIES.loan]);
+    expect(getAccountCategoriesOfKind('asset')).toEqual([ACCOUNT_CATEGORIES.vehicle]);
+    expect(getAccountCategoriesOfKind('credit')).toEqual([ACCOUNT_CATEGORIES.creditCard, ACCOUNT_CATEGORIES.overdraft]);
   });
 });

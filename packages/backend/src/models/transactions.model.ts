@@ -17,6 +17,7 @@ import {
   TransactionLocation,
   TransactionModel,
   LOAN_BALANCE_SOURCE,
+  isLoanCategory,
 } from '@bt/shared/types';
 import { CURRENCY_CODE_MAX_LENGTH } from '@common/lib/currency-code-columns';
 import { roundTransactionMoney } from '@common/lib/round-transaction-money';
@@ -565,7 +566,7 @@ export default class Transactions extends Model {
       attributes: ['accountCategory'],
     });
     // Orphan accountIds are rejected by FK validation; only loans are locked down here.
-    if (account?.accountCategory !== ACCOUNT_CATEGORIES.loan) return;
+    if (!isLoanCategory(account?.accountCategory)) return;
 
     // Enforcement applies only to managed loans; the sidecar lookup runs solely
     // for loan-category accounts, keeping it off the hot path of ordinary writes.
