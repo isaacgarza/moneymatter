@@ -4,6 +4,7 @@ import { addMonths } from 'date-fns';
 import { type ComputedRef, type Ref } from 'vue';
 
 import { type PayoffPoint, type PayoffScenario } from '../utils/payoff-schedule';
+import { getYearTickStep } from '../utils/year-tick-step';
 
 // Forward-projection scenarios (`minimum`/`planned`/`custom`) plus the two
 // retrospective lines the paid-off "balance journey" chart feeds in.
@@ -140,8 +141,9 @@ export function usePayoffChartRender({
         axis.selectAll('.tick text').attr('fill', colors.text).attr('font-size', fontSize);
       });
 
-    // X axis (years)
-    const yearTicks = xScale.ticks(d3.timeYear.every(isMobile ? 2 : 1) ?? d3.timeYear);
+    // X axis (years): the step follows the plot width so labels of a long loan never run together.
+    const yearStep = getYearTickStep({ spanYears: domainEnd.getFullYear() - today.getFullYear(), innerWidth });
+    const yearTicks = xScale.ticks(d3.timeYear.every(yearStep) ?? d3.timeYear);
     g.append('g')
       .attr('transform', `translate(0,${innerHeight})`)
       .call(
