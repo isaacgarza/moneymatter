@@ -1,20 +1,11 @@
-import { LOAN_PAYMENT_FREQUENCY } from '@bt/shared/types';
+import { LOAN_PAYMENT_FREQUENCY, LOAN_TYPE } from '@bt/shared/types';
 import { describe, expect, it } from '@jest/globals';
 
-import { type PaymentSample, deriveLoanSuggestions } from './derive-loan-suggestions';
+import { type PaymentSample, deriveLoanSuggestions, guessLoanType } from './derive-loan-suggestions';
 
-const pay = ({
-  date,
-  amount = 1_000,
-  payeeName = null,
-}: {
-  date: string;
-  amount?: number;
-  payeeName?: string | null;
-}): PaymentSample => ({
+const pay = ({ date, amount = 1_000 }: { date: string; amount?: number }): PaymentSample => ({
   time: new Date(`${date}T12:00:00Z`),
   amount,
-  payeeName,
 });
 
 describe('deriveLoanSuggestions', () => {
@@ -23,19 +14,18 @@ describe('deriveLoanSuggestions', () => {
       paymentFrequency: null,
       plannedPayment: null,
       paymentDayOfMonth: null,
-      lenderName: null,
       paymentsConsidered: 0,
     });
   });
 
-  it('reads a monthly cadence, its usual day, the median amount and the lender', () => {
+  it('reads a monthly cadence, its usual day, the median amount', () => {
     const result = deriveLoanSuggestions({
       payments: [
-        pay({ date: '2026-07-05', payeeName: 'Chase' }),
-        pay({ date: '2026-08-05', payeeName: 'Chase' }),
+        pay({ date: '2026-07-05' }),
+        pay({ date: '2026-08-05' }),
         // One extra principal payment must not lift the typical amount.
-        pay({ date: '2026-09-05', amount: 5_000, payeeName: 'Chase' }),
-        pay({ date: '2026-10-05', payeeName: 'Wells Fargo' }),
+        pay({ date: '2026-09-05', amount: 5_000 }),
+        pay({ date: '2026-10-05' }),
       ],
     });
 
@@ -43,7 +33,6 @@ describe('deriveLoanSuggestions', () => {
       paymentFrequency: LOAN_PAYMENT_FREQUENCY.monthly,
       plannedPayment: 1_000,
       paymentDayOfMonth: 5,
-      lenderName: 'Chase',
       paymentsConsidered: 4,
     });
   });
@@ -80,18 +69,23 @@ describe('deriveLoanSuggestions', () => {
 
   it('leaves the day empty when payments do not keep to one day of the month', () => {
     const result = deriveLoanSuggestions({
-      payments: ['2026-07-03', '2026-08-12', '2026-09-24', '2026-10-30'].map((date) => pay({ date })),
+      payments: ['2026-07-03', '2026-08-01', '2026-09-02', '2026-10-04'].map((date) => pay({ date })),
     });
 
     expect(result.paymentFrequency).toBe(LOAN_PAYMENT_FREQUENCY.monthly);
     expect(result.paymentDayOfMonth).toBeNull();
   });
+});
 
-  it('does not offer a transaction label as the lender', () => {
-    const result = deriveLoanSuggestions({
-      payments: ['2026-07-05', '2026-08-05', '2026-09-05'].map((date) => pay({ date, payeeName: 'Payment' })),
-    });
+describe('guessLoanType', () => {
+  it('reads the type from whole words in the account name', () => {
+    expect(guessLoanType({ accountName: 'Toyota car loan' })).toBe(LOAN_TYPE.auto);
+    expect(guessLoanType({ accountName: 'Home Mortgage' })).toBe(LOAN_TYPE.mortgage);
+    expect(guessLoanType({ accountName: 'Student loans' })).toBe(LOAN_TYPE.student);
+  });
 
-    expect(result.lenderName).toBeNull();
+  it('says nothing for a name with no hint, and does not match inside a word', () => {
+    expect(guessLoanType({ accountName: 'Carbon credits' })).toBeNull();
+    expect(guessLoanType({ accountName: 'Savings jar' })).toBeNull();
   });
 });

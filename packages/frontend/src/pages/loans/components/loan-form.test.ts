@@ -120,7 +120,7 @@ describe('LoanForm', () => {
 
     const payload = await submitPayload({ wrapper });
 
-    expect(payload).toMatchObject({ accountId: '3', loanType: LOAN_TYPE.mortgage, originalPrincipal: 5000 });
+    expect(payload).toMatchObject({ accountId: '3', loanType: LOAN_TYPE.personal, originalPrincipal: 5000 });
     expect(payload).not.toHaveProperty('name');
     expect(payload).not.toHaveProperty('currencyCode');
     expect(payload).not.toHaveProperty('initialBalance');
@@ -171,8 +171,9 @@ describe('LoanForm', () => {
     expect(withoutDay).toMatchObject({ paymentFrequency: LOAN_PAYMENT_FREQUENCY.monthly, paymentDayOfMonth: null });
   });
 
-  it('offers what the payment history suggests and fills it in only when accepted', async () => {
+  it('fills in what the account suggests without being asked, and says so', async () => {
     suggestionsState.value = {
+      loanType: LOAN_TYPE.auto,
       paymentFrequency: LOAN_PAYMENT_FREQUENCY.weekly,
       plannedPayment: 250,
       paymentDayOfMonth: null,
@@ -183,19 +184,10 @@ describe('LoanForm', () => {
     setFormValues({ wrapper, values: { originalPrincipal: 5000, interestRate: 5 } });
 
     expect(wrapper.text()).toContain('forms.loan.suggestionTitle');
-    const untouched = await submitPayload({ wrapper });
-    expect(untouched).toMatchObject({
-      paymentFrequency: LOAN_PAYMENT_FREQUENCY.monthly,
-      plannedPayment: null,
-      lenderName: null,
-    });
+    const payload = await submitPayload({ wrapper });
 
-    const apply = wrapper.findAll('button').find((button) => button.text().includes('forms.loan.suggestionApply'));
-    await apply!.trigger('click');
-    await wrapper.find('form').trigger('submit');
-    await flushPromises();
-    const accepted = wrapper.emitted('submit')?.at(-1)?.[0];
-    expect(accepted).toMatchObject({
+    expect(payload).toMatchObject({
+      loanType: LOAN_TYPE.auto,
       paymentFrequency: LOAN_PAYMENT_FREQUENCY.weekly,
       plannedPayment: 250,
       lenderName: 'Chase',

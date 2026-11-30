@@ -79,6 +79,8 @@ export const monthlyToPayment = ({
  * when the history does not support a confident answer; the user confirms or overrides.
  */
 export interface LoanSuggestions {
+  /** Guessed from the account's name; null when the name gives no hint. */
+  loanType: LOAN_TYPE | null;
   paymentFrequency: LOAN_PAYMENT_FREQUENCY | null;
   /** Typical amount of one payment, positive decimal in the account's currency. */
   plannedPayment: number | null;

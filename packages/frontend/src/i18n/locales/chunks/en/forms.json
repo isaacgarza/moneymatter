@@ -289,8 +289,7 @@
         "semi_monthly": "Twice a month",
         "monthly": "Monthly"
       },
-      "suggestionTitle": "Based on your last {count} payments",
-      "suggestionApply": "Use these",
+      "suggestionTitle": "Filled in from your last {count} payments. Check them before saving.",
       "suggestionDay": "day {day}",
       "paymentDayLabel": "Payment day of month (optional)",
       "paymentDayPlaceholder": "Optional, 1–31",

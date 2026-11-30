@@ -59,6 +59,17 @@ describe('POST /loans/attach', () => {
     expect(listed.map((item) => item.id)).toContain(accountId);
   });
 
+  it('suggests the bank behind a synced account as the lender, and none for a manual one', async () => {
+    const { accountId } = await createSyncedAccount();
+    const manual = await helpers.createAccount({ raw: true });
+
+    const synced = await helpers.getLoanSuggestions({ accountId, raw: true });
+    const manualSuggestions = await helpers.getLoanSuggestions({ accountId: manual.id, raw: true });
+
+    expect(synced.lenderName).toBe('Test Bank');
+    expect(manualSuggestions.lenderName).toBeNull();
+  });
+
   describe('on a manually tracked account', () => {
     it('adds loan details and leaves the balance to the user', async () => {
       const account = await helpers.createAccount({
