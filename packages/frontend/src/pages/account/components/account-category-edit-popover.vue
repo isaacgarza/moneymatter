@@ -6,7 +6,8 @@ import * as Popover from '@/components/lib/ui/popover';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useNotificationCenter } from '@/components/notification-center';
 import { useAccountsStore } from '@/stores';
-import { ACCOUNT_CATEGORIES, AccountModel, isDedicatedFlowAccountCategory } from '@bt/shared/types';
+import AttachLoanDialog from '@/pages/loans/components/attach-loan-dialog.vue';
+import { ACCOUNT_CATEGORIES, ACCOUNT_TYPES, AccountModel, getCategoryConversion } from '@bt/shared/types';
 import { PencilIcon } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -24,15 +25,22 @@ const isSaving = ref(false);
 
 type CategoryOption = { value: ACCOUNT_CATEGORIES; label: string };
 
-// Loan and vehicle own sidecar rows managed by dedicated flows, so the generic
-// update endpoint rejects moving accounts into them.
+const isSynced = computed(() => props.account.type !== ACCOUNT_TYPES.system);
+
+const conversionTo = (category: ACCOUNT_CATEGORIES) =>
+  getCategoryConversion({ from: props.account.accountCategory, to: category, isSynced: isSynced.value });
+
+// The registry says which categories this account can move to. Loan appears for a synced account
+// and opens the loan form instead of saving, because a loan needs its details.
 const categoryOptions = computed<CategoryOption[]>(() =>
   Object.values(ACCOUNT_CATEGORIES)
-    .filter((category) => !isDedicatedFlowAccountCategory(category))
+    .filter((category) => category === props.account.accountCategory || conversionTo(category) !== null)
     .map((category) => ({ value: category, label: t(ACCOUNT_CATEGORIES_TRANSLATION_KEYS[category]) })),
 );
 
 const selected = ref<CategoryOption | null>(null);
+
+const isAttachLoanSelected = computed(() => !!selected.value && conversionTo(selected.value.value) === 'attach-loan');
 
 const updateCategory = async () => {
   if (!selected.value || selected.value.value === props.account.accountCategory) return;
@@ -72,7 +80,11 @@ watch([isOpen, () => props.account.id], () => {
             :values="categoryOptions"
             :label="$t('pages.account.details.accountCategory')"
           />
+          <AttachLoanDialog v-if="isAttachLoanSelected" :account="account">
+            <Button type="button">{{ $t('pages.account.details.addLoanDetails') }}</Button>
+          </AttachLoanDialog>
           <Button
+            v-else
             type="submit"
             :disabled="!selected || selected.value === account.accountCategory || isSaving"
             :loading="isSaving"
