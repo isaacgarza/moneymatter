@@ -42,7 +42,8 @@ const routes: RouteRecordRaw[] = [
         meta: {
           navSection: 'accounts',
           parent: ROUTES_NAMES.accounts,
-          i18nChunks: ['pages/account', 'pages/transactions'],
+          // `pages/loans` serves the attach-loan dialog opened from the category editor.
+          i18nChunks: ['pages/account', 'pages/loans', 'pages/transactions'],
         },
       },
       {

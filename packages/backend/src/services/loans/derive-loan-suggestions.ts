@@ -1,10 +1,9 @@
-import { LOAN_PAYMENT_FREQUENCY, type LoanSuggestions } from '@bt/shared/types';
+import { LOAN_PAYMENT_FREQUENCY, LOAN_TYPE, type LoanSuggestions } from '@bt/shared/types';
 
 export interface PaymentSample {
   time: Date;
   /** Positive decimal in the account's currency. */
   amount: number;
-  payeeName: string | null;
 }
 
 const DAY_MS = 86_400_000;
@@ -46,19 +45,33 @@ const detectFrequency = ({ times }: { times: Date[] }): LOAN_PAYMENT_FREQUENCY |
   return null;
 };
 
+// Words in an account's name that point at a loan type. Matched on whole words so "carbon" is not a car.
+const LOAN_TYPE_NAME_HINTS: Array<[LOAN_TYPE, RegExp]> = [
+  [LOAN_TYPE.auto, /\b(auto|car|vehicle|truck|motorcycle)\b/i],
+  [LOAN_TYPE.mortgage, /\b(mortgage|home|house)\b/i],
+  [LOAN_TYPE.student, /\b(student|education|tuition)\b/i],
+];
+
+/** The loan type an account's name suggests, or null when it says nothing. */
+export const guessLoanType = ({ accountName }: { accountName: string }): LOAN_TYPE | null =>
+  LOAN_TYPE_NAME_HINTS.find(([, pattern]) => pattern.test(accountName))?.[0] ?? null;
+
 /**
  * Proposes loan payment terms from the payments already on an account. Pure: the caller
  * supplies the payments. Every field is `null` unless the history supports it, because
  * the values prefill a form the user confirms.
  */
-export const deriveLoanSuggestions = ({ payments }: { payments: PaymentSample[] }): LoanSuggestions => {
+export const deriveLoanSuggestions = ({
+  payments,
+}: {
+  payments: PaymentSample[];
+}): Omit<LoanSuggestions, 'loanType' | 'lenderName'> => {
   const sorted = [...payments].sort((a, b) => a.time.getTime() - b.time.getTime());
   if (sorted.length === 0) {
     return {
       paymentFrequency: null,
       plannedPayment: null,
       paymentDayOfMonth: null,
-      lenderName: null,
       paymentsConsidered: 0,
     };
   }
@@ -73,15 +86,10 @@ export const deriveLoanSuggestions = ({ payments }: { payments: PaymentSample[] 
       ? mode({ values: sorted.map((payment) => payment.time.getUTCDate()) })
       : null;
 
-  const payee = mode({
-    values: sorted.flatMap((payment) => (payment.payeeName ? [payment.payeeName] : [])),
-  });
-
   return {
     paymentFrequency,
     plannedPayment,
     paymentDayOfMonth: dayOfMonth && dayOfMonth.share >= DOMINANT_SHARE ? dayOfMonth.value : null,
-    lenderName: payee?.value ?? null,
     paymentsConsidered: sorted.length,
   };
 };
