@@ -378,7 +378,7 @@ export const ASSET_CATEGORY_RULES = {
 type AssetCategoryKey = keyof typeof ASSET_CATEGORY_RULES;
 
 /** Every category of the asset kind, typed so a new one must be given rules. */
-export type AssetCategory = CategoriesOfKindWith<'detail', 'asset'>;
+type AssetCategory = CategoriesOfKindWith<'detail', 'asset'>;
 
 /** Categories created through `POST /assets`: the asset categories valued by their log alone. */
 export const REAL_ESTATE_CATEGORIES = [
@@ -387,8 +387,6 @@ export const REAL_ESTATE_CATEGORIES = [
   ACCOUNT_CATEGORIES.land,
 ] as const;
 export type RealEstateCategory = (typeof REAL_ESTATE_CATEGORIES)[number];
-
-export const getAssetCategoryRules = (category: AssetCategory): AssetCategoryRules => ASSET_CATEGORY_RULES[category];
 
 export const getAssetValueSource = (category: ACCOUNT_CATEGORIES): AssetValueSource | null =>
   isAssetCategory(category) ? ASSET_CATEGORY_RULES[category as AssetCategoryKey].valueSource : null;
