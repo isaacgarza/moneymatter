@@ -221,7 +221,6 @@ function addPortfolioAccounts({
     (row) => row.isDefaultCurrency === true,
   )?.currencyCode;
   const zero = formatVersion < MONEY_DECIMAL_FORMAT_VERSION ? 0 : '0';
-  const now = new Date().toISOString();
 
   const accounts = portfolios.map((portfolio): Row => {
     const id = randomUUID();
@@ -241,8 +240,6 @@ function addPortfolioAccounts({
       refCurrentBalance: zero,
       creditLimit: zero,
       refCreditLimit: zero,
-      createdAt: now,
-      updatedAt: now,
     };
   });
 

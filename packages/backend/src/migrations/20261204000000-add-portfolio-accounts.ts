@@ -50,9 +50,9 @@ module.exports = {
         await queryInterface.sequelize.query(
           `INSERT INTO "Accounts" ("id", "name", "initialBalance", "refInitialBalance", "currentBalance",
                                    "refCurrentBalance", "creditLimit", "refCreditLimit", "type", "accountCategory",
-                                   "currencyCode", "userId", "status", "excludeFromStats", "createdAt", "updatedAt")
+                                   "currencyCode", "userId", "status", "excludeFromStats")
            VALUES (:accountId, :name, 0, 0, 0, 0, 0, 0, 'system', 'portfolio',
-                   :currencyCode, :userId, :status, true, NOW(), NOW())`,
+                   :currencyCode, :userId, :status, true)`,
           {
             transaction,
             replacements: {

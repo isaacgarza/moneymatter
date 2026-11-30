@@ -193,7 +193,7 @@ describe('normalizeLegacyArchive', () => {
   });
 
   describe('portfolio accounts', () => {
-    const portfolio = (patch: Record<string, unknown> = {}) => ({
+    const portfolio = (patch: Record<string, unknown> = {}): Record<string, unknown> => ({
       id: 'p1',
       userId: 7,
       name: 'Brokerage',
