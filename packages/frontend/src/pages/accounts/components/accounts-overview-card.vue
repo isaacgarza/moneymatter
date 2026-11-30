@@ -32,7 +32,7 @@
             {{ $t('accounts.overview.assets') }}
           </div>
           <div class="mt-1 truncate text-base font-semibold tabular-nums @[40rem]/accounts-page:text-lg">
-            {{ formatBaseCurrency(overview.assets) }}
+            {{ formatBaseCurrency(netWorth.assets) }}
           </div>
         </div>
 
@@ -43,18 +43,18 @@
           <div
             class="text-destructive-text mt-1 truncate text-base font-semibold tabular-nums @[40rem]/accounts-page:text-lg"
           >
-            {{ formatBaseCurrency(overview.liabilities) }}
+            {{ formatBaseCurrency(netWorth.liabilities) }}
           </div>
         </div>
 
-        <div v-if="hasVehicles" class="min-w-0 flex-1 @[40rem]/accounts-page:flex-none">
+        <div v-if="vehiclesTotal !== null" class="min-w-0 flex-1 @[40rem]/accounts-page:flex-none">
           <div class="text-muted-foreground text-[10px] font-semibold tracking-[0.16em] uppercase">
             {{ $t('accounts.overview.vehicles') }}
           </div>
           <div
             class="text-muted-foreground mt-1 truncate text-base font-semibold tabular-nums @[40rem]/accounts-page:text-lg"
           >
-            {{ formatBaseCurrency(overview.vehicles) }}
+            {{ formatBaseCurrency(vehiclesTotal) }}
           </div>
         </div>
       </div>
@@ -66,13 +66,14 @@
 import { Card } from '@/components/lib/ui/card';
 import { useFormatCurrency } from '@/composable';
 import { type PlannedAggregate, usePlannedDateLabel } from '@/composable/use-projected-balance';
-import type { AccountsOverview } from '@/pages/accounts/accounts-overview-totals';
+import type { NetWorthTotals } from '@/components/sidebar/accounts-view/helpers/compute-account-totals';
 import { computed } from 'vue';
 
 const props = defineProps<{
-  overview: AccountsOverview;
+  netWorth: NetWorthTotals;
   baseCurrencyCode: string;
-  hasVehicles: boolean;
+  /** Base-currency vehicle total; null hides the column (no vehicles, or excluded from net worth). */
+  vehiclesTotal: number | null;
   planned: PlannedAggregate;
   projectedTotal: number;
 }>();
@@ -81,12 +82,12 @@ const { formatBaseCurrency } = useFormatCurrency();
 const { formatPlannedDate } = usePlannedDateLabel();
 
 const totalDisplay = computed(
-  () => `${props.overview.isApprox ? '≈ ' : ''}${formatBaseCurrency(props.overview.total)}`,
+  () => `${props.netWorth.isApprox ? '≈ ' : ''}${formatBaseCurrency(props.netWorth.total)}`,
 );
 
 const hasPendingPlans = computed(() => props.planned.count > 0);
 const projectedDisplay = computed(
-  () => `${props.overview.isApprox ? '≈ ' : ''}${formatBaseCurrency(props.projectedTotal)}`,
+  () => `${props.netWorth.isApprox ? '≈ ' : ''}${formatBaseCurrency(props.projectedTotal)}`,
 );
 const latestPlannedDisplay = computed(() => formatPlannedDate({ time: props.planned.latestTime }));
 </script>
