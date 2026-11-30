@@ -18,7 +18,9 @@ const withSource = (balanceSource: LOAN_BALANCE_SOURCE | null) =>
   findOneMock.mockResolvedValue((balanceSource ? { balanceSource } : null) as never);
 
 describe('isManagedLoan', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
 
   it('is true only while the loan engine owns the balance', async () => {
     const args = { accountId: 'a', accountCategory: ACCOUNT_CATEGORIES.loan };
@@ -44,7 +46,9 @@ describe('isManagedLoan', () => {
 });
 
 describe('hasDerivedBalance', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
 
   it('is true for a vehicle and for an engine loan, false for a hand-kept loan', async () => {
     expect(await hasDerivedBalance({ accountId: 'a', accountCategory: ACCOUNT_CATEGORIES.vehicle })).toBe(true);
