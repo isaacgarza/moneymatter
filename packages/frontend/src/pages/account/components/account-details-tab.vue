@@ -43,11 +43,9 @@ const { isOwner } = useAccountAccess(toRef(() => props.account));
 const isCategoryEditable = computed(
   () => isOwner.value && !isDedicatedFlowAccountCategory(props.account.accountCategory),
 );
-// A synced account that already has loan details links to its loan page. Adding details starts from
-// the account category, where Loan is a choice like any other.
-const isSyncedLoan = computed(
-  () => isOwner.value && props.account.type !== ACCOUNT_TYPES.system && isLoanCategory(props.account.accountCategory),
-);
+// A loan links to its loan page. Adding details starts from the account category, where Loan is a
+// choice like any other.
+const hasLoanDetails = computed(() => isOwner.value && isLoanCategory(props.account.accountCategory));
 const defaultPaymentTypeLabelKey = computed(
   () =>
     (
@@ -119,7 +117,7 @@ const externalUrlLabel = computed(() =>
       </div>
       <Separator />
 
-      <div v-if="isSyncedLoan" class="grid gap-4">
+      <div v-if="hasLoanDetails" class="grid gap-4">
         <div class="flex items-center justify-between gap-2">
           <span>{{ t('pages.account.details.loanDetails') }}</span>
 

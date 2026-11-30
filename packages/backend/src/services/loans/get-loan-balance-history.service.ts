@@ -58,10 +58,10 @@ export const getLoanBalanceHistory = async ({
   }
 
   // The replay below needs an anchor snapshot and payment legs, which only a loan
-  // the engine owns has: a bank-reported loan's opening balance predates its synced
-  // rows, so replaying it would plot a wrong series. Its history is the rows the
-  // sync wrote to Balances instead.
-  if (loanDetails.balanceSource === LOAN_BALANCE_SOURCE.provider) {
+  // the engine owns has: a bank-reported or hand-kept loan's opening balance predates
+  // its rows, so replaying it would plot a wrong series. Its history is the rows
+  // written to Balances instead.
+  if (loanDetails.balanceSource !== LOAN_BALANCE_SOURCE.engine) {
     return getProviderLoanBalanceHistory({ userId, accountId, currencyCode: account.currencyCode });
   }
 

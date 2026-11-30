@@ -55,8 +55,9 @@ const { unarchive, isPending: isUnarchivePending } = useUnarchiveLoan();
 // The loan IS an Accounts row; the payment dialog needs that account model to open.
 const loanAccount = computed(() => accountsRecord.value[props.loan.id]);
 const isPaidOff = computed(() => props.loan.projection.isPaidOff);
-// The bank reports this loan's balance: no payment recording or linking, and deleting removes only the
-// loan details while the account and its synced history stay.
+// Only the loan engine records and links payments. When a bank reports the balance or the user keeps it by
+// hand, deleting removes only the loan details while the account and its history stay.
+const isEngineOwned = computed(() => props.loan.loanDetails.balanceSource === LOAN_BALANCE_SOURCE.engine);
 const isBankOwned = computed(() => props.loan.loanDetails.balanceSource === LOAN_BALANCE_SOURCE.provider);
 
 const isEditDialogOpen = ref(false);
@@ -132,9 +133,12 @@ const handleDelete = async () => {
   try {
     await deleteLoanMutation.mutateAsync({ id: props.loan.id });
     isDeleteDialogOpen.value = false;
-    // A synced loan keeps its account, so land on it rather than on a list it no longer appears in.
-    if (isBankOwned.value) {
-      addNotification({ text: t('loans.settings.deleteBankOwnedSuccess'), type: NotificationType.success });
+    // A loan the engine does not own keeps its account, so land on it rather than on a list it no longer appears in.
+    if (!isEngineOwned.value) {
+      addNotification({
+        text: t(isBankOwned.value ? 'loans.settings.deleteBankOwnedSuccess' : 'loans.settings.deleteManualSuccess'),
+        type: NotificationType.success,
+      });
       await router.push({ name: ROUTES_NAMES.account, params: { id: props.loan.id } });
       return;
     }
@@ -169,7 +173,7 @@ const handleDelete = async () => {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" class="w-64">
         <!-- Paid-off loans hide the header "Record payment" button; keep it here for after-the-fact corrections. -->
-        <template v-if="isPaidOff && !isBankOwned">
+        <template v-if="isPaidOff && isEngineOwned">
           <DropdownMenuItem @select="isRecordPaymentOpen = true">
             <PlusIcon class="size-4" />
             {{ $t('loans.detail.recordPayment') }}
@@ -177,7 +181,7 @@ const handleDelete = async () => {
           <DropdownMenuSeparator />
         </template>
 
-        <template v-if="!isBankOwned">
+        <template v-if="isEngineOwned">
           <DropdownMenuItem @select="isLinkPaymentsOpen = true">
             <Link2Icon class="size-4" />
             {{ $t('loans.actions.linkPayments') }}
@@ -258,6 +262,9 @@ const handleDelete = async () => {
       </template>
       <template v-else-if="isBankOwned">
         {{ $t('loans.settings.deleteBankOwnedDescription', { name: loan.name }) }}
+      </template>
+      <template v-else-if="!isEngineOwned">
+        {{ $t('loans.settings.deleteManualDescription', { name: loan.name }) }}
       </template>
       <template v-else>
         {{ $t('loans.settings.deleteConfirmDescription', { name: loan.name }) }}

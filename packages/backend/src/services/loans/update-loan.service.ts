@@ -44,10 +44,17 @@ const updateLoanImpl = async (params: UpdateLoanParams) => {
     message: t({ key: 'loans.loanNotFound' }),
   });
 
-  // A synced loan's balance comes from the provider; a correction would re-anchor
-  // a balance the engine does not own.
-  if (requestedCurrentBalance !== undefined && loan.balanceSource === LOAN_BALANCE_SOURCE.provider) {
-    throw new ValidationError({ message: t({ key: 'loans.balanceOwnedByProvider' }) });
+  // A correction would re-anchor a balance the engine does not own: a synced loan's
+  // comes from the provider, a manual loan's is corrected on the account itself.
+  if (requestedCurrentBalance !== undefined && loan.balanceSource !== LOAN_BALANCE_SOURCE.engine) {
+    throw new ValidationError({
+      message: t({
+        key:
+          loan.balanceSource === LOAN_BALANCE_SOURCE.provider
+            ? 'loans.balanceOwnedByProvider'
+            : 'loans.balanceKeptByUser',
+      }),
+    });
   }
 
   // Every amount of the loan is held at the decimals of the loan account's currency.

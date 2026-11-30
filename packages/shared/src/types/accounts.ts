@@ -291,19 +291,13 @@ export type CategoryConversion = 'direct' | 'attach-loan';
 export const getCategoryConversion = ({
   from,
   to,
-  isSynced,
 }: {
   from: ACCOUNT_CATEGORIES;
   to: ACCOUNT_CATEGORIES;
-  /** A bank-synced account; only these can take loan details today. */
-  isSynced: boolean;
 }): CategoryConversion | null => {
   if (getAccountDetailType(from) !== null) return null;
   if (getAccountDetailType(to) === null) return 'direct';
-  // ceiling: manual accounts cannot take loan details, because the loan engine owns the balance
-  // it derives and a manual account's balance is its own ledger. Upgrade trigger: once the plan's
-  // `balanceSource` lives on the account and a manual loan can keep a ledger balance.
-  return getAccountDetailType(to) === 'loan' && isSynced ? 'attach-loan' : null;
+  return getAccountDetailType(to) === 'loan' ? 'attach-loan' : null;
 };
 
 /** True when the category's kind is a liability kind (credit card, overdraft, loan). */

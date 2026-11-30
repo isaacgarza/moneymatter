@@ -31,6 +31,7 @@ import { attachEligibleAccounts } from '@services/budget-plans/auto-attach-accou
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { assertCurrencyCodesVisible } from '@services/currencies/assert-currency-codes-visible';
 import { releaseIneligibleGoalShares } from '@services/goals/release-ineligible-goal-shares';
+import { isManagedLoan } from '@services/loans/is-managed-loan';
 import { ensureUserCurrencyConnected } from '@services/sharing/auth/ensure-currency-connected.service';
 import {
   cleanupAccountSharesInTx,
@@ -352,9 +353,15 @@ export const updateAccount = withTransaction(
 
     // A loan's balance must go through `updateLoan` (PATCH /loans/:id), which negates
     // to the liability convention, appends the balance_correction event, and
-    // re-anchors. Enforced in the service so non-HTTP callers can't bypass it.
+    // re-anchors. Enforced in the service so non-HTTP callers can't bypass it. A loan the
+    // engine does not own (a bank reports it, or the user keeps it by hand) has no anchor to
+    // re-anchor, so its balance moves like any account's.
     if (isLoanCategory(accountData.accountCategory)) {
-      if (payload.currentBalance !== undefined && !loanBalanceCorrection) {
+      if (
+        payload.currentBalance !== undefined &&
+        !loanBalanceCorrection &&
+        (await isManagedLoan({ accountId: accountData.id, accountCategory: accountData.accountCategory }))
+      ) {
         throw new ValidationError({
           message: t({ key: 'accounts.loanBalanceUseUpdateLoan' }),
         });

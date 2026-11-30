@@ -34,7 +34,7 @@ const loadCandidateAccounts = async (): Promise<Candidate[]> =>
               a."accountCategory" NOT IN (:dedicatedFlowCategories)
               OR EXISTS (
                 SELECT 1 FROM "LoanDetails" ld
-                 WHERE ld."accountId" = a."id" AND ld."balanceSource" = :providerSource
+                 WHERE ld."accountId" = a."id" AND ld."balanceSource" <> :engineSource
               )
             )
         AND (a."currencyCode" <> uc."currencyCode" OR (a."seamBalance" IS NOT NULL AND a."type" <> :system))
@@ -43,7 +43,7 @@ const loadCandidateAccounts = async (): Promise<Candidate[]> =>
       type: QueryTypes.SELECT,
       replacements: {
         dedicatedFlowCategories: [...DEDICATED_FLOW_ACCOUNT_CATEGORIES],
-        providerSource: LOAN_BALANCE_SOURCE.provider,
+        engineSource: LOAN_BALANCE_SOURCE.engine,
         system: ACCOUNT_TYPES.system,
       },
     },

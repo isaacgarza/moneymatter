@@ -33,7 +33,7 @@
       "editTitle": "Edit loan",
       "editDescription": "Update the loan's terms. Changes to the rate, term, or planned payment are recorded in the events timeline.",
       "attachTitle": "Add loan details",
-      "attachDescription": "Add the rate and term of {name} to see its payoff projection. Your bank keeps reporting the balance."
+      "attachDescription": "Add the rate and term of {name} to see its payoff projection. The account keeps its name, currency and balance."
     },
     "settings": {
       "title": "Settings",
@@ -65,6 +65,8 @@
       "deleteError": "Could not delete the loan",
       "deleteBankOwnedDescription": "Remove the loan details of {name}? The account and its synced transactions stay, and its category becomes Uncategorized.",
       "deleteBankOwnedSuccess": "Loan details removed",
+      "deleteManualDescription": "Remove the loan details of {name}? The account and its history stay.",
+      "deleteManualSuccess": "Loan details removed",
       "deleteBlockedByPayments": "This loan has recorded payments. Delete them first, then you can delete the loan."
     },
     "empty": {
@@ -123,8 +125,9 @@
     "detail": {
       "loadError": "Failed to load this loan.",
       "paidOffBadge": "Paid off",
-      "viewAccount": "View synced account",
+      "viewAccount": "View account",
       "bankOwnedNotice": "This loan's balance comes from your bank, so payments are not recorded here. The rate and term feed the payoff projection.",
+      "manualNotice": "This loan's balance is kept by hand on its account, so payments are not recorded here. Change the balance from the account.",
       "unlinkedNotice": "This loan is no longer synced with a bank. Its balance changes only through transactions on its account.",
       "summary": {
         "outstanding": "Current balance",

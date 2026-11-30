@@ -570,12 +570,12 @@ export default class Transactions extends Model {
 
     // Enforcement applies only to managed loans; the sidecar lookup runs solely
     // for loan-category accounts, keeping it off the hot path of ordinary writes.
-    // A loan whose balance a bank connection reports takes ordinary synced rows.
+    // A loan whose balance a bank reports, or the user keeps by hand, takes ordinary rows.
     const loanDetails = await LoanDetails.findOne({
       where: { accountId: instance.accountId },
       attributes: ['balanceSource'],
     });
-    if (!loanDetails || loanDetails.balanceSource === LOAN_BALANCE_SOURCE.provider) return;
+    if (!loanDetails || loanDetails.balanceSource !== LOAN_BALANCE_SOURCE.engine) return;
 
     throw new ValidationError({
       message: t({ key: 'transactions.loanAccountReadonly' }),
