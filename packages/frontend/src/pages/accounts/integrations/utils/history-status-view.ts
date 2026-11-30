@@ -48,6 +48,9 @@ export const buildHistoryAccountRows = ({
       state: progress?.state ?? BANK_HISTORY_ACCOUNT_STATE.pending,
       loadedFrom: progress?.loadedFrom ?? null,
       rowsLoaded: progress?.rowsLoaded ?? 0,
+      rowsFetched: progress?.rowsFetched ?? 0,
+      oldestPosted: progress?.oldestPosted ?? null,
+      bridgeNotice: progress?.bridgeNotice ?? null,
       lastError: progress?.lastError ?? null,
     };
   });

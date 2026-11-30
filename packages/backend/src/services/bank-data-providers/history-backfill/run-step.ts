@@ -103,7 +103,7 @@ const stepFor = async ({ connectionId, now }: { connectionId: string; now: Date 
   });
 
   try {
-    const { failedAccountIds, createdByAccountId } = await withAccountSyncLock({
+    const { failedAccountIds, createdByAccountId, bridgeByAccountId } = await withAccountSyncLock({
       accountIds,
       fn: () =>
         syncConnectionAccounts({
@@ -113,7 +113,7 @@ const stepFor = async ({ connectionId, now }: { connectionId: string; now: Date 
           window: target,
         }),
     });
-    const outcome: WindowOutcome = { accountIds, failedAccountIds, createdByAccountId };
+    const outcome: WindowOutcome = { accountIds, failedAccountIds, createdByAccountId, bridgeByAccountId };
     if (failedAccountIds.length > 0) {
       // The rows that did persist stay, and replaying the window is safe, so it counts as a failed try:
       // the cursor must not move past data an account did not store.
@@ -156,7 +156,12 @@ const stepFor = async ({ connectionId, now }: { connectionId: string; now: Date 
     }
 
     // The request itself failed, so no account stored anything.
-    const outcome: WindowOutcome = { accountIds, failedAccountIds: accountIds, createdByAccountId: {} };
+    const outcome: WindowOutcome = {
+      accountIds,
+      failedAccountIds: accountIds,
+      createdByAccountId: {},
+      bridgeByAccountId: {},
+    };
     await updateHistoryState({
       connectionId,
       update: (current) =>

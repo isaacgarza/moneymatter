@@ -1,5 +1,6 @@
 import { BANK_HISTORY_ACCOUNT_STATE, BANK_HISTORY_EVENT_KIND, BANK_HISTORY_STATE } from '@bt/shared/types';
 
+import type { BridgeAccountReport } from '../base-provider';
 import { formatDay, parseDay } from './plan-windows';
 import {
   applyCooldown,
@@ -26,6 +27,16 @@ const outcome = (overrides: Partial<WindowOutcome> = {}): WindowOutcome => ({
   accountIds: ['acc-1'],
   failedAccountIds: [],
   createdByAccountId: {},
+  bridgeByAccountId: {},
+  ...overrides,
+});
+
+const bridge = (overrides: Partial<BridgeAccountReport> = {}): BridgeAccountReport => ({
+  fetched: 0,
+  pendingSkipped: 0,
+  oldestPosted: null,
+  newestPosted: null,
+  notices: [],
   ...overrides,
 });
 
@@ -476,8 +487,24 @@ describe('per-account progress', () => {
     });
 
     expect(state.accounts).toEqual({
-      'acc-1': { state: BANK_HISTORY_ACCOUNT_STATE.loaded, loadedFrom: '2026-04-15', rowsLoaded: 7, lastError: null },
-      'acc-2': { state: BANK_HISTORY_ACCOUNT_STATE.loaded, loadedFrom: '2026-04-15', rowsLoaded: 0, lastError: null },
+      'acc-1': {
+        state: BANK_HISTORY_ACCOUNT_STATE.loaded,
+        loadedFrom: '2026-04-15',
+        rowsLoaded: 7,
+        rowsFetched: 0,
+        oldestPosted: null,
+        bridgeNotice: null,
+        lastError: null,
+      },
+      'acc-2': {
+        state: BANK_HISTORY_ACCOUNT_STATE.loaded,
+        loadedFrom: '2026-04-15',
+        rowsLoaded: 0,
+        rowsFetched: 0,
+        oldestPosted: null,
+        bridgeNotice: null,
+        lastError: null,
+      },
     });
     expect(state.events).toEqual([
       expect.objectContaining({
@@ -506,6 +533,126 @@ describe('per-account progress', () => {
     });
 
     expect(state.accounts['acc-1']).toMatchObject({ loadedFrom: '2026-03-01', rowsLoaded: 2 });
+  });
+
+  it('tells what the bank sent apart from what was new, per account and per window', () => {
+    const state = applyWindowLoaded({
+      state: running(),
+      window: lastWindow,
+      outcome: outcome({
+        accountIds: ACCOUNTS,
+        createdByAccountId: { 'acc-1': 2, 'acc-2': 0 },
+        bridgeByAccountId: {
+          'acc-1': bridge({ fetched: 5, oldestPosted: '2026-04-20', newestPosted: '2026-05-28' }),
+          'acc-2': bridge({ fetched: 0 }),
+        },
+      }),
+      lastError: null,
+      now: NOW,
+    });
+
+    expect(state.accounts['acc-1']).toMatchObject({ rowsLoaded: 2, rowsFetched: 5, oldestPosted: '2026-04-20' });
+    expect(state.accounts['acc-2']).toMatchObject({ rowsLoaded: 0, rowsFetched: 0, oldestPosted: null });
+    expect(state.events[0]).toMatchObject({ kind: BANK_HISTORY_EVENT_KIND.windowLoaded, rows: 2, fetched: 5 });
+  });
+
+  it('keeps the oldest posted day the bank has sent, and adds up what it sent', () => {
+    // Newest window first, as the cron loads them, so the older day must replace the first one seen.
+    const newer = applyWindowLoaded({
+      state: running(),
+      window: lastWindow,
+      outcome: outcome({ bridgeByAccountId: { 'acc-1': bridge({ fetched: 4, oldestPosted: '2026-04-20' }) } }),
+      lastError: null,
+      now: NOW,
+    });
+    const state = applyWindowLoaded({
+      state: newer,
+      window: window({ from: '2026-03-01', to: '2026-04-15' }),
+      outcome: outcome({ bridgeByAccountId: { 'acc-1': bridge({ fetched: 3, oldestPosted: '2026-03-04' }) } }),
+      lastError: null,
+      now: NOW,
+    });
+
+    expect(state.accounts['acc-1']).toMatchObject({ rowsFetched: 7, oldestPosted: '2026-03-04' });
+  });
+
+  it('does not count what the bank sent for a window that is retried because another account failed', () => {
+    const state = applyWindowFailed({
+      state: applyWindowStarted({ state: running(), accountIds: ACCOUNTS }),
+      window: lastWindow,
+      outcome: outcome({
+        accountIds: ACCOUNTS,
+        failedAccountIds: ['acc-2'],
+        createdByAccountId: { 'acc-1': 3 },
+        bridgeByAccountId: { 'acc-1': bridge({ fetched: 5, oldestPosted: '2026-04-20' }) },
+      }),
+      message: '1 account failed',
+      now: NOW,
+    });
+
+    expect(state.accounts['acc-1']).toMatchObject({ rowsLoaded: 3, rowsFetched: 0 });
+  });
+
+  it('reads an event stored before the bank counts existed as having no count', () => {
+    const [stored] = applyWindowLoaded({
+      state: running(),
+      window: lastWindow,
+      outcome: outcome(),
+      lastError: null,
+      now: NOW,
+    }).events;
+    const { fetched: _fetched, ...legacyEvent } = stored!;
+    const legacy: HistoryBackfillState = { ...running(), events: [legacyEvent as never] };
+
+    expect(toHistoryStatus({ state: legacy, now: NOW, dailyCap: 5, windowDays: WINDOW_DAYS }).events[0]).toMatchObject({
+      fetched: null,
+    });
+  });
+
+  it('records a bridge notice on the account and the event, and keeps it through a window without one', () => {
+    const notice = 'act.missingdata: transaction listing is incomplete';
+    const noticed = applyWindowLoaded({
+      state: running(),
+      window: window({ from: '2026-03-01', to: '2026-04-15' }),
+      outcome: outcome({ bridgeByAccountId: { 'acc-1': bridge({ notices: [notice] }) } }),
+      lastError: null,
+      now: NOW,
+    });
+    const state = applyWindowLoaded({
+      state: noticed,
+      window: lastWindow,
+      outcome: outcome({ bridgeByAccountId: { 'acc-1': bridge({ fetched: 1 }) } }),
+      lastError: null,
+      now: NOW,
+    });
+
+    expect(noticed.events[0]).toMatchObject({ message: notice });
+    expect(state.events[1]).toMatchObject({ message: null });
+    expect(state.accounts['acc-1']).toMatchObject({ bridgeNotice: notice });
+  });
+
+  it('reads progress stored before the bridge counts existed as zero rather than NaN', () => {
+    const before = applyWindowStarted({ state: running(), accountIds: ['acc-1'] });
+    const {
+      rowsFetched: _fetched,
+      oldestPosted: _oldest,
+      bridgeNotice: _notice,
+      ...legacyProgress
+    } = before.accounts['acc-1']!;
+    const legacy: HistoryBackfillState = { ...before, accounts: { 'acc-1': legacyProgress as never } };
+
+    const state = applyWindowLoaded({
+      state: legacy,
+      window: lastWindow,
+      outcome: outcome({ bridgeByAccountId: { 'acc-1': bridge({ fetched: 2, oldestPosted: '2026-04-20' }) } }),
+      lastError: null,
+      now: NOW,
+    });
+
+    expect(state.accounts['acc-1']).toMatchObject({ rowsFetched: 2, oldestPosted: '2026-04-20' });
+    expect(
+      toHistoryStatus({ state: legacy, now: NOW, dailyCap: 5, windowDays: WINDOW_DAYS }).accounts[0],
+    ).toMatchObject({ rowsFetched: 0, oldestPosted: null, bridgeNotice: null });
   });
 
   it('names the accounts a window failed for and leaves the others loaded', () => {
@@ -611,6 +758,9 @@ describe('per-account progress', () => {
         state: BANK_HISTORY_ACCOUNT_STATE.loaded,
         loadedFrom: '2026-04-15',
         rowsLoaded: 4,
+        rowsFetched: 0,
+        oldestPosted: null,
+        bridgeNotice: null,
         lastError: null,
       },
     ]);

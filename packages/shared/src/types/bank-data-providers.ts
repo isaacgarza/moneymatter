@@ -43,6 +43,12 @@ export interface BankHistoryAccountStatus {
   loadedFrom: string | null;
   /** Rows this load has stored for the account. */
   rowsLoaded: number;
+  /** Posted transactions the bank sent for the account across the windows; `rowsLoaded` is the part that was new. */
+  rowsFetched: number;
+  /** The oldest posted day (YYYY-MM-DD) the bank has sent for the account; null while it has sent nothing. */
+  oldestPosted: string | null;
+  /** The last notice the bridge sent about the account's data, e.g. an incomplete listing; kept through later windows without one. */
+  bridgeNotice: string | null;
   lastError: string | null;
 }
 
@@ -55,6 +61,8 @@ export interface BankHistoryEvent {
   windowTo: string | null;
   /** Rows stored by a loaded window, over all accounts. */
   rows: number | null;
+  /** Posted transactions the bank sent for a loaded window, over all accounts; `rows` is the new part. */
+  fetched: number | null;
   /** Accounts a failed window did not store for; empty when every account stored. */
   failedAccountIds: string[];
   message: string | null;

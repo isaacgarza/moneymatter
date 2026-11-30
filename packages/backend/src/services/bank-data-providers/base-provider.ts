@@ -39,6 +39,19 @@ class BaseCurrencyChangeLockedError extends Error {
 /** An unlink committed while the sync fetched: its rows roll back and the account counts as synced. */
 export class AccountUnlinkedDuringSyncError extends NotFoundError {}
 
+/** What the bridge sent for one account in a request, before anything was stored. */
+export interface BridgeAccountReport {
+  /** Posted transactions returned; pending ones are not counted. */
+  fetched: number;
+  /** Pending transactions returned and left out until they post. */
+  pendingSkipped: number;
+  /** Oldest and newest posted day returned, YYYY-MM-DD; null when none came back. */
+  oldestPosted: string | null;
+  newestPosted: string | null;
+  /** The bridge's own notices about this account or its connection, e.g. an incomplete listing. */
+  notices: string[];
+}
+
 /**
  * Abstract base class for all bank data providers.
  * Provides common functionality and enforces implementation of required methods.
@@ -509,6 +522,8 @@ export abstract class BaseBankDataProvider {
     failedAccountIds: string[];
     /** Rows this call stored, per account; an account that stored nothing is absent. */
     createdByAccountId: Record<string, number>;
+    /** What the bridge sent per account, so a window that stored nothing can be told from one that got nothing. */
+    bridgeByAccountId: Record<string, BridgeAccountReport>;
   }>;
 
   /**

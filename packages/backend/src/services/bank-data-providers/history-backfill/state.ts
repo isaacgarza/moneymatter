@@ -7,6 +7,7 @@ import {
   type BankHistoryStatus,
 } from '@bt/shared/types';
 
+import type { BridgeAccountReport } from '../base-provider';
 import { countWindows, formatDay, type HistoryWindow, nextWindow, parseDay } from './plan-windows';
 import { nextRequestSlotAt, recentRequests } from './request-budget';
 
@@ -27,6 +28,8 @@ export interface WindowOutcome {
   failedAccountIds: string[];
   /** Rows stored per account by this request. */
   createdByAccountId: Record<string, number>;
+  /** What the bridge sent per account; an account the request never reached is absent. */
+  bridgeByAccountId: Record<string, BridgeAccountReport>;
 }
 
 /** A window as stored: both ends are `YYYY-MM-DD`. */
@@ -64,6 +67,9 @@ const NEW_ACCOUNT_PROGRESS: StoredAccountProgress = {
   state: BANK_HISTORY_ACCOUNT_STATE.pending,
   loadedFrom: null,
   rowsLoaded: 0,
+  rowsFetched: 0,
+  oldestPosted: null,
+  bridgeNotice: null,
   lastError: null,
 };
 
@@ -77,7 +83,7 @@ const appendEvent = ({
   ...state,
   events: [
     ...state.events,
-    { windowFrom: null, windowTo: null, rows: null, failedAccountIds: [], message: null, ...event },
+    { windowFrom: null, windowTo: null, rows: null, fetched: null, failedAccountIds: [], message: null, ...event },
   ].slice(-MAX_EVENTS),
 });
 
@@ -94,7 +100,10 @@ const updateAccounts = ({
   accounts: {
     ...state.accounts,
     ...Object.fromEntries(
-      accountIds.map((accountId) => [accountId, update(state.accounts[accountId] ?? NEW_ACCOUNT_PROGRESS, accountId)]),
+      accountIds.map((accountId) => [
+        accountId,
+        update({ ...NEW_ACCOUNT_PROGRESS, ...state.accounts[accountId] }, accountId),
+      ]),
     ),
   },
 });
@@ -111,6 +120,15 @@ const settleLoading = ({ state }: { state: HistoryBackfillState }): HistoryBackf
 
 /** The earlier of two days; null counts as no day yet. */
 const earlierDay = ({ a, b }: { a: string | null; b: string }): string => (a !== null && a < b ? a : b);
+
+/** The earlier of two days, either of which may be missing. */
+const earlierOptionalDay = ({ a, b }: { a: string | null; b: string | null }): string | null =>
+  b === null ? a : earlierDay({ a, b });
+
+/** The bridge's notices for the accounts of a window, each once. */
+const windowNotices = ({ outcome }: { outcome: WindowOutcome }): string[] => [
+  ...new Set(Object.values(outcome.bridgeByAccountId).flatMap((report) => report.notices)),
+];
 
 /** Applies a window's outcome to the accounts it was requested for. */
 const applyOutcome = ({
@@ -131,10 +149,17 @@ const applyOutcome = ({
       if (outcome.failedAccountIds.includes(accountId)) {
         return { ...progress, state: BANK_HISTORY_ACCOUNT_STATE.failed, lastError: message };
       }
+      const bridge = outcome.bridgeByAccountId[accountId];
+      // A window another account failed for is requested again, so counting what the bank sent now
+      // would count it once per retry. Rows stored are safe to add: a retry stores none of them twice.
+      const windowRetried = outcome.failedAccountIds.length > 0;
       return {
         state: BANK_HISTORY_ACCOUNT_STATE.loaded,
         loadedFrom: earlierDay({ a: progress.loadedFrom, b: windowFrom }),
         rowsLoaded: progress.rowsLoaded + (outcome.createdByAccountId[accountId] ?? 0),
+        rowsFetched: progress.rowsFetched + (windowRetried ? 0 : (bridge?.fetched ?? 0)),
+        oldestPosted: earlierOptionalDay({ a: progress.oldestPosted, b: bridge?.oldestPosted ?? null }),
+        bridgeNotice: bridge && bridge.notices.length > 0 ? bridge.notices.join('; ') : progress.bridgeNotice,
         lastError: null,
       };
     },
@@ -291,6 +316,8 @@ export const applyWindowLoaded = ({
       windowFrom,
       windowTo: formatDay({ date: window.to }),
       rows: Object.values(outcome.createdByAccountId).reduce((sum, count) => sum + count, 0),
+      fetched: Object.values(outcome.bridgeByAccountId).reduce((sum, report) => sum + report.fetched, 0),
+      message: windowNotices({ outcome }).join('; ') || null,
     },
   });
 
@@ -409,7 +436,12 @@ export const toHistoryStatus = ({
     windowsTotal,
     nextRunAt: nextRunAt?.toISOString() ?? null,
     lastError: state.lastError,
-    accounts: Object.entries(state.accounts).map(([accountId, progress]) => ({ accountId, ...progress })),
-    events: state.events.toReversed(),
+    accounts: Object.entries(state.accounts).map(([accountId, progress]) => ({
+      accountId,
+      ...NEW_ACCOUNT_PROGRESS,
+      ...progress,
+    })),
+    // Events stored before `fetched` existed have no such key.
+    events: state.events.toReversed().map((event) => ({ ...event, fetched: event.fetched ?? null })),
   };
 };

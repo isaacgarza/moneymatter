@@ -16,7 +16,12 @@ import Accounts from '@models/accounts.model';
 import BankDataProviderConnections from '@models/bank-data-provider-connections.model';
 import { absorbLinkResidualWithRateFallback, runPendingLinkAbsorb } from '@services/accounts/absorb-link-residual';
 import { lockLinkedBankAccount } from '@services/accounts/lock-account-row';
-import { BaseBankDataProvider, ProviderAccount, ProviderMetadata } from '@services/bank-data-providers';
+import {
+  BaseBankDataProvider,
+  type BridgeAccountReport,
+  ProviderAccount,
+  ProviderMetadata,
+} from '@services/bank-data-providers';
 import { withTransaction } from '@services/common/with-transaction';
 
 import { SyncStatus, setAccountSyncStatus, setAccountsSyncStatus } from '../sync/sync-status-tracker';
@@ -33,6 +38,7 @@ import {
   SimplefinConnectInput,
   SimplefinConnection,
   SimplefinCredentials,
+  SimplefinError,
   SimplefinGetAccountsParams,
   SimplefinMetadata,
   SimplefinTransaction,
@@ -62,7 +68,35 @@ const INITIAL_BACKFILL_DAYS = 180;
 interface AccountTransactionsBucket {
   transactions: SimplefinTransaction[];
   balance: string | null;
+  pendingSkipped: number;
+  /** Bridge notices naming this account or its connection, as `code: message`. */
+  notices: string[];
 }
+
+const toDay = ({ epochSeconds }: { epochSeconds: number }): string =>
+  new Date(epochSeconds * 1000).toISOString().slice(0, 10);
+
+/** What the bridge sent for one account; `null` days when it sent no posted transaction. */
+const toBridgeReport = ({ bucket }: { bucket: AccountTransactionsBucket }): BridgeAccountReport => {
+  const posted = bucket.transactions.map((tx) => tx.posted);
+  return {
+    fetched: posted.length,
+    pendingSkipped: bucket.pendingSkipped,
+    oldestPosted: posted.length > 0 ? toDay({ epochSeconds: Math.min(...posted) }) : null,
+    newestPosted: posted.length > 0 ? toDay({ epochSeconds: Math.max(...posted) }) : null,
+    notices: bucket.notices,
+  };
+};
+
+/** The notices of an `errlist` that concern one account: its own `act.*` entries and its connection's `con.*` ones. */
+const noticesForAccount = ({ errlist, account }: { errlist: SimplefinError[]; account: SimplefinAccount }): string[] =>
+  errlist
+    .filter(
+      (err) =>
+        (err.code.startsWith('act.') && err.account_id === account.id) ||
+        (err.code.startsWith('con.') && err.conn_id !== undefined && err.conn_id === account.conn_id),
+    )
+    .map((err) => `${err.code}: ${err.msg}`);
 
 const isTransientBridgeError = ({ error }: { error: unknown }): boolean =>
   error instanceof ServiceUnavailableError || error instanceof TooManyRequests;
@@ -316,16 +350,21 @@ export class SimplefinProvider extends BaseBankDataProvider {
     userId: number;
     systemAccountIds: RecordId[];
     window?: { from: Date; to: Date };
-  }): Promise<{ failedAccountIds: string[]; createdByAccountId: Record<string, number> }> {
+  }): Promise<{
+    failedAccountIds: string[];
+    createdByAccountId: Record<string, number>;
+    bridgeByAccountId: Record<string, BridgeAccountReport>;
+  }> {
     const connection = await this.getConnection(connectionId);
     this.validateProviderType(connection);
 
     const failedAccountIds: string[] = [];
     const createdByAccountId: Record<string, number> = {};
+    const bridgeByAccountId: Record<string, BridgeAccountReport> = {};
     const accounts = await Accounts.findAll({
       where: { id: systemAccountIds, bankDataProviderConnectionId: connectionId },
     });
-    if (accounts.length === 0) return { failedAccountIds, createdByAccountId };
+    if (accounts.length === 0) return { failedAccountIds, createdByAccountId, bridgeByAccountId };
 
     const accountIds = accounts.map((account) => account.id);
     await setAccountsSyncStatus({ accountIds, status: SyncStatus.SYNCING, userId });
@@ -434,8 +473,25 @@ export class SimplefinProvider extends BaseBankDataProvider {
           accountId: account.id,
           transactionIds: createdIds,
         });
-        logger.info(`[SimpleFIN] Sync: ${createdIds.length} transactions created for account ${account.id}`);
+        const report = toBridgeReport({ bucket });
         createdByAccountId[account.id] = createdIds.length;
+        bridgeByAccountId[account.id] = report;
+        const windowLog = {
+          connectionId,
+          accountId: account.id,
+          window: window ? { from: window.from.toISOString(), to: window.to.toISOString() } : null,
+          created: createdIds.length,
+          ...report,
+        };
+        // A history window the bridge answered with nothing, or with a notice, is the case the user
+        // cannot tell from a quiet account, so it is logged above info. The regular sync stays at
+        // info: a dormant account or a standing notice repeats on every sync and would exhaust the
+        // per-message and daily warn budgets that reach Sentry.
+        if (window && (report.fetched === 0 || report.notices.length > 0)) {
+          logger.warn('[SimpleFIN] Window returned no transactions or a bridge notice', windowLog);
+        } else {
+          logger.info('[SimpleFIN] Window synced', windowLog);
+        }
 
         await setAccountSyncStatus({ accountId: account.id, status: SyncStatus.COMPLETED, userId });
       } catch (error) {
@@ -448,7 +504,7 @@ export class SimplefinProvider extends BaseBankDataProvider {
 
     if (!window) await this.updateLastSync(connectionId);
 
-    return { failedAccountIds, createdByAccountId };
+    return { failedAccountIds, createdByAccountId, bridgeByAccountId };
   }
 
   /**
@@ -645,6 +701,8 @@ export class SimplefinProvider extends BaseBankDataProvider {
     // windows is stored once.
     const byAccount = new Map<string, Map<string, SimplefinTransaction>>();
     const balances = new Map<string, string | null>();
+    const pendingByAccount = new Map<string, Set<string>>();
+    const noticesByAccount = new Map<string, Set<string>>();
 
     for (const window of windows) {
       const accountSet = await this.getAccountsTracked({
@@ -656,11 +714,21 @@ export class SimplefinProvider extends BaseBankDataProvider {
       for (const account of accountSet.accounts) {
         if (!byAccount.has(account.id)) byAccount.set(account.id, new Map());
         const txById = byAccount.get(account.id)!;
+        const pending = pendingByAccount.get(account.id) ?? new Set<string>();
+        pendingByAccount.set(account.id, pending);
         for (const tx of account.transactions ?? []) {
-          if (tx.pending || !tx.posted) continue; // skip pending (posted === 0)
+          if (tx.pending || !tx.posted) {
+            // skip pending (posted === 0)
+            pending.add(tx.id);
+            continue;
+          }
           txById.set(tx.id, tx);
         }
         balances.set(account.id, account.balance ?? balances.get(account.id) ?? null);
+
+        const notices = noticesByAccount.get(account.id) ?? new Set<string>();
+        noticesByAccount.set(account.id, notices);
+        for (const notice of noticesForAccount({ errlist: accountSet.errlist ?? [], account })) notices.add(notice);
       }
     }
 
@@ -669,6 +737,8 @@ export class SimplefinProvider extends BaseBankDataProvider {
       result.set(externalId, {
         transactions: [...txById.values()],
         balance: balances.get(externalId) ?? null,
+        pendingSkipped: pendingByAccount.get(externalId)?.size ?? 0,
+        notices: [...(noticesByAccount.get(externalId) ?? [])],
       });
     }
     return result;
