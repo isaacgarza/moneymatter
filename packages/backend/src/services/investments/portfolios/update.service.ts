@@ -75,7 +75,7 @@ const updatePortfolioImpl = async ({
     await renamePortfolioAccount({ accountId: portfolio.accountId, name: updateData.name });
   }
 
-  if (updateData.displayCurrencyCode !== undefined) {
+  if (displayCurrencyCode !== undefined) {
     await setPortfolioAccountCurrency({ userId, accountId: portfolio.accountId, displayCurrencyCode });
   }
   await syncPortfolioAccountBalanceAfterWrite({ portfolioId });
