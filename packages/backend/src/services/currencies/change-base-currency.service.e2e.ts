@@ -369,7 +369,8 @@ describe('Change Base Currency', () => {
       // Verify response statistics
       const result = changeStatus.result;
       expect(result.transactionsUpdated).toBeGreaterThanOrEqual(9); // 9 transactions created
-      expect(result.accountsUpdated).toEqual(3); // Our 3 accounts
+      // Our 3 accounts plus the account the portfolio owns
+      expect(result.accountsUpdated).toEqual(4);
       expect(result.investmentTransactionsUpdated).toBeGreaterThanOrEqual(1);
       expect(result.holdingsUpdated).toBeGreaterThanOrEqual(1);
       expect(result.portfolioBalancesUpdated).toBeGreaterThanOrEqual(1);
