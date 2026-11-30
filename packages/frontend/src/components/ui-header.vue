@@ -4,7 +4,15 @@
     <TrialBanner />
     <div class="shadow-header border-border flex items-center justify-between border-b px-4 py-2 sm:px-6">
       <div class="flex min-w-0 items-center gap-4">
-        <Button v-if="canGoBack" size="icon-sm" variant="ghost" :aria-label="$t('header.back')" @click="goBack">
+        <!-- From `sm` the breadcrumb shows the parent as a link, so the arrow only serves narrow screens. -->
+        <Button
+          v-if="canGoBack"
+          size="icon-sm"
+          variant="ghost"
+          class="sm:hidden"
+          :aria-label="$t('header.back')"
+          @click="goBack"
+        >
           <ChevronLeftIcon class="size-4" />
         </Button>
 
