@@ -3,12 +3,12 @@ import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import { useUserSettings } from '@/composable/data-queries/user-settings';
 import { captureException } from '@/lib/sentry';
 import { useRootStore } from '@/stores';
+import type { NetWorthFilter } from '@bt/shared/types';
 import { useQuery } from '@tanstack/vue-query';
 import { storeToRefs } from 'pinia';
 import { type Ref, computed, watch } from 'vue';
 
 import {
-  type NetWorthIncludeSettings,
   computeEndNetWorth,
   computeFetchRange,
   computeGrowthPercent,
@@ -22,7 +22,7 @@ export function useNetWorthData({
   settings,
 }: {
   selectedPeriod: () => { from: Date; to: Date };
-  settings: Ref<NetWorthIncludeSettings>;
+  settings: Ref<NetWorthFilter>;
 }) {
   const { isAppInitialized } = storeToRefs(useRootStore());
 

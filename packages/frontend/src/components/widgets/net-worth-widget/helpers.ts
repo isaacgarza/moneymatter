@@ -1,12 +1,10 @@
 import type { CombinedBalanceHistoryEntity } from '@/api/stats';
-import type { DashboardWidgetConfig } from '@/api/user-settings';
 import { getPrevPeriod, isFullMonthPeriod } from '@/composable/use-period-navigation';
+import type { NetWorthFilter } from '@bt/shared/types';
 import { format, isSameMonth, parseISO, startOfDay, subDays } from 'date-fns';
 
 import { computeTrendPeriods } from '../cash-flow-widget/helpers';
-import { type NetWorthIncludeSettings, composeNetWorth } from '../net-worth-composition';
-
-export type { NetWorthIncludeSettings };
+import { composeNetWorth } from '../net-worth-composition';
 
 export type NetWorthComponentKey = 'ventures' | 'vehicles' | 'loans';
 
@@ -28,8 +26,6 @@ interface NormalizedPoint {
   time: number;
   point: CombinedBalanceHistoryEntity;
 }
-
-const INCLUDE_DEFAULT = true;
 
 const dayOf = (value: Date | string) => startOfDay(typeof value === 'string' ? parseISO(value) : value).getTime();
 
@@ -95,25 +91,9 @@ export function effectiveNetWorth({
   settings,
 }: {
   point: CombinedBalanceHistoryEntity;
-  settings: NetWorthIncludeSettings;
+  settings: NetWorthFilter;
 }): number {
   return composeNetWorth({ point, settings });
-}
-
-/** Absent or non-boolean stored values fall back to included, so a saved layout keeps counting every component. */
-export function readNetWorthSettings({
-  widgetConfig,
-}: {
-  widgetConfig: DashboardWidgetConfig | null | undefined;
-}): NetWorthIncludeSettings {
-  const config = widgetConfig?.config;
-  const read = (value: unknown) => (typeof value === 'boolean' ? value : INCLUDE_DEFAULT);
-
-  return {
-    includeVentures: read(config?.includeVentures),
-    includeVehicles: read(config?.includeVehicles),
-    includeLoans: read(config?.includeLoans),
-  };
 }
 
 /**
@@ -135,7 +115,7 @@ function startNetWorthOf({
   period,
 }: {
   normalized: NormalizedPoint[];
-  settings: NetWorthIncludeSettings;
+  settings: NetWorthFilter;
   period: DatePeriod;
 }): number | null {
   const point =
@@ -151,7 +131,7 @@ function endNetWorthOf({
   period,
 }: {
   normalized: NormalizedPoint[];
-  settings: NetWorthIncludeSettings;
+  settings: NetWorthFilter;
   period: DatePeriod;
 }): number | null {
   const point = lastPointAtOrBefore({ normalized, date: period.to });
@@ -166,7 +146,7 @@ export function computeStartNetWorth({
   period,
 }: {
   series: Series;
-  settings: NetWorthIncludeSettings;
+  settings: NetWorthFilter;
   period: DatePeriod;
 }): number | null {
   return startNetWorthOf({ normalized: normalizeSeries({ series }), settings, period });
@@ -178,7 +158,7 @@ export function computeEndNetWorth({
   period,
 }: {
   series: Series;
-  settings: NetWorthIncludeSettings;
+  settings: NetWorthFilter;
   period: DatePeriod;
 }): number | null {
   return endNetWorthOf({ normalized: normalizeSeries({ series }), settings, period });
@@ -197,7 +177,7 @@ export function computePrevDelta({
   payday,
 }: {
   series: Series;
-  settings: NetWorthIncludeSettings;
+  settings: NetWorthFilter;
   period: DatePeriod;
   payday?: number;
 }): NetWorthPrevDelta {
@@ -233,7 +213,7 @@ export function computeTrendBars({
   payday,
 }: {
   series: Series;
-  settings: NetWorthIncludeSettings;
+  settings: NetWorthFilter;
   period: DatePeriod;
   payday?: number;
 }): NetWorthTrendBar[] {
@@ -266,7 +246,7 @@ export function computeTrendBars({
   });
 }
 
-export function excludedComponents({ settings }: { settings: NetWorthIncludeSettings }): NetWorthComponentKey[] {
+export function excludedComponents({ settings }: { settings: NetWorthFilter }): NetWorthComponentKey[] {
   const excluded: NetWorthComponentKey[] = [];
   if (!settings.includeVentures) excluded.push('ventures');
   if (!settings.includeVehicles) excluded.push('vehicles');

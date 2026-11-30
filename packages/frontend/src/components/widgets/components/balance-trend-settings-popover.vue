@@ -111,26 +111,21 @@
             <div class="flex flex-col p-2">
               <p class="text-muted-foreground mb-2 px-2 text-xs">
                 {{ t('dashboard.widgets.balanceTrend.componentsSettings.description') }}
+                {{ t('dashboard.widgets.netWorthFilterNote') }}
               </p>
 
               <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
                 <span class="text-sm font-medium">
                   {{ t('dashboard.widgets.balanceTrend.componentsSettings.vehicles') }}
                 </span>
-                <Switch
-                  :model-value="persistedSettings.includeVehiclesInTotal"
-                  @update:model-value="onIncludeVehiclesToggle"
-                />
+                <Switch :model-value="netWorthFilter.includeVehicles" @update:model-value="onIncludeVehiclesToggle" />
               </div>
 
               <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
                 <span class="text-sm font-medium">
                   {{ t('dashboard.widgets.balanceTrend.componentsSettings.ventures') }}
                 </span>
-                <Switch
-                  :model-value="persistedSettings.includeVenturesInTotal"
-                  @update:model-value="onIncludeVenturesToggle"
-                />
+                <Switch :model-value="netWorthFilter.includeVentures" @update:model-value="onIncludeVenturesToggle" />
               </div>
 
               <div class="flex items-center justify-between gap-2 rounded-md px-2 py-2">
@@ -146,10 +141,7 @@
                     <InfoIcon class="text-muted-foreground size-3.5 cursor-help" @click.prevent.stop />
                   </ResponsiveTooltip>
                 </div>
-                <Switch
-                  :model-value="persistedSettings.includeLoansInTotal"
-                  @update:model-value="onIncludeLoansToggle"
-                />
+                <Switch :model-value="netWorthFilter.includeLoans" @update:model-value="onIncludeLoansToggle" />
               </div>
             </div>
           </div>
@@ -267,6 +259,7 @@ import { readIncludePlanned, useIncludePlannedSaveError } from '@/components/wid
 import { SPIKE_DEFAULTS } from '@/composable/charts/use-spike-detection';
 import { useFormValidation } from '@/composable/form-validator';
 import { useFormatCurrency } from '@/composable/formatters';
+import { useNetWorthFilter } from '@/composable/use-net-worth-filter';
 import { between, integer, required } from '@/js/helpers/validators';
 import { ArrowLeftIcon, ChevronRightIcon, InfoIcon, SettingsIcon } from '@lucide/vue';
 import type { Ref } from 'vue';
@@ -286,11 +279,9 @@ const saveWidgetConfig =
     'dashboard-save-widget-config',
   );
 const notifyIncludePlannedSaveError = useIncludePlannedSaveError();
+const { filter: netWorthFilter, update: updateNetWorthFilter } = useNetWorthFilter();
 
 const FIT_TO_LATEST_DATA_DEFAULT = true;
-const INCLUDE_VEHICLES_DEFAULT = true;
-const INCLUDE_VENTURES_DEFAULT = true;
-const INCLUDE_LOANS_DEFAULT = true;
 
 const persistedSettings = computed(() => {
   const cfg = widgetConfigRef?.value?.config;
@@ -300,9 +291,6 @@ const persistedSettings = computed(() => {
     absoluteThreshold: (cfg?.spikeAbsoluteThreshold as number | undefined) ?? SPIKE_DEFAULTS.absoluteThreshold,
     maxSpikes: (cfg?.spikeMaxCount as number | undefined) ?? SPIKE_DEFAULTS.maxSpikes,
     fitToLatestData: (cfg?.fitToLatestData as boolean | undefined) ?? FIT_TO_LATEST_DATA_DEFAULT,
-    includeVehiclesInTotal: (cfg?.includeVehiclesInTotal as boolean | undefined) ?? INCLUDE_VEHICLES_DEFAULT,
-    includeVenturesInTotal: (cfg?.includeVenturesInTotal as boolean | undefined) ?? INCLUDE_VENTURES_DEFAULT,
-    includeLoansInTotal: (cfg?.includeLoansInTotal as boolean | undefined) ?? INCLUDE_LOANS_DEFAULT,
     includePlanned: readIncludePlanned({ config: cfg }),
   };
 });
@@ -317,13 +305,13 @@ const fitToLatestDataTooltip = computed(() =>
 
 const includeInTotalSummary = computed(() => {
   const excluded: string[] = [];
-  if (!persistedSettings.value.includeVehiclesInTotal) {
+  if (!netWorthFilter.value.includeVehicles) {
     excluded.push(t('dashboard.widgets.balanceTrend.componentsSettings.vehicles'));
   }
-  if (!persistedSettings.value.includeVenturesInTotal) {
+  if (!netWorthFilter.value.includeVentures) {
     excluded.push(t('dashboard.widgets.balanceTrend.componentsSettings.ventures'));
   }
-  if (!persistedSettings.value.includeLoansInTotal) {
+  if (!netWorthFilter.value.includeLoans) {
     excluded.push(t('dashboard.widgets.balanceTrend.componentsSettings.loans'));
   }
   return excluded.length === 0
@@ -421,15 +409,15 @@ function onFitToLatestDataToggle(value: boolean) {
 }
 
 function onIncludeVehiclesToggle(value: boolean) {
-  persistConfig({ includeVehiclesInTotal: value });
+  updateNetWorthFilter({ patch: { includeVehicles: value } });
 }
 
 function onIncludeVenturesToggle(value: boolean) {
-  persistConfig({ includeVenturesInTotal: value });
+  updateNetWorthFilter({ patch: { includeVentures: value } });
 }
 
 function onIncludeLoansToggle(value: boolean) {
-  persistConfig({ includeLoansInTotal: value });
+  updateNetWorthFilter({ patch: { includeLoans: value } });
 }
 
 async function onIncludePlannedToggle(value: boolean) {

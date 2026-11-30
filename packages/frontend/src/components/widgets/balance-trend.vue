@@ -177,6 +177,7 @@ import {
   useSpikeDetection,
 } from '@/composable/charts/use-spike-detection';
 import { useAnimatedNumber } from '@/composable/use-animated-number';
+import { useNetWorthFilter } from '@/composable/use-net-worth-filter';
 import { currentTheme } from '@/common/utils/color-theme';
 import { calculatePercentageDifference, formatLargeNumber } from '@/js/helpers';
 import { areAmountsHidden, maskAmountText } from '@/js/helpers/formatters';
@@ -205,7 +206,7 @@ import EmptyState from './components/empty-state.vue';
 import LoadingState from './components/loading-state.vue';
 import SpikeTransactionsPanel from './components/spike-transactions-panel.vue';
 import WidgetWrapper from './components/widget-wrapper.vue';
-import { type NetWorthComponentBalances, type NetWorthIncludeSettings, composeNetWorth } from './net-worth-composition';
+import { type NetWorthComponentBalances, composeNetWorth } from './net-worth-composition';
 
 // Calculate it manually so chart will always have first and last ticks (dates)
 function generateDateSteps({
@@ -273,33 +274,15 @@ const fitToLatestData = computed<boolean>(() => {
   return (cfg?.fitToLatestData as boolean | undefined) ?? true;
 });
 
-// User-controlled toggles for what counts toward the "Total" balance line.
-// Default true so behavior matches pre-toggle releases (no migration needed).
-// Affects the "total" chart line + tooltip total + headline number only; the
-// per-component balance types (vehicles, ventures, loans) in the dropdown stay
-// unaffected so users can still drill into them directly.
-const includeVehiclesInTotal = computed<boolean>(() => {
-  const cfg = widgetConfigRef?.value?.config;
-  return (cfg?.includeVehiclesInTotal as boolean | undefined) ?? true;
-});
-const includeVenturesInTotal = computed<boolean>(() => {
-  const cfg = widgetConfigRef?.value?.config;
-  return (cfg?.includeVenturesInTotal as boolean | undefined) ?? true;
-});
-const includeLoansInTotal = computed<boolean>(() => {
-  const cfg = widgetConfigRef?.value?.config;
-  return (cfg?.includeLoansInTotal as boolean | undefined) ?? true;
-});
-
-const compositionSettings = computed<NetWorthIncludeSettings>(() => ({
-  includeVentures: includeVenturesInTotal.value,
-  includeVehicles: includeVehiclesInTotal.value,
-  includeLoans: includeLoansInTotal.value,
-}));
+// What counts toward the "Total" balance line is the one net worth filter, shared with every other
+// net worth figure. It affects the "total" chart line + tooltip total + headline number only; the
+// per-component balance types (vehicles, ventures, loans) in the dropdown stay unaffected so
+// users can still drill into them directly.
+const { filter: netWorthFilter } = useNetWorthFilter();
 const includePlanned = computed<boolean>(() => readIncludePlanned({ config: widgetConfigRef?.value?.config }));
 
 const getEffectiveTotal = (point: NetWorthComponentBalances): number =>
-  composeNetWorth({ point, settings: compositionSettings.value });
+  composeNetWorth({ point, settings: netWorthFilter.value });
 
 const containerRef = ref<HTMLDivElement | null>(null);
 const svgRef = ref<SVGSVGElement | null>(null);
@@ -433,17 +416,17 @@ const hasLoanData = computed(() => !!balanceHistory.value && balanceHistory.valu
 const showVehiclesRow = computed(() => {
   if (!hasVehicleData.value) return false;
   if (selectedBalanceType.value.value === 'vehicles') return true;
-  return includeVehiclesInTotal.value;
+  return netWorthFilter.value.includeVehicles;
 });
 const showVenturesRow = computed(() => {
   if (!hasVentureData.value) return false;
   if (selectedBalanceType.value.value === 'ventures') return true;
-  return includeVenturesInTotal.value;
+  return netWorthFilter.value.includeVentures;
 });
 const showLoansRow = computed(() => {
   if (!hasLoanData.value) return false;
   if (selectedBalanceType.value.value === 'loans') return true;
-  return includeLoansInTotal.value;
+  return netWorthFilter.value.includeLoans;
 });
 
 const tooltipCurrency = computed(() => baseCurrency.value?.currency?.code);

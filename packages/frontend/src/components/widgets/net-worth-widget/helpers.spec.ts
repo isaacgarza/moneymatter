@@ -1,9 +1,9 @@
 import type { CombinedBalanceHistoryEntity } from '@/api/stats';
+import type { NetWorthFilter } from '@bt/shared/types';
 import { format, parseISO } from 'date-fns';
 import { describe, expect, it } from 'vitest';
 
 import {
-  type NetWorthIncludeSettings,
   computeEndNetWorth,
   computeFetchRange,
   computeGrowthPercent,
@@ -12,16 +12,13 @@ import {
   computeTrendBars,
   effectiveNetWorth,
   excludedComponents,
-  readNetWorthSettings,
 } from './helpers';
 
 const ymd = (date: Date) => format(date, 'yyyy-MM-dd');
 
-const ALL_INCLUDED: NetWorthIncludeSettings = { includeVentures: true, includeVehicles: true, includeLoans: true };
+const ALL_INCLUDED: NetWorthFilter = { includeVentures: true, includeVehicles: true, includeLoans: true };
 
-const ALL_EXCLUDED: NetWorthIncludeSettings = { includeVentures: false, includeVehicles: false, includeLoans: false };
-
-const widgetConfig = (config?: Record<string, unknown>) => ({ widgetId: 'net-worth', colSpan: 1, config });
+const ALL_EXCLUDED: NetWorthFilter = { includeVentures: false, includeVehicles: false, includeLoans: false };
 
 const point = ({
   date,
@@ -87,42 +84,6 @@ describe('effectiveNetWorth', () => {
 
   it('drops only vehicles when vehicles are excluded', () => {
     expect(effectiveNetWorth({ point: POINT, settings: { ...ALL_INCLUDED, includeVehicles: false } })).toBe(1300);
-  });
-});
-
-describe('readNetWorthSettings', () => {
-  it('includes everything without an injected widget config', () => {
-    expect(readNetWorthSettings({ widgetConfig: null })).toEqual(ALL_INCLUDED);
-    expect(readNetWorthSettings({ widgetConfig: undefined })).toEqual(ALL_INCLUDED);
-  });
-
-  it('includes everything for an empty config', () => {
-    expect(readNetWorthSettings({ widgetConfig: widgetConfig() })).toEqual(ALL_INCLUDED);
-    expect(readNetWorthSettings({ widgetConfig: widgetConfig({}) })).toEqual(ALL_INCLUDED);
-  });
-
-  it('defaults the toggles a partial config omits', () => {
-    expect(readNetWorthSettings({ widgetConfig: widgetConfig({ includeLoans: false }) })).toEqual({
-      includeVentures: true,
-      includeVehicles: true,
-      includeLoans: false,
-    });
-  });
-
-  it('reads every stored toggle', () => {
-    expect(
-      readNetWorthSettings({
-        widgetConfig: widgetConfig({ includeVentures: false, includeVehicles: false, includeLoans: false }),
-      }),
-    ).toEqual(ALL_EXCLUDED);
-  });
-
-  it('falls back to the default for non-boolean stored values', () => {
-    expect(
-      readNetWorthSettings({
-        widgetConfig: widgetConfig({ includeVentures: 'false', includeVehicles: 0, includeLoans: {} }),
-      }),
-    ).toEqual(ALL_INCLUDED);
   });
 });
 
