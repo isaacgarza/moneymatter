@@ -71,7 +71,7 @@ const buildPartitionResolver = ({
  * netting each balance against the account's credit limit (absent when the
  * setting is off): accounts currently owing (negative) sum into `owedMinor`,
  * accounts holding the user's own funds (positive) into `surplusMinor`. Used for every account class
- * that can sit on either side of zero — cards, overdrafts and plain deposit
+ * that can sit on either side of zero — cards and plain deposit
  * accounts alike — so an overdrawn account counts as debt, not a negative asset.
  * A missing snapshot key on a present account is a key-derivation bug — the series
  * fills every day of its range — so it fails loud rather than zeroing the account.
@@ -169,11 +169,11 @@ const buildDegraded = ({
  * Assets/liabilities/net-worth series: one end-of-bucket balance snapshot per
  * granularity bucket over [from, to], the last bucket clamped to `to`. Assets =
  * every non-liability account plus portfolios (holdings + uninvested cash),
- * ventures and vehicles. Every account that can cross zero — cards, overdrafts
+ * ventures and vehicles. Every account that can cross zero — cards
  * and plain deposit accounts — is classified per account by balance sign at each
  * snapshot: an owing (negative) balance sums into a liability kind, while a
  * positive balance counts as assets. An overdrawn deposit account has no liability
- * category of its own, so its owed balance joins the overdraft kind. Loans are
+ * category of its own, so its owed balance joins the credit-card kind. Loans are
  * always liabilities at their whole signed value. All amounts are base-currency
  * minor units at `decimals`; the serializer converts to decimals.
  *
@@ -315,15 +315,12 @@ export const getNetWorthHistory = async ({
   // counts as an asset account rather than being dropped.
   const assetAccountsSeries: Record<string, Record<string, number>> = {};
   const creditCardSeries: Record<string, Record<string, number>> = {};
-  const overdraftSeries: Record<string, Record<string, number>> = {};
   const loanMinorByDate = new Map<string, number>();
 
   for (const [accountId, minorByDate] of Object.entries(accountSeries)) {
     const category = categoryByAccount.get(accountId);
     if (category === ACCOUNT_CATEGORIES.creditCard) {
       creditCardSeries[accountId] = minorByDate;
-    } else if (category === ACCOUNT_CATEGORIES.overdraft) {
-      overdraftSeries[accountId] = minorByDate;
     } else if (category === ACCOUNT_CATEGORIES.loan) {
       for (const [date, minor] of Object.entries(minorByDate)) {
         loanMinorByDate.set(date, (loanMinorByDate.get(date) ?? 0) + minor);
@@ -355,13 +352,6 @@ export const getNetWorthHistory = async ({
         series: creditCardSeries,
         snapshotDate: dateStr,
         partition: ACCOUNT_CATEGORIES.creditCard,
-        userId,
-        creditLimitMinorByAccount,
-      }),
-      overdraft: splitSeriesBySign({
-        series: overdraftSeries,
-        snapshotDate: dateStr,
-        partition: ACCOUNT_CATEGORIES.overdraft,
         userId,
         creditLimitMinorByAccount,
       }),

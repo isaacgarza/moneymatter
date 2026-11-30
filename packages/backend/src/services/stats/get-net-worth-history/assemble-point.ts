@@ -26,16 +26,15 @@ export interface AccountSignSplit {
  * bugs hide, and why it lives apart from the DB-backed service:
  *
  * - an overdrawn deposit account is debt with no liability category of its own, so
- *   its owed balance joins the overdraft kind; `cash` folds only positive balances,
+ *   its owed balance joins the credit-card kind; `cash` folds only positive balances,
  *   so it never goes negative;
- * - a credit-card or overdraft account in the black folds its surplus into `cash`;
+ * - a credit-card account in the black folds its surplus into `cash`;
  * - a loan passes through at its whole signed value, so an overpaid one reads positive.
  */
 export const assembleNetWorthPoint = ({
   date,
   assetAccounts,
   creditCard,
-  overdraft,
   loanMinor,
   portfolioMinor,
   vehicleMinor,
@@ -44,16 +43,15 @@ export const assembleNetWorthPoint = ({
   date: string;
   assetAccounts: AccountSignSplit;
   creditCard: AccountSignSplit;
-  overdraft: AccountSignSplit;
   loanMinor: MinorUnits;
   portfolioMinor: MinorUnits;
   vehicleMinor: MinorUnits;
   ventureMinor: MinorUnits;
 }): NetWorthHistoryPointMinor => {
-  const overdraftOwedMinor = asMinorUnits(overdraft.owedMinor + assetAccounts.owedMinor);
+  const creditOwedMinor = asMinorUnits(creditCard.owedMinor + assetAccounts.owedMinor);
 
   const assets: Record<NetWorthAssetKind, MinorUnits> = {
-    cash: asMinorUnits(assetAccounts.surplusMinor + creditCard.surplusMinor + overdraft.surplusMinor),
+    cash: asMinorUnits(assetAccounts.surplusMinor + creditCard.surplusMinor),
     investments: portfolioMinor,
     vehicles: vehicleMinor,
     ventures: ventureMinor,
@@ -61,12 +59,11 @@ export const assembleNetWorthPoint = ({
   const assetsTotal = asMinorUnits(NET_WORTH_ASSET_KINDS.reduce((sum, kind) => sum + assets[kind], 0));
 
   // Each kind's owed minor units come from a different upstream computation (loan is a
-  // plain resolver, credit-card/overdraft are sign-split), so this literal is the
+  // plain resolver, credit-card is sign-split), so this literal is the
   // one place that pairs a kind with its value; the type forces every kind present.
   const liabilities: Record<NetWorthLiabilityKind, MinorUnits> = {
-    [ACCOUNT_CATEGORIES.creditCard]: creditCard.owedMinor,
+    [ACCOUNT_CATEGORIES.creditCard]: creditOwedMinor,
     [ACCOUNT_CATEGORIES.loan]: loanMinor,
-    [ACCOUNT_CATEGORIES.overdraft]: overdraftOwedMinor,
   };
   const liabilitiesTotal = asMinorUnits(NET_WORTH_LIABILITY_KINDS.reduce((sum, kind) => sum + liabilities[kind], 0));
 

@@ -7,7 +7,11 @@ export interface ScenarioContext {
   rows: <T = Record<string, unknown>>(sql: string, replacements?: Record<string, unknown>) => Promise<T[]>;
   /** Runs a statement that returns nothing. */
   exec: (sql: string, replacements?: Record<string, unknown>) => Promise<void>;
-  /** Inserts one row; arrays and objects are written as JSON. Columns left out take their defaults. */
+  /**
+   * Inserts one row; arrays and objects are written as JSON. A column with a default takes it; a required
+   * column without one that the scenario leaves out gets a placeholder of its type, so a scenario states
+   * only the columns it is about.
+   */
   insert: (args: { table: string; values: Record<string, unknown> }) => Promise<void>;
   /**
    * Drops the foreign keys of tables a scenario seeds without their parent rows, so a scenario

@@ -128,10 +128,7 @@ const ZERO_BUCKETS: FireBuckets = {
 };
 
 const toFireBuckets = ({ point }: { point: NetWorthHistoryPoint }): FireBuckets => ({
-  accounts:
-    point.assets.cash +
-    point.liabilities[ACCOUNT_CATEGORIES.creditCard] +
-    point.liabilities[ACCOUNT_CATEGORIES.overdraft],
+  accounts: point.assets.cash + point.liabilities[ACCOUNT_CATEGORIES.creditCard],
   portfolios: point.assets.investments,
   ventures: point.assets.ventures,
   vehicles: point.assets.vehicles,

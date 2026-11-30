@@ -29,7 +29,6 @@ describe('account-type-presentation', () => {
       [ACCOUNT_CATEGORIES.general, 'bg-account-checking/15 text-account-checking'],
       [ACCOUNT_CATEGORIES.saving, 'bg-account-saving/15 text-account-saving'],
       [ACCOUNT_CATEGORIES.creditCard, 'bg-account-credit/15 text-account-credit'],
-      [ACCOUNT_CATEGORIES.overdraft, 'bg-account-credit/15 text-account-credit'],
       [ACCOUNT_CATEGORIES.cash, 'bg-account-cash/15 text-account-cash'],
       [ACCOUNT_CATEGORIES.investment, 'bg-account-investment/15 text-account-investment'],
       [ACCOUNT_CATEGORIES.crypto, 'bg-account-crypto/15 text-account-crypto'],

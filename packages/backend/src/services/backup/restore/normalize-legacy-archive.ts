@@ -75,6 +75,7 @@ const REMOVED_ACCOUNT_CATEGORIES = new Map([
   ['current-account', 'checking'],
   ['bonus', 'general'],
   ['insurance', 'general'],
+  ['overdraft', 'credit-card'],
 ]);
 
 function replaceRemovedAccountCategories({ parsedByPath }: { parsedByPath: Map<string, unknown> }): void {
