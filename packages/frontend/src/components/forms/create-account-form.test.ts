@@ -135,7 +135,8 @@ describe('CreateAccountForm', () => {
 
   describe('1. User enters data — API is called with expected payload', () => {
     it('sends initialBalance and creditLimit as numbers in the payload', async () => {
-      const { wrapper } = await mountComponent();
+      // The credit limit is only asked for on a credit account.
+      const { wrapper } = await mountComponent({ routeQuery: { category: ACCOUNT_CATEGORIES.creditCard } });
 
       // Fill name
       const nameInput = wrapper.find<HTMLInputElement>('input:not([type="number"])');
@@ -158,7 +159,7 @@ describe('CreateAccountForm', () => {
           name: 'My Savings',
           initialBalance: 250.5,
           creditLimit: 1000,
-          accountCategory: ACCOUNT_CATEGORIES.checking,
+          accountCategory: ACCOUNT_CATEGORIES.creditCard,
           currencyCode: expect.any(String),
         }),
       );
@@ -181,6 +182,28 @@ describe('CreateAccountForm', () => {
       expect(typeof payload.initialBalance).toBe('number');
       expect(payload.creditLimit).toBe(0);
       expect(typeof payload.creditLimit).toBe('number');
+    });
+  });
+
+  describe('1b. Credit limit only for credit accounts', () => {
+    it('does not ask for a credit limit on a checking account and sends none', async () => {
+      const { wrapper } = await mountComponent();
+
+      // Initial balance is the only number input.
+      expect(wrapper.findAll('input[type="number"]')).toHaveLength(1);
+
+      await wrapper.find<HTMLInputElement>('input:not([type="number"])').setValue('Everyday');
+      await submitForm({ wrapper });
+
+      const payload = createAccountMock.mock.calls[0]![0];
+      expect(payload.creditLimit).toBe(0);
+      expect(payload).not.toHaveProperty('defaultPaymentType');
+    });
+
+    it('asks for a credit limit on a credit card', async () => {
+      const { wrapper } = await mountComponent({ routeQuery: { category: ACCOUNT_CATEGORIES.creditCard } });
+
+      expect(wrapper.findAll('input[type="number"]')).toHaveLength(2);
     });
   });
 

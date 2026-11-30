@@ -103,6 +103,8 @@ interface AccountKindDefinition {
   section: AccountSectionId;
   /** The Net Worth report treats the kind as debt, so a balance counts against net worth. */
   liability: boolean;
+  /** Accounts of the kind have a credit limit: the most that can be owed before they are maxed out. */
+  creditLimit: boolean;
   /**
    * The sidecar the kind owns, or null. Its balance history belongs to the detail's flow (loan
    * projection, depreciation curve) rather than to `initialBalance + Σtransactions`, so the
@@ -117,11 +119,11 @@ export type AccountKind = (typeof ACCOUNT_KINDS)[number];
 // Ventures become a kind when their account design lands; investment accounts stay in `banking`
 // until portfolios become account details.
 export const ACCOUNT_KIND_REGISTRY = {
-  deposit: { section: 'banking', liability: false, detail: null },
-  credit: { section: 'banking', liability: true, detail: null },
-  investment: { section: 'banking', liability: false, detail: null },
-  asset: { section: 'assets', liability: false, detail: 'asset' },
-  loan: { section: 'loans', liability: true, detail: 'loan' },
+  deposit: { section: 'banking', liability: false, creditLimit: false, detail: null },
+  credit: { section: 'banking', liability: true, creditLimit: true, detail: null },
+  investment: { section: 'banking', liability: false, creditLimit: false, detail: null },
+  asset: { section: 'assets', liability: false, creditLimit: false, detail: 'asset' },
+  loan: { section: 'loans', liability: true, creditLimit: false, detail: 'loan' },
 } as const satisfies Record<AccountKind, AccountKindDefinition>;
 
 interface AccountCategoryDefinition {
@@ -270,6 +272,18 @@ export const isDedicatedFlowAccountCategory = (
 /** Every category whose accounts are of `kind`, for queries that filter on `accountCategory`. */
 export const getAccountCategoriesOfKind = (kind: AccountKind): ACCOUNT_CATEGORIES[] =>
   Object.values(ACCOUNT_CATEGORIES).filter((category) => getAccountKind(category) === kind);
+
+/**
+ * True when an account shows a credit limit: its kind has one, or one is already stored (an account
+ * moved between categories keeps the limit it had, so it stays visible and editable).
+ */
+export const showsCreditLimit = ({
+  category,
+  creditLimit,
+}: {
+  category: ACCOUNT_CATEGORIES;
+  creditLimit: number | null | undefined;
+}): boolean => ACCOUNT_KIND_REGISTRY[getAccountKind(category)].creditLimit || Number(creditLimit ?? 0) !== 0;
 
 /** True when the category's accounts are loans: a loan detail row, payments, a derived balance. */
 export const isLoanCategory = (category: ACCOUNT_CATEGORIES | null | undefined): boolean =>
