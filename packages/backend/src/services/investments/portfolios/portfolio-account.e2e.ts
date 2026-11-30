@@ -69,7 +69,83 @@ describe('Portfolio accounts', () => {
     expect(after.netWorth).toBe(before.netWorth);
   });
 
+  describe('Balance', () => {
+    const baseCode = () => global.BASE_CURRENCY.code;
+    const deposit = ({ portfolioId, amount }: { portfolioId: string; amount: string }) =>
+      helpers.updatePortfolioBalance({
+        portfolioId,
+        currencyCode: baseCode(),
+        setAvailableCash: amount,
+        setTotalCash: amount,
+        raw: true,
+      });
+
+    it('follows the portfolio value as cash is added', async () => {
+      const portfolio = await helpers.createPortfolio({ raw: true });
+
+      await deposit({ portfolioId: portfolio.id, amount: '1500' });
+
+      const account = (await accountOf(portfolio.accountId))!;
+      expect(Number(account.currentBalance)).toBe(1500);
+      expect(Number(account.refCurrentBalance)).toBe(1500);
+      expect(account.excludeFromStats).toBe(true);
+    });
+
+    it('is zero while the portfolio is in the trash and returns on restore', async () => {
+      const portfolio = await helpers.createPortfolio({ raw: true });
+      await deposit({ portfolioId: portfolio.id, amount: '800' });
+
+      await helpers.deletePortfolio({ portfolioId: portfolio.id, raw: true });
+      expect(Number((await accountOf(portfolio.accountId))!.currentBalance)).toBe(0);
+
+      await helpers.restorePortfolio({ portfolioId: portfolio.id, raw: true });
+      expect(Number((await accountOf(portfolio.accountId))!.currentBalance)).toBe(800);
+    });
+
+    it('is written in the new currency when the portfolio display currency changes', async () => {
+      await helpers.addUserCurrencies({ currencyCodes: ['EUR'] });
+      const portfolio = await helpers.createPortfolio({ raw: true });
+      await deposit({ portfolioId: portfolio.id, amount: '1000' });
+
+      await helpers.updatePortfolio({ portfolioId: portfolio.id, payload: { displayCurrencyCode: 'EUR' }, raw: true });
+
+      const account = (await accountOf(portfolio.accountId))!;
+      expect(account.currencyCode).toBe('EUR');
+      // The reference amount stays the base-currency value; the native amount is what that is in EUR.
+      expect(Number(account.refCurrentBalance)).toBe(1000);
+      expect(Number(account.currentBalance)).toBeGreaterThan(0);
+      expect(Number(account.currentBalance)).not.toBe(1000);
+    });
+
+    it('does not make net worth count the portfolio twice', async () => {
+      const day = new Date().toISOString().slice(0, 10);
+      const snapshot = () =>
+        helpers.getNetWorthHistory({ from: day, to: day, granularity: 'monthly', raw: true }).then((r) => r.points[0]!);
+      const before = await snapshot();
+      const portfolio = await helpers.createPortfolio({ raw: true });
+
+      await deposit({ portfolioId: portfolio.id, amount: '1000' });
+
+      const after = await snapshot();
+      expect(after.assetsTotal - before.assetsTotal).toBeCloseTo(1000, 2);
+      expect(after.netWorth - before.netWorth).toBeCloseTo(1000, 2);
+    });
+  });
+
   describe('Write guards', () => {
+    it('refuses to count the account in stats', async () => {
+      const portfolio = await helpers.createPortfolio({ raw: true });
+
+      const response = await helpers.updateAccount({
+        id: portfolio.accountId!,
+        payload: { excludeFromStats: false },
+        raw: false,
+      });
+
+      expect(response.statusCode).toBe(422);
+      expect((await accountOf(portfolio.accountId))!.excludeFromStats).toBe(true);
+    });
+
     it('rejects a transaction on the account', async () => {
       const portfolio = await helpers.createPortfolio({ raw: true });
 

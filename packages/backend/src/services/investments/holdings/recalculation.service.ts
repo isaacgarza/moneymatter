@@ -7,6 +7,7 @@ import InvestmentTransaction from '@models/investments/investment-transaction.mo
 import Securities from '@models/investments/securities.model';
 import { withTransaction } from '@services/common/with-transaction';
 
+import { syncPortfolioAccountBalanceAfterWrite } from '../portfolios/sync-portfolio-account';
 import { computeHoldingTotals } from './holding-totals';
 
 const recalculateHoldingImpl = async (holdingId: { portfolioId: string; securityId: string }) => {
@@ -58,6 +59,7 @@ const recalculateHoldingImpl = async (holdingId: { portfolioId: string; security
   holding.costBasis = Money.fromDecimal(totalCostBasis.toFixed(10));
   holding.refCostBasis = Money.fromDecimal(totalRefCostBasis.toFixed(10));
   await holding.save();
+  await syncPortfolioAccountBalanceAfterWrite({ portfolioId: holding.portfolioId });
 
   return holding;
 };

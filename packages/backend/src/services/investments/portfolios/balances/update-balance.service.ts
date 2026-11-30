@@ -8,6 +8,8 @@ import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { Big } from 'big.js';
 
+import { syncPortfolioAccountBalanceAfterWrite } from '../sync-portfolio-account';
+
 interface UpdatePortfolioBalanceParams {
   userId: number;
   portfolioId: string;
@@ -104,6 +106,8 @@ const updatePortfolioBalanceImpl = async ({
     refAvailableCash,
     refTotalCash,
   });
+
+  await syncPortfolioAccountBalanceAfterWrite({ portfolioId });
 
   return balance.reload({
     include: [{ model: Currencies, as: 'currency' }],

@@ -1,4 +1,4 @@
-import { RefBalanceRemeasureResult } from '@bt/shared/types';
+import { RefBalanceRemeasureResult, isPortfolioCategory } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { logger } from '@js/utils/logger';
 import Accounts from '@models/accounts.model';
@@ -7,6 +7,7 @@ import { namespace } from '@models/connection';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
+import { syncPortfolioAccountBalanceByAccountId } from '@services/investments/portfolios/sync-portfolio-account';
 import { DatabaseError } from 'sequelize';
 
 /**
@@ -110,6 +111,12 @@ export async function remeasureRefBalances({
     }
 
     try {
+      if (isPortfolioCategory(account.accountCategory)) {
+        await syncPortfolioAccountBalanceByAccountId({ accountId: account.id });
+        updated += 1;
+        continue;
+      }
+
       const status = await remeasureAccountRefBalances({ account });
       if (status === 'updated') updated += 1;
     } catch (e) {

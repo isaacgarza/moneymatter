@@ -4,6 +4,7 @@ import Portfolios from '@models/investments/portfolios.model';
 import { withTransaction } from '@services/common/with-transaction';
 
 import { setPortfolioAccountStatus } from './portfolio-account';
+import { syncPortfolioAccountBalanceAfterWrite } from './sync-portfolio-account';
 
 interface RestorePortfolioParams {
   userId: number;
@@ -26,6 +27,7 @@ const restorePortfolioImpl = async ({ userId, portfolioId }: RestorePortfolioPar
 
   await portfolio.restore();
   await setPortfolioAccountStatus({ accountId: portfolio.accountId, status: ACCOUNT_STATUSES.active });
+  await syncPortfolioAccountBalanceAfterWrite({ portfolioId });
 
   return portfolio;
 };

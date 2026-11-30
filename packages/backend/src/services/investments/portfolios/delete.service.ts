@@ -6,6 +6,7 @@ import Portfolios from '@models/investments/portfolios.model';
 import { withTransaction } from '@services/common/with-transaction';
 
 import { deletePortfolioAccount, setPortfolioAccountStatus } from './portfolio-account';
+import { syncPortfolioAccountBalanceAfterWrite } from './sync-portfolio-account';
 
 interface DeletePortfolioParams {
   userId: number;
@@ -47,6 +48,7 @@ const deletePortfolioImpl = async ({ userId, portfolioId, force = false }: Delet
   // Portfolios in the join.
   await portfolio.destroy();
   await setPortfolioAccountStatus({ accountId: portfolio.accountId, status: ACCOUNT_STATUSES.archived });
+  await syncPortfolioAccountBalanceAfterWrite({ portfolioId });
 
   return { success: true };
 };
