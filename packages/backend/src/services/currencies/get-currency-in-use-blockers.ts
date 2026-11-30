@@ -1,4 +1,10 @@
-import { API_ERROR_CODES, type CurrencyInUseBlocker, type CurrencyInUseDetails, type RecordId } from '@bt/shared/types';
+import {
+  API_ERROR_CODES,
+  type CurrencyInUseBlocker,
+  type CurrencyInUseDetails,
+  type RecordId,
+  isPortfolioCategory,
+} from '@bt/shared/types';
 import { ValidationError } from '@js/errors';
 import * as Accounts from '@models/accounts.model';
 import BudgetPlans from '@models/budget-plans.model';
@@ -37,7 +43,10 @@ const getCurrencyInUseBlockers = async ({
   };
 
   const accounts = await Accounts.getAccountsByCurrency({ userId, currencyCode });
-  accounts.forEach((a) => push({ type: 'account', id: a.id, name: a.name }));
+  // A portfolio's account follows the portfolio's display currency, and the portfolio is listed below.
+  accounts
+    .filter((a) => !isPortfolioCategory(a.accountCategory))
+    .forEach((a) => push({ type: 'account', id: a.id, name: a.name }));
 
   // Trashed portfolios count too: restoring one would bring back data in a disconnected currency.
   const portfolios = await Portfolios.findAll({
