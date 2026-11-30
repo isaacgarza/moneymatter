@@ -6,6 +6,8 @@ import {
   type NetWorthHistoryGranularity,
   type NetWorthHistoryUnpricedSecurity,
   asMinorUnits,
+  getAccountCategoriesOfKind,
+  isLoanCategory,
 } from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { UnexpectedError, ValidationError } from '@js/errors';
@@ -252,7 +254,11 @@ export const getNetWorthHistory = async ({
       // Vehicles enter assets through their own depreciation series below.
       (async () => {
         const accounts = await Accounts.findAll({
-          where: { userId, excludeFromStats: false, accountCategory: { [Op.ne]: ACCOUNT_CATEGORIES.vehicle } },
+          where: {
+            userId,
+            excludeFromStats: false,
+            accountCategory: { [Op.notIn]: getAccountCategoriesOfKind('asset') },
+          },
           attributes: ['id', 'accountCategory', 'refInitialBalance'],
         });
         // Back-fill each loan's pre-anchor days from its opening balance
@@ -263,7 +269,7 @@ export const getNetWorthHistory = async ({
         const providerLoanIds = await getProviderOwnedLoanIds({ userId });
         const openingMinorByAccount = new Map(
           accounts
-            .filter((a) => a.accountCategory === ACCOUNT_CATEGORIES.loan && !providerLoanIds.has(a.id))
+            .filter((a) => isLoanCategory(a.accountCategory) && !providerLoanIds.has(a.id))
             .map((a) => [a.id, a.refInitialBalance.toMinorUnits({ decimals })]),
         );
 
@@ -271,7 +277,7 @@ export const getNetWorthHistory = async ({
           userId,
           accountScope: 'owned',
           ...accountsRange,
-          categoryFilter: { exclude: [ACCOUNT_CATEGORIES.vehicle] },
+          categoryFilter: { exclude: getAccountCategoriesOfKind('asset') },
           openingMinorByAccount,
           decimals,
         });

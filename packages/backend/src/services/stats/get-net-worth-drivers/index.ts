@@ -1,5 +1,4 @@
 import {
-  ACCOUNT_CATEGORIES,
   type MinorUnits,
   type NetWorthDriversDegraded,
   type NetWorthDriversGranularity,
@@ -7,6 +6,7 @@ import {
   type NetWorthDriversUnpricedSecurity,
   type RecordId,
   asMinorUnits,
+  getAccountCategoriesOfKind,
 } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { UnexpectedError } from '@js/errors';
@@ -555,7 +555,7 @@ export const getNetWorthDrivers = async ({
         accountScope: 'owned',
         from: boundaryDates[0]!,
         to: boundaryDates[boundaryDates.length - 1]!,
-        categoryFilter: { exclude: [ACCOUNT_CATEGORIES.vehicle, ACCOUNT_CATEGORIES.loan] },
+        categoryFilter: { exclude: [...getAccountCategoriesOfKind('asset'), ...getAccountCategoriesOfKind('loan')] },
         decimals,
       }),
     ]);

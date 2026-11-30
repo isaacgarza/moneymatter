@@ -1,4 +1,4 @@
-import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
+import { getAccountCategoriesOfKind } from '@bt/shared/types';
 import { Money } from '@common/types/money';
 import { logger } from '@js/utils';
 import Accounts from '@models/accounts.model';
@@ -388,7 +388,7 @@ export const getCombinedBalanceHistory = async ({
           accountScope: 'owned',
           from: minDate,
           to: maxDate,
-          categoryFilter: { exclude: [ACCOUNT_CATEGORIES.vehicle, ACCOUNT_CATEGORIES.loan] },
+          categoryFilter: { exclude: [...getAccountCategoriesOfKind('asset'), ...getAccountCategoriesOfKind('loan')] },
           decimals,
         }),
         (async () => {
@@ -399,7 +399,11 @@ export const getCombinedBalanceHistory = async ({
           // on the anchor day (which folds the anchor row toward zero) from
           // retroactively rewriting the loan balance shown on earlier days.
           const loanAccounts = await Accounts.findAll({
-            where: { userId, accountCategory: ACCOUNT_CATEGORIES.loan, excludeFromStats: false },
+            where: {
+              userId,
+              accountCategory: { [Op.in]: getAccountCategoriesOfKind('loan') },
+              excludeFromStats: false,
+            },
             attributes: ['id', 'refInitialBalance'],
           });
           // A loan a bank reports has no anchor, so it keeps its own earliest balance row.
@@ -415,7 +419,7 @@ export const getCombinedBalanceHistory = async ({
             accountScope: 'owned',
             from: minDate,
             to: maxDate,
-            categoryFilter: { only: [ACCOUNT_CATEGORIES.loan] },
+            categoryFilter: { only: getAccountCategoriesOfKind('loan') },
             openingMinorByAccount,
             decimals,
           });

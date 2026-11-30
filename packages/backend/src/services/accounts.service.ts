@@ -8,6 +8,7 @@ import {
   BUDGET_PLAN_ATTACHABLE_ACCOUNT_CATEGORIES,
   TRANSACTION_TRANSFER_NATURE,
   isDedicatedFlowAccountCategory,
+  isLoanCategory,
 } from '@bt/shared/types';
 import { roundMoneyValues, roundToCurrency } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
@@ -352,7 +353,7 @@ export const updateAccount = withTransaction(
     // A loan's balance must go through `updateLoan` (PATCH /loans/:id), which negates
     // to the liability convention, appends the balance_correction event, and
     // re-anchors. Enforced in the service so non-HTTP callers can't bypass it.
-    if (accountData.accountCategory === ACCOUNT_CATEGORIES.loan) {
+    if (isLoanCategory(accountData.accountCategory)) {
       if (payload.currentBalance !== undefined && !loanBalanceCorrection) {
         throw new ValidationError({
           message: t({ key: 'accounts.loanBalanceUseUpdateLoan' }),
@@ -360,7 +361,7 @@ export const updateAccount = withTransaction(
       }
       // Changing the category would orphan the LoanDetails sidecar – loans are
       // created/destroyed only via the /loans endpoints.
-      if (payload.accountCategory !== undefined && payload.accountCategory !== ACCOUNT_CATEGORIES.loan) {
+      if (payload.accountCategory !== undefined && !isLoanCategory(payload.accountCategory)) {
         throw new ValidationError({
           message: t({ key: 'accounts.loanCategoryImmutable' }),
         });

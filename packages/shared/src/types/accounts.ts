@@ -267,6 +267,10 @@ export const isDedicatedFlowAccountCategory = (
   category: ACCOUNT_CATEGORIES,
 ): category is DedicatedFlowAccountCategory => getAccountDetailType(category) !== null;
 
+/** Every category whose accounts are of `kind`, for queries that filter on `accountCategory`. */
+export const getAccountCategoriesOfKind = (kind: AccountKind): ACCOUNT_CATEGORIES[] =>
+  Object.values(ACCOUNT_CATEGORIES).filter((category) => getAccountKind(category) === kind);
+
 /** True when the category's accounts are loans: a loan detail row, payments, a derived balance. */
 export const isLoanCategory = (category: ACCOUNT_CATEGORIES | null | undefined): boolean =>
   category != null && getAccountKind(category) === 'loan';
