@@ -14,6 +14,7 @@ import {
   isDedicatedFlowAccountCategory,
   isLiabilityCategory,
   isLoanCategory,
+  isPortfolioCategory,
   isRealEstateCategory,
   showsCreditLimit,
   ASSET_CATEGORY_RULES,
@@ -24,17 +25,18 @@ import {
 // Pins the lists the account-category registry derives, so moving them onto the
 // registry cannot change which categories each one holds.
 describe('account category derived lists', () => {
-  it('dedicated flow holds loan, vehicle and real estate', () => {
+  it('dedicated flow holds loan, vehicle, real estate and portfolio', () => {
     expect([...DEDICATED_FLOW_ACCOUNT_CATEGORIES]).toEqual([
       ACCOUNT_CATEGORIES.loan,
       ACCOUNT_CATEGORIES.vehicle,
       ACCOUNT_CATEGORIES.house,
       ACCOUNT_CATEGORIES.apartment,
       ACCOUNT_CATEGORIES.land,
+      ACCOUNT_CATEGORIES.portfolio,
     ]);
   });
 
-  it('isDedicatedFlowAccountCategory is true only for loan, vehicle and real estate', () => {
+  it('isDedicatedFlowAccountCategory is true only for loan, vehicle, real estate and portfolio', () => {
     const dedicated = Object.values(ACCOUNT_CATEGORIES).filter(isDedicatedFlowAccountCategory);
     expect(dedicated).toEqual([
       ACCOUNT_CATEGORIES.loan,
@@ -42,6 +44,7 @@ describe('account category derived lists', () => {
       ACCOUNT_CATEGORIES.house,
       ACCOUNT_CATEGORIES.apartment,
       ACCOUNT_CATEGORIES.land,
+      ACCOUNT_CATEGORIES.portfolio,
     ]);
   });
 
@@ -74,7 +77,7 @@ describe('account category derived lists', () => {
     expect([...NET_WORTH_LIABILITY_KINDS]).toEqual([ACCOUNT_CATEGORIES.creditCard, ACCOUNT_CATEGORIES.loan]);
   });
 
-  it('only assets and loans leave the banking section; investment and crypto stay in it', () => {
+  it('only assets, portfolios and loans leave the banking section; investment and crypto stay in it', () => {
     const bySection = (section: string) =>
       Object.values(ACCOUNT_CATEGORIES).filter((category) => getAccountSection(category) === section);
     const assets = [
@@ -86,10 +89,13 @@ describe('account category derived lists', () => {
 
     expect(bySection('assets')).toEqual(assets);
     expect(bySection('loans')).toEqual([ACCOUNT_CATEGORIES.loan]);
-    expect(bySection('investing')).toEqual([]);
+    expect(bySection('investing')).toEqual([ACCOUNT_CATEGORIES.portfolio]);
     expect(bySection('banking')).toEqual(
       Object.values(ACCOUNT_CATEGORIES).filter(
-        (category) => !assets.includes(category) && category !== ACCOUNT_CATEGORIES.loan,
+        (category) =>
+          !assets.includes(category) &&
+          category !== ACCOUNT_CATEGORIES.loan &&
+          category !== ACCOUNT_CATEGORIES.portfolio,
       ),
     );
   });
@@ -118,12 +124,14 @@ describe('account kinds', () => {
       ACCOUNT_CATEGORIES.apartment,
       ACCOUNT_CATEGORIES.land,
     ]);
+    expect(kindOf('portfolio')).toEqual([ACCOUNT_CATEGORIES.portfolio]);
     expect(kindOf('loan')).toEqual([ACCOUNT_CATEGORIES.loan]);
   });
 
   it('carries a detail only for asset and loan kinds', () => {
     expect(getAccountDetailType(ACCOUNT_CATEGORIES.vehicle)).toBe('asset');
     expect(getAccountDetailType(ACCOUNT_CATEGORIES.house)).toBe('asset');
+    expect(getAccountDetailType(ACCOUNT_CATEGORIES.portfolio)).toBe('portfolio');
     expect(getAccountDetailType(ACCOUNT_CATEGORIES.loan)).toBe('loan');
     expect(getAccountDetailType(ACCOUNT_CATEGORIES.checking)).toBeNull();
     expect(getAccountDetailType(ACCOUNT_CATEGORIES.creditCard)).toBeNull();
@@ -153,6 +161,12 @@ describe('account kinds', () => {
       ACCOUNT_CATEGORIES.apartment,
       ACCOUNT_CATEGORIES.land,
     ]);
+  });
+
+  it('isPortfolioCategory matches the portfolio kind and nothing else', () => {
+    expect(Object.values(ACCOUNT_CATEGORIES).filter(isPortfolioCategory)).toEqual([ACCOUNT_CATEGORIES.portfolio]);
+    expect(isPortfolioCategory(undefined)).toBe(false);
+    expect(isPortfolioCategory(null)).toBe(false);
   });
 
   it('isLoanCategory and isAssetCategory are false for a missing category', () => {
@@ -192,6 +206,8 @@ describe('category conversions', () => {
     expect(convert(ACCOUNT_CATEGORIES.general, ACCOUNT_CATEGORIES.house)).toBeNull();
     expect(convert(ACCOUNT_CATEGORIES.house, ACCOUNT_CATEGORIES.general)).toBeNull();
     expect(convert(ACCOUNT_CATEGORIES.apartment, ACCOUNT_CATEGORIES.land)).toBeNull();
+    expect(convert(ACCOUNT_CATEGORIES.general, ACCOUNT_CATEGORIES.portfolio)).toBeNull();
+    expect(convert(ACCOUNT_CATEGORIES.portfolio, ACCOUNT_CATEGORIES.general)).toBeNull();
     expect(convert(ACCOUNT_CATEGORIES.loan, ACCOUNT_CATEGORIES.general)).toBeNull();
     expect(convert(ACCOUNT_CATEGORIES.vehicle, ACCOUNT_CATEGORIES.general)).toBeNull();
     expect(convert(ACCOUNT_CATEGORIES.loan, ACCOUNT_CATEGORIES.loan)).toBeNull();

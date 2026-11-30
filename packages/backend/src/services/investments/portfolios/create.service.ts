@@ -5,6 +5,8 @@ import Portfolios from '@models/investments/portfolios.model';
 import * as UsersCurrencies from '@models/users-currencies.model';
 import { withTransaction } from '@services/common/with-transaction';
 
+import { createPortfolioAccount } from './portfolio-account';
+
 interface CreatePortfolioParams {
   userId: number;
   name: string;
@@ -36,8 +38,11 @@ const createPortfolioImpl = async ({
   // Duplicate names are allowed — the (userId, name) DB constraint was dropped
   // because it collided with soft-delete and the product call is to not bother
   // the user about it.
+  const accountId = await createPortfolioAccount({ userId, name: name.trim(), displayCurrencyCode });
+
   const portfolio = await Portfolios.create({
     userId,
+    accountId,
     name: name.trim(),
     portfolioType,
     description,

@@ -1,6 +1,9 @@
+import { ACCOUNT_STATUSES } from '@bt/shared/types';
 import { NotFoundError, ValidationError } from '@js/errors';
 import Portfolios from '@models/investments/portfolios.model';
 import { withTransaction } from '@services/common/with-transaction';
+
+import { setPortfolioAccountStatus } from './portfolio-account';
 
 interface RestorePortfolioParams {
   userId: number;
@@ -22,6 +25,7 @@ const restorePortfolioImpl = async ({ userId, portfolioId }: RestorePortfolioPar
   }
 
   await portfolio.restore();
+  await setPortfolioAccountStatus({ accountId: portfolio.accountId, status: ACCOUNT_STATUSES.active });
 
   return portfolio;
 };

@@ -64,6 +64,8 @@ export enum ACCOUNT_CATEGORIES {
   house = 'house',
   apartment = 'apartment',
   land = 'land',
+  /** The account of a portfolio: it identifies the portfolio among accounts and holds no balance of its own yet. */
+  portfolio = 'portfolio',
 }
 
 export type AccountColorId =
@@ -93,9 +95,9 @@ export type AccountIconId =
 
 /**
  * The sections accounts are listed under in the sidebar and on the Accounts page, in display order.
- * `investing` has no account categories yet: portfolios and ventures are separate entities that
- * render in it, and investment and crypto accounts stay under `banking` until portfolios become
- * account details.
+ * `investing` holds the accounts of portfolios. Their balance is not read from the account yet, so the
+ * portfolios and ventures render in it from their own entities, and investment and crypto accounts stay
+ * under `banking`.
  */
 export const ACCOUNT_SECTIONS = ['banking', 'investing', 'assets', 'loans'] as const;
 export type AccountSectionId = (typeof ACCOUNT_SECTIONS)[number];
@@ -105,7 +107,7 @@ export type AccountSectionId = (typeof ACCOUNT_SECTIONS)[number];
  * An account of a kind with a detail must never be created through the generic `POST /accounts`
  * path, which would produce a detail-less account with none of the managed-balance machinery.
  */
-export type AccountDetailType = 'loan' | 'asset';
+export type AccountDetailType = 'loan' | 'asset' | 'portfolio';
 
 /**
  * Behaviour shared by every category of a kind. A category (subtype) adds label, icon, colour and
@@ -126,16 +128,17 @@ interface AccountKindDefinition {
   detail: AccountDetailType | null;
 }
 
-export const ACCOUNT_KINDS = ['deposit', 'credit', 'investment', 'asset', 'loan'] as const;
+export const ACCOUNT_KINDS = ['deposit', 'credit', 'investment', 'asset', 'portfolio', 'loan'] as const;
 export type AccountKind = (typeof ACCOUNT_KINDS)[number];
 
-// Ventures become a kind when their account design lands; investment accounts stay in `banking`
-// until portfolios become account details.
+// Ventures become a kind when their account design lands. Investment and crypto accounts stay in
+// `banking`; a portfolio's account is its own kind, in the `investing` section.
 export const ACCOUNT_KIND_REGISTRY = {
   deposit: { section: 'banking', liability: false, creditLimit: false, detail: null },
   credit: { section: 'banking', liability: true, creditLimit: true, detail: null },
   investment: { section: 'banking', liability: false, creditLimit: false, detail: null },
   asset: { section: 'assets', liability: false, creditLimit: false, detail: 'asset' },
+  portfolio: { section: 'investing', liability: false, creditLimit: false, detail: 'portfolio' },
   loan: { section: 'loans', liability: true, creditLimit: false, detail: 'loan' },
 } as const satisfies Record<AccountKind, AccountKindDefinition>;
 
@@ -254,6 +257,12 @@ export const ACCOUNT_CATEGORY_REGISTRY = {
     color: 'property',
     kind: 'asset',
   }),
+  [ACCOUNT_CATEGORIES.portfolio]: definition({
+    labelKey: 'common.accountCategories.portfolio',
+    icon: 'trending-up',
+    color: 'investment',
+    kind: 'portfolio',
+  }),
 } as const satisfies Record<ACCOUNT_CATEGORIES, AccountCategoryDefinition>;
 
 type AccountCategoryRegistry = typeof ACCOUNT_CATEGORY_REGISTRY;
@@ -312,6 +321,10 @@ export const showsCreditLimit = ({
 /** True when the category's accounts are loans: a loan detail row, payments, a derived balance. */
 export const isLoanCategory = (category: ACCOUNT_CATEGORIES | null | undefined): boolean =>
   category != null && getAccountKind(category) === 'loan';
+
+/** True when the category's accounts are portfolio accounts: a `Portfolios` row points at each one. */
+export const isPortfolioCategory = (category: ACCOUNT_CATEGORIES | null | undefined): boolean =>
+  category != null && getAccountKind(category) === 'portfolio';
 
 /** True when the category's accounts are valued assets (a vehicle or real estate): a valuation log, no ordinary transactions. */
 export const isAssetCategory = (category: ACCOUNT_CATEGORIES | null | undefined): boolean =>

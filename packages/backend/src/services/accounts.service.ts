@@ -1,4 +1,4 @@
-import type { RecordId } from '@bt/shared/types';
+import { RecordId, isPortfolioCategory } from '@bt/shared/types';
 import {
   ACCOUNT_CATEGORIES,
   ACCOUNT_STATUSES,
@@ -345,6 +345,11 @@ export const updateAccount = withTransaction(
       });
     }
 
+    // A portfolio's account holds no balance of its own
+    if (isPortfolioCategory(accountData.accountCategory) && payload.currentBalance !== undefined) {
+      throw new ValidationError({ message: t({ key: 'accounts.portfolioAccountBalanceReadonly' }) });
+    }
+
     // An asset's value changes only via balance adjustment, which writes the valuation log
     if (isAssetCategory(accountData.accountCategory) && payload.currentBalance !== undefined) {
       throw new ValidationError({
@@ -550,6 +555,11 @@ export const deleteAccountByIdInTx = withTransaction(
     const account = await Accounts.default.findOne({ where: { id, userId } });
     if (!account) {
       throw new NotFoundError({ message: t({ key: 'accounts.accountNotFound' }) });
+    }
+
+    // The account is the portfolio's identity; deleting it alone would leave the portfolio without one.
+    if (isPortfolioCategory(account.accountCategory)) {
+      throw new ValidationError({ message: t({ key: 'accounts.portfolioAccountDeleteWithPortfolio' }) });
     }
 
     // Cascade-deleting would wipe the source legs of loan payments made from this

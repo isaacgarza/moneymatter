@@ -111,7 +111,8 @@
       "vehicle": "Vehicle",
       "house": "House",
       "apartment": "Apartment",
-      "land": "Land"
+      "land": "Land",
+      "portfolio": "Portfolio"
     },
     "paymentTypes": {
       "creditCard": "Credit card",

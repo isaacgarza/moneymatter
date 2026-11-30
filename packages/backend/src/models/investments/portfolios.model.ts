@@ -5,6 +5,7 @@ import { CURRENCY_CODE_MAX_LENGTH } from '@common/lib/currency-code-columns';
 import { IdColumn } from '@common/types/id-column';
 import { Table, Column, Model, DataType, ForeignKey, BelongsTo, HasMany, Index } from 'sequelize-typescript';
 
+import Accounts from '../accounts.model';
 import Users from '../users.model';
 import Holdings from './holdings.model';
 import InvestmentTransaction from './investment-transaction.model';
@@ -66,6 +67,15 @@ export default class Portfolios extends Model {
   @Column({ type: DataType.UUID, allowNull: true })
   logoImageId!: string | null;
 
+  /**
+   * The portfolio's account (category `portfolio`), which identifies it among accounts. Null only for a row
+   * written before accounts existed and not yet backfilled. The account carries no balance of its own yet:
+   * the portfolio's value is still computed from its holdings and cash.
+   */
+  @ForeignKey(() => Accounts)
+  @Column({ type: DataType.UUID, allowNull: true, unique: true })
+  accountId!: RecordId | null;
+
   @Column({ type: DataType.DATE, allowNull: false })
   declare createdAt: Date;
 
@@ -78,6 +88,9 @@ export default class Portfolios extends Model {
   // Associations
   @BelongsTo(() => Users)
   user?: Users;
+
+  @BelongsTo(() => Accounts, { foreignKey: 'accountId', constraints: false })
+  account?: Accounts;
 
   @HasMany(() => PortfolioBalances)
   balances?: PortfolioBalances[];
