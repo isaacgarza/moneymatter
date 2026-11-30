@@ -89,7 +89,7 @@ export default class Portfolios extends Model {
   @BelongsTo(() => Users)
   user?: Users;
 
-  @BelongsTo(() => Accounts, { foreignKey: 'accountId', constraints: false })
+  @BelongsTo(() => Accounts, { foreignKey: 'accountId', onDelete: 'SET NULL' })
   account?: Accounts;
 
   @HasMany(() => PortfolioBalances)
