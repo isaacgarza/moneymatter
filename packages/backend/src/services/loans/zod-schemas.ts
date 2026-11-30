@@ -1,4 +1,4 @@
-import { SUPPORTED_LOAN_TYPES } from '@bt/shared/types';
+import { LOAN_PAYMENT_FREQUENCY, SUPPORTED_LOAN_TYPES } from '@bt/shared/types';
 import { dateString, isoCurrencyCode, recordId } from '@common/lib/zod/custom-types';
 import { Money } from '@common/types/money';
 import { addDays, format } from 'date-fns';
@@ -89,6 +89,8 @@ export const createLoanBodyFields = {
   startDate: notFutureCalendarDate({ message: 'startDate must not be in the future' }),
   minPayment: nonNegativeAmount({ field: 'minPayment' }).nullable().optional(),
   plannedPayment: nonNegativeAmount({ field: 'plannedPayment' }).nullable().optional(),
+  // Amounts are per payment at this frequency; omitted means monthly.
+  paymentFrequency: z.enum(LOAN_PAYMENT_FREQUENCY).optional(),
   paymentDayOfMonth: optionalNullableInt({ min: 1, max: 31 }),
   lenderName: z.string().min(1).max(200).trim().nullable().optional(),
   accountNumber: z.string().min(1).max(100).trim().nullable().optional(),
@@ -137,6 +139,8 @@ export const updateLoanBodyFields = {
   startDate: notFutureCalendarDate({ message: 'startDate must not be in the future' }).optional(),
   minPayment: nonNegativeAmount({ field: 'minPayment' }).nullable().optional(),
   plannedPayment: nonNegativeAmount({ field: 'plannedPayment' }).nullable().optional(),
+  // Amounts are per payment at this frequency; omitted means monthly.
+  paymentFrequency: z.enum(LOAN_PAYMENT_FREQUENCY).optional(),
   paymentDayOfMonth: optionalNullableInt({ min: 1, max: 31 }),
   lenderName: z.string().min(1).max(200).trim().nullable().optional(),
   accountNumber: z.string().min(1).max(100).trim().nullable().optional(),

@@ -5,6 +5,7 @@ import deleteLoan from '@controllers/loans/delete-loan';
 import getBalanceHistory from '@controllers/loans/get-balance-history';
 import getLoanById from '@controllers/loans/get-loan-by-id';
 import getLoans from '@controllers/loans/get-loans';
+import getSuggestions from '@controllers/loans/get-suggestions';
 import linkPayments from '@controllers/loans/link-payments';
 import unlinkPayment from '@controllers/loans/unlink-payment';
 import updateLoan from '@controllers/loans/update-loan';
@@ -17,6 +18,7 @@ const router = Router({});
 router.use(authenticateSession);
 
 router.get('/', getLoans);
+router.get('/suggestions/:accountId', getSuggestions);
 router.get('/:id', getLoanById);
 router.get('/:id/balance-history', getBalanceHistory);
 router.post('/', checkBaseCurrencyLock, createLoan);

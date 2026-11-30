@@ -2,11 +2,13 @@
 import { type AttachLoanPayload, type CreateLoanPayload, type LoanApi, type UpdateLoanPayload } from '@/api/loans';
 import HintIcon from '@/components/common/hint-icon.vue';
 import DateField from '@/components/fields/date-field.vue';
+import FormattedAmountField from '@/components/fields/formatted-amount-field.vue';
 import InputField from '@/components/fields/input-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useCurrencyName, useFormatCurrency } from '@/composable';
+import { useLoanSuggestions } from '@/composable/data-queries/loans';
 import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { getCurrencyDecimals, roundToDecimals } from '@/js/helpers/currency-decimals';
@@ -15,17 +17,18 @@ import {
   type AccountModel,
   type CurrencyModel,
   LOAN_BALANCE_SOURCE,
+  LOAN_PAYMENT_FREQUENCY,
   LOAN_TYPE,
   SUPPORTED_LOAN_TYPES,
+  monthlyToPayment,
 } from '@bt/shared/types';
+import { InfoIcon } from '@lucide/vue';
 import { between, helpers, integer, maxLength, required } from '@vuelidate/validators';
 import { differenceInCalendarMonths, format, isValid, parseISO } from 'date-fns';
-import { InfoIcon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { computed, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import FormattedAmountField from '@/components/fields/formatted-amount-field.vue';
 import TermMonthsField from './term-months-field.vue';
 
 const MIN_INTEREST_RATE = 0;
@@ -88,6 +91,7 @@ interface FormState {
   startDate: Date;
   minPayment: number | null;
   plannedPayment: number | null;
+  paymentFrequency: LOAN_PAYMENT_FREQUENCY;
   paymentDayOfMonth: number | null;
   lenderName: string;
   accountNumber: string;
@@ -108,6 +112,7 @@ const buildInitialState = (): FormState => {
       startDate: parseISO(loan.loanDetails.startDate),
       minPayment: loan.loanDetails.minPayment,
       plannedPayment: loan.loanDetails.plannedPayment,
+      paymentFrequency: loan.loanDetails.paymentFrequency,
       paymentDayOfMonth: loan.loanDetails.paymentDayOfMonth,
       lenderName: loan.loanDetails.lenderName ?? '',
       accountNumber: loan.loanDetails.accountNumber ?? '',
@@ -125,6 +130,7 @@ const buildInitialState = (): FormState => {
     startDate: new Date(),
     minPayment: null,
     plannedPayment: null,
+    paymentFrequency: LOAN_PAYMENT_FREQUENCY.monthly,
     paymentDayOfMonth: null,
     lenderName: '',
     accountNumber: '',
@@ -139,6 +145,13 @@ const loanTypeOptions = computed(() =>
     value,
   })),
 );
+
+const frequencyOptions = computed(() =>
+  Object.values(LOAN_PAYMENT_FREQUENCY).map((value) => ({ label: t(`forms.loan.frequency.${value}`), value })),
+);
+const selectedFrequency = computed(() => frequencyOptions.value.find((o) => o.value === form.paymentFrequency) ?? null);
+// A day of the month only describes a monthly payment; the other cadences repeat by the calendar.
+const showPaymentDay = computed(() => form.paymentFrequency === LOAN_PAYMENT_FREQUENCY.monthly);
 
 const selectedLoanType = computed(() => loanTypeOptions.value.find((o) => o.value === form.loanType) ?? null);
 
@@ -188,7 +201,11 @@ const estimatedMinPaymentLabel = computed(() => {
 const applyEstimatedMinPayment = () => {
   if (estimatedMinPayment.value === null) return;
   // Rounded to the currency's decimals – the field holds a quoted amount, not the raw long-division result.
-  form.minPayment = roundToDecimals({ value: estimatedMinPayment.value, decimals: amountDecimals.value });
+  // The estimate is a monthly payment; the field holds one payment at the chosen frequency.
+  form.minPayment = roundToDecimals({
+    value: monthlyToPayment({ monthlyAmount: estimatedMinPayment.value, frequency: form.paymentFrequency }),
+    decimals: amountDecimals.value,
+  });
 };
 
 // Balance above principal is legitimate (negative amortization, capitalized interest) — soft heads-up,
@@ -218,6 +235,40 @@ const balanceAsOfDate = computed({
     form.balanceAsOf = format(date, 'yyyy-MM-dd');
   },
 });
+
+// Offered only when attaching to an account that already has payments; nothing is filled until the user accepts.
+const { data: suggestions } = useLoanSuggestions({
+  accountId: computed(() => (isAttach.value ? (props.account?.id ?? null) : null)),
+});
+const hasSuggestions = computed(
+  () =>
+    !!suggestions.value &&
+    (suggestions.value.paymentFrequency !== null ||
+      suggestions.value.plannedPayment !== null ||
+      suggestions.value.lenderName !== null),
+);
+const suggestionSummary = computed(() => {
+  const found = suggestions.value;
+  if (!found) return '';
+  return [
+    found.paymentFrequency ? t(`forms.loan.frequency.${found.paymentFrequency}`) : null,
+    found.plannedPayment !== null
+      ? formatAmountByCurrencyCode({ amount: found.plannedPayment, currencyCode: form.currencyCode || 'USD' })
+      : null,
+    found.paymentDayOfMonth !== null ? t('forms.loan.suggestionDay', { day: found.paymentDayOfMonth }) : null,
+    found.lenderName,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+});
+const applySuggestions = () => {
+  const found = suggestions.value;
+  if (!found) return;
+  if (found.paymentFrequency) form.paymentFrequency = found.paymentFrequency;
+  if (found.plannedPayment !== null) form.plannedPayment = found.plannedPayment;
+  if (found.paymentDayOfMonth !== null) form.paymentDayOfMonth = found.paymentDayOfMonth;
+  if (found.lenderName) form.lenderName = found.lenderName;
+};
 
 const positiveMoney = helpers.withMessage(
   () => t('forms.loan.errors.mustBePositive'),
@@ -303,7 +354,8 @@ const submit = () => {
     startDate: format(form.startDate, 'yyyy-MM-dd'),
     minPayment: form.minPayment === null ? null : Number(form.minPayment),
     plannedPayment: form.plannedPayment === null ? null : Number(form.plannedPayment),
-    paymentDayOfMonth: form.paymentDayOfMonth === null ? null : Number(form.paymentDayOfMonth),
+    paymentFrequency: form.paymentFrequency,
+    paymentDayOfMonth: !showPaymentDay.value || form.paymentDayOfMonth === null ? null : Number(form.paymentDayOfMonth),
     lenderName: form.lenderName.trim() || null,
     accountNumber: form.accountNumber.trim() || null,
   };
@@ -443,6 +495,30 @@ const submit = () => {
       </template>
     </DateField>
 
+    <div
+      v-if="hasSuggestions"
+      class="bg-muted/50 flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
+    >
+      <div>
+        <div class="text-muted-foreground text-xs">
+          {{ $t('forms.loan.suggestionTitle', { count: suggestions?.paymentsConsidered ?? 0 }) }}
+        </div>
+        <div class="font-medium">{{ suggestionSummary }}</div>
+      </div>
+      <UiButton type="button" variant="outline" size="sm" @click="applySuggestions">
+        {{ $t('forms.loan.suggestionApply') }}
+      </UiButton>
+    </div>
+
+    <SelectField
+      :model-value="selectedFrequency"
+      :values="frequencyOptions"
+      label-key="label"
+      value-key="value"
+      :label="$t('forms.loan.frequencyLabel')"
+      @update:model-value="(v) => v && (form.paymentFrequency = v.value)"
+    />
+
     <div class="grid grid-cols-1 items-end gap-4 @sm/loan-form:grid-cols-2">
       <InputField
         v-model="form.plannedPayment"
@@ -481,6 +557,7 @@ const submit = () => {
     </div>
 
     <InputField
+      v-if="showPaymentDay"
       v-model="form.paymentDayOfMonth"
       type="number"
       :label="$t('forms.loan.paymentDayLabel')"

@@ -91,6 +91,7 @@ import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useFormatCurrency } from '@/composable/formatters';
 import { cn } from '@/lib/utils';
 import { ROUTES_NAMES } from '@/routes';
+import { paymentToMonthly } from '@bt/shared/types';
 import { ChevronRightIcon, TriangleAlertIcon } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -122,9 +123,12 @@ const originalPrincipalDisplay = computed(() =>
 const aprDisplay = computed(() => `${props.loan.loanDetails.interestRate.toFixed(2)}%`);
 
 const monthlyDisplay = computed(() => {
-  const planned = props.loan.loanDetails.plannedPayment;
-  if (planned === null) return '—';
-  return formatAmountByCurrencyCode({ amount: planned, currencyCode: props.loan.currencyCode });
+  const { plannedPayment, paymentFrequency } = props.loan.loanDetails;
+  if (plannedPayment === null) return '—';
+  return formatAmountByCurrencyCode({
+    amount: paymentToMonthly({ amount: plannedPayment, frequency: paymentFrequency }),
+    currencyCode: props.loan.currencyCode,
+  });
 });
 
 const interestRemainingDisplay = computed(() => {

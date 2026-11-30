@@ -1,4 +1,4 @@
-import type { LOAN_BALANCE_SOURCE } from '@bt/shared/types';
+import type { LOAN_BALANCE_SOURCE, LOAN_PAYMENT_FREQUENCY } from '@bt/shared/types';
 import type { Money } from '@common/types/money';
 import LoanDetails from '@models/loan-details.model';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
@@ -19,6 +19,7 @@ interface CreateLoanDetailsParams {
   interestRate: number;
   termMonths: number | null;
   startDate: string;
+  paymentFrequency: LOAN_PAYMENT_FREQUENCY;
   paymentDayOfMonth: number | null;
   lenderName: string | null;
   accountNumber: string | null;
@@ -78,6 +79,7 @@ export const createLoanDetails = async (params: CreateLoanDetailsParams) => {
     refMinPayment,
     plannedPayment,
     refPlannedPayment,
+    paymentFrequency: params.paymentFrequency,
     paymentDayOfMonth: params.paymentDayOfMonth,
     lenderName: params.lenderName,
     accountNumber: params.accountNumber,

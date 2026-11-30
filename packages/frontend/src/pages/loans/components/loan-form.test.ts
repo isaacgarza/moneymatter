@@ -1,8 +1,15 @@
-import { LOAN_BALANCE_SOURCE, LOAN_TYPE } from '@bt/shared/types';
+import { LOAN_BALANCE_SOURCE, LOAN_PAYMENT_FREQUENCY, LOAN_TYPE, type LoanSuggestions } from '@bt/shared/types';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 
 import LoanForm from './loan-form.vue';
+
+// The suggestions query is replaced by a value the tests set before mounting.
+const suggestionsState = vi.hoisted(() => ({ value: null as LoanSuggestions | null }));
+
+vi.mock('@/composable/data-queries/loans', () => ({
+  useLoanSuggestions: () => ({ data: suggestionsState }),
+}));
 
 vi.mock('@/stores', () => ({
   useCurrenciesStore: () => ({
@@ -64,6 +71,7 @@ const loanWith = ({ balanceSource }: { balanceSource: LOAN_BALANCE_SOURCE }) => 
     startDate: '2024-01-01',
     minPayment: null,
     plannedPayment: null,
+    paymentFrequency: LOAN_PAYMENT_FREQUENCY.monthly,
     paymentDayOfMonth: null,
     lenderName: null,
     accountNumber: null,
@@ -71,6 +79,10 @@ const loanWith = ({ balanceSource }: { balanceSource: LOAN_BALANCE_SOURCE }) => 
 });
 
 describe('LoanForm', () => {
+  beforeEach(() => {
+    suggestionsState.value = null;
+  });
+
   it('asks only for loan terms when attaching to a synced account', () => {
     const wrapper = mountForm({ mode: 'attach', account: { id: '3', name: 'Bank loan', currencyCode: 'USD' } });
     const text = wrapper.text();
@@ -132,5 +144,61 @@ describe('LoanForm', () => {
     const payload = await submitPayload({ wrapper });
 
     expect(payload).toMatchObject({ currentBalance: 900 });
+  });
+
+  it('sends the chosen frequency and drops the payment day unless the loan is paid monthly', async () => {
+    const wrapper = mountForm({ mode: 'attach', account: { id: '3', name: 'Bank loan', currencyCode: 'USD' } });
+    setFormValues({
+      wrapper,
+      values: {
+        originalPrincipal: 5000,
+        interestRate: 5,
+        paymentDayOfMonth: 15,
+        paymentFrequency: LOAN_PAYMENT_FREQUENCY.biweekly,
+      },
+    });
+
+    const payload = await submitPayload({ wrapper });
+
+    expect(payload).toMatchObject({ paymentFrequency: LOAN_PAYMENT_FREQUENCY.biweekly, paymentDayOfMonth: null });
+  });
+
+  it('keeps the payment day for a monthly loan and does not require it', async () => {
+    const wrapper = mountForm({ mode: 'attach', account: { id: '3', name: 'Bank loan', currencyCode: 'USD' } });
+    setFormValues({ wrapper, values: { originalPrincipal: 5000, interestRate: 5 } });
+
+    const withoutDay = await submitPayload({ wrapper });
+    expect(withoutDay).toMatchObject({ paymentFrequency: LOAN_PAYMENT_FREQUENCY.monthly, paymentDayOfMonth: null });
+  });
+
+  it('offers what the payment history suggests and fills it in only when accepted', async () => {
+    suggestionsState.value = {
+      paymentFrequency: LOAN_PAYMENT_FREQUENCY.weekly,
+      plannedPayment: 250,
+      paymentDayOfMonth: null,
+      lenderName: 'Chase',
+      paymentsConsidered: 8,
+    };
+    const wrapper = mountForm({ mode: 'attach', account: { id: '3', name: 'Bank loan', currencyCode: 'USD' } });
+    setFormValues({ wrapper, values: { originalPrincipal: 5000, interestRate: 5 } });
+
+    expect(wrapper.text()).toContain('forms.loan.suggestionTitle');
+    const untouched = await submitPayload({ wrapper });
+    expect(untouched).toMatchObject({
+      paymentFrequency: LOAN_PAYMENT_FREQUENCY.monthly,
+      plannedPayment: null,
+      lenderName: null,
+    });
+
+    const apply = wrapper.findAll('button').find((button) => button.text().includes('forms.loan.suggestionApply'));
+    await apply!.trigger('click');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+    const accepted = wrapper.emitted('submit')?.at(-1)?.[0];
+    expect(accepted).toMatchObject({
+      paymentFrequency: LOAN_PAYMENT_FREQUENCY.weekly,
+      plannedPayment: 250,
+      lenderName: 'Chase',
+    });
   });
 });

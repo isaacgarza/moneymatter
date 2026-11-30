@@ -1,4 +1,4 @@
-import type { LoanProjection } from '@bt/shared/types';
+import { type LoanProjection, getMonthlyPaymentRatio } from '@bt/shared/types';
 import { getCurrencyDecimals } from '@common/lib/currency-precision';
 import { computeLoanProjection } from '@common/loans/projection';
 import type Accounts from '@models/accounts.model';
@@ -22,6 +22,8 @@ export async function projectLoan({
   // rather than abs: abs would render a stray credit as an equal amount of debt.
   const currentBalanceMinorUnits = Math.max(0, -account.currentBalance.toMinorUnits({ decimals }));
   const plannedPaymentMoney = loanDetails.plannedPayment;
+  // The planned payment is one payment at the loan's frequency; the projection runs in months.
+  const ratio = getMonthlyPaymentRatio({ frequency: loanDetails.paymentFrequency });
 
   // Settle moment for a paid-off loan: `recomputeLoanBalance` stamps a
   // `paid_off` timeline event whose `at` is the date of the payment that
@@ -37,7 +39,10 @@ export async function projectLoan({
     currentBalanceMinorUnits,
     originalPrincipalMinorUnits: loanDetails.originalPrincipal.toMinorUnits({ decimals }),
     interestRate: loanDetails.interestRate,
-    plannedPaymentMinorUnits: plannedPaymentMoney === null ? null : plannedPaymentMoney.toMinorUnits({ decimals }),
+    plannedPaymentMinorUnits:
+      plannedPaymentMoney === null
+        ? null
+        : Math.round((plannedPaymentMoney.toMinorUnits({ decimals }) * ratio.numerator) / ratio.denominator),
     termMonths: loanDetails.termMonths,
     startDate: loanDetails.startDate,
     settleDate,
