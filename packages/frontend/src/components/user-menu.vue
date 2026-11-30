@@ -48,6 +48,8 @@ const handleOpenSupport = () => {
 // The menu is the one home for the profile, so the trigger names the user rather than showing an initial alone.
 const displayName = computed(() => user.value?.username || user.value?.email || '');
 const appRelease = __APP_RELEASE__;
+// `v0.34.2-hl.9` shows as `hl.9` beside the upstream version; empty outside the homelab image build.
+const forkBuild = /-(hl\.\d+)$/.exec(__APP_FORK_BUILD__)?.[1] ?? '';
 const commitHash = __APP_VERSION__;
 // Builds without git (no CI hash, no .git) fall back to a `dev-<timestamp>` id that isn't a commit.
 const isRealCommit = /^[0-9a-f]{40}$/.test(commitHash);
@@ -172,6 +174,7 @@ const isRealCommit = /^[0-9a-f]{40}$/.test(commitHash);
           <i18n-t keypath="navigation.appVersion" tag="span" class="text-muted-foreground truncate">
             <template #version>
               <span class="text-foreground font-medium">{{ appRelease }}</span>
+              <span v-if="forkBuild" class="text-foreground font-medium"> ({{ forkBuild }})</span>
             </template>
           </i18n-t>
           <a

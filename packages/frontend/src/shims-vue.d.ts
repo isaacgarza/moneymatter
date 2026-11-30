@@ -7,3 +7,4 @@ declare module '*.vue' {
 
 declare const __APP_VERSION__: string;
 declare const __APP_RELEASE__: string;
+declare const __APP_FORK_BUILD__: string;

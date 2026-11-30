@@ -91,6 +91,8 @@ export default async ({ mode }) => {
     define: {
       __APP_VERSION__: JSON.stringify(appVersion),
       __APP_RELEASE__: JSON.stringify(appRelease),
+      // The fork's release tag (`v<upstream>-hl.<N>`), set only by the homelab image build.
+      __APP_FORK_BUILD__: JSON.stringify(process.env.VITE_APP_FORK_BUILD || ''),
     },
     plugins: [vue(), tailwind(), svgLoader(), versionJsonPlugin({ version: appVersion }), sentryPlugin].filter(Boolean),
     build: {
