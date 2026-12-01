@@ -93,7 +93,7 @@ export const getCombinedBalanceHistory = async ({
               accountCategory: { [Op.in]: getAccountCategoriesOfKind('loan') },
               excludeFromStats: false,
             },
-            attributes: ['id', 'refInitialBalance'],
+            attributes: ['id', 'accountCategory', 'refInitialBalance'],
           });
           const openingMinorByAccount = await getLoanOpeningMinorByAccount({
             userId,
