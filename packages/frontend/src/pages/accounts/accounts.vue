@@ -99,33 +99,6 @@
             </div>
           </AccountsSection>
 
-          <AccountsSection v-if="assetCount" :title="$t('accounts.sections.assets')" :count="assetCount">
-            <template v-if="baseCurrencyCode" #action>
-              <GroupTotal
-                :amount="totals.sections.assets.total"
-                :currency-code="baseCurrencyCode"
-                :is-approx="totals.sections.assets.isApprox"
-                emphasis
-              />
-            </template>
-
-            <div class="border-border/60 bg-card divide-border/60 divide-y overflow-hidden rounded-xl border">
-              <AccountListRow
-                v-for="vehicle in sortedVehicles"
-                :key="vehicle.id"
-                :account="vehicle.account!"
-                :subtitle="`${vehicle.year} ${vehicle.make} ${vehicle.model}`"
-                :category-override="ACCOUNT_CATEGORIES.vehicle"
-              />
-              <AccountListRow
-                v-for="property in sortedProperty"
-                :key="property.id"
-                :account="property"
-                :subtitle="propertySubtitle({ account: property })"
-              />
-            </div>
-          </AccountsSection>
-
           <section v-if="archivedAccounts.length">
             <Collapsible v-model:open="isArchivedOpen">
               <CollapsibleTrigger
@@ -191,35 +164,24 @@
 import { type BankConnection, type BankProvider, listConnections, listProviders } from '@/api/bank-data-providers';
 import { getVehicles } from '@/api/vehicles';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
-import { ACCOUNT_CATEGORIES_TRANSLATION_KEYS } from '@/common/const/account-categories-verbose';
 import PageWrapper from '@/components/common/page-wrapper.vue';
 import CreateAccountDialog from '@/components/dialogs/create-account-dialog.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Card } from '@/components/lib/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/lib/ui/collapsible';
-import GroupTotal from '@/components/sidebar/accounts-view/group-total.vue';
 import {
   collectGroupAccounts,
   flattenAccounts,
   isCountedAccount,
 } from '@/components/sidebar/accounts-view/helpers/account-totals';
-import { useFormatCurrency } from '@/composable';
 import { useAccountGroupsQuery } from '@/composable/data-queries/account-groups';
-import { useAccountLinks } from '@/composable/data-queries/account-links';
 import { isNetWorthApprox } from '@/components/sidebar/accounts-view/helpers/compute-account-totals';
 import { useAccountTotals } from '@/composable/use-account-totals';
 import { useCurrentNetWorth } from '@/composable/use-current-net-worth';
 import { useProjectedBalance } from '@/composable/use-projected-balance';
 import AddIntegrationDialog from '@/pages/accounts/integrations/components/add-integration-dialog.vue';
-import { getAssetEquity } from '@/pages/accounts/utils/account-equity';
 import { useAccountsStore } from '@/stores';
-import {
-  ACCOUNT_CATEGORIES,
-  ACCOUNT_STATUSES,
-  AccountModel,
-  getAccountSection,
-  isRealEstateCategory,
-} from '@bt/shared/types';
+import { ACCOUNT_STATUSES, AccountModel, getAccountSection, isRealEstateCategory } from '@bt/shared/types';
 import { ChevronDownIcon, LandmarkIcon, LinkIcon, PlusIcon } from '@lucide/vue';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { storeToRefs } from 'pinia';
@@ -242,11 +204,9 @@ const router = useRouter();
 const queryClient = useQueryClient();
 const { t } = useI18n();
 
-const { sortConnectionRows, sortLeafAccounts, sortVehicles, sortManual } = useAccountsSort();
+const { sortConnectionRows, sortLeafAccounts, sortManual } = useAccountsSort();
 
-const { accounts, accountsRecord, activeAccounts, isAccountsFetched } = storeToRefs(useAccountsStore());
-const { formatBaseCurrency } = useFormatCurrency();
-const { data: accountLinks } = useAccountLinks();
+const { accounts, activeAccounts, isAccountsFetched } = storeToRefs(useAccountsStore());
 
 const { data: accountGroups, isFetched: isGroupsFetched } = useAccountGroupsQuery({ placeholderData: [] });
 
@@ -336,20 +296,6 @@ const propertyAccounts = computed(() =>
   ),
 );
 
-// A property with a secured loan shows its equity under the name, in the base currency; one without keeps
-// the row's default category and currency line.
-const propertySubtitle = ({ account }: { account: AccountModel }) => {
-  const equity = getAssetEquity({
-    assetAccountId: account.id,
-    links: accountLinks.value ?? [],
-    accountsRecord: accountsRecord.value,
-  });
-  if (equity === null) return undefined;
-
-  const category = t(ACCOUNT_CATEGORIES_TRANSLATION_KEYS[account.accountCategory]);
-  return `${category} · ${t('common.accountLinks.equity')} ${formatBaseCurrency(equity)}`;
-};
-
 const archivedAccounts = computed(() =>
   (accounts.value ?? []).filter(
     (account) => account.status === ACCOUNT_STATUSES.archived && account.share?.isOwner !== false,
@@ -386,8 +332,6 @@ const manualLooseAccounts = computed(() => [
 // accounts into one tagged list so the chosen order can interleave them.
 const sortedConnectionRows = computed(() => sortConnectionRows(connectionRows.value));
 const manualItems = computed(() => sortManual(manualFolderGroups.value, manualLooseAccounts.value));
-const sortedVehicles = computed(() => sortVehicles(vehiclesWithAccount.value));
-const sortedProperty = computed(() => sortLeafAccounts(propertyAccounts.value));
 const assetCount = computed(() => vehiclesWithAccount.value.length + propertyAccounts.value.length);
 const sortedShared = computed(() => sortLeafAccounts(sharedAccounts.value));
 const sortedArchived = computed(() => sortLeafAccounts(archivedAccounts.value));

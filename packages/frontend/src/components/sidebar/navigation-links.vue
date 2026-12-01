@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/lib/ui/collapsible';
+import { useSlidingIndicator } from '@/composable/use-sliding-indicator';
 import { ROUTES_NAMES } from '@/routes';
 import {
   CalendarClockIcon,
+  CarIcon,
   ChartColumnIcon,
   ChevronRightIcon,
   CreditCardIcon,
@@ -12,7 +14,6 @@ import {
   LayoutDashboardIcon,
   TrendingUpIcon,
 } from '@lucide/vue';
-import { useSlidingIndicator } from '@/composable/use-sliding-indicator';
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
@@ -36,8 +37,15 @@ const navIconBase = 'size-4 shrink-0';
 const navIconActive = 'text-primary-text';
 
 const { isTransactionsOpen, isPlannedOpen } = useSidebarNavCollapse();
-const { isAccountsRoute, isInvestmentsRoute, isLoansRoute, isTransactionsRoute, isPlannedRoute, isChildActive } =
-  useSidebarNavRoutes();
+const {
+  isAccountsRoute,
+  isInvestmentsRoute,
+  isAssetsRoute,
+  isLoansRoute,
+  isTransactionsRoute,
+  isPlannedRoute,
+  isChildActive,
+} = useSidebarNavRoutes();
 
 const route = useRoute();
 // An open section hands the highlight to its active child, but that child can be hidden by user settings.
@@ -113,6 +121,18 @@ watch(
       >
         <TrendingUpIcon :class="[navIconBase, isInvestmentsRoute && navIconActive]" />
         <span>{{ $t('sidebar.accountsView.investing') }}</span>
+      </ui-button>
+    </router-link>
+
+    <router-link :to="{ name: ROUTES_NAMES.assets }">
+      <ui-button
+        variant="ghost"
+        as="span"
+        :class="[navItemBase, 'justify-start', navItemState({ active: isAssetsRoute })]"
+        size="default"
+      >
+        <CarIcon :class="[navIconBase, isAssetsRoute && navIconActive]" />
+        <span>{{ $t('sidebar.accountsView.assets') }}</span>
       </ui-button>
     </router-link>
 

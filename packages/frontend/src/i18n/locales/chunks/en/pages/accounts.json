@@ -31,6 +31,7 @@
     "connect": "Connect",
     "connectBank": "Connect bank",
     "noBanksConnected": "No banks connected yet — connect one to sync balances automatically.",
+    "assetsEmpty": "No assets yet. Add a property or a vehicle from New account.",
     "reconnect": "Reconnect",
     "manageConnection": "Manage connection",
     "accountsCount": "{count} account | {count} accounts",
