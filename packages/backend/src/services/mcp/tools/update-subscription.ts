@@ -36,6 +36,9 @@ export const updateSubscriptionTool = defineTool({
     dueDate: shape.dueDate.describe('New first/next payment date (ISO 8601), or null to clear the schedule'),
     maxOccurrences: shape.maxOccurrences.describe('New total number of payments, or null for an indefinite schedule'),
     accountId: shape.accountId.describe('New account ID, or null to clear'),
+    assetAccountId: shape.assetAccountId.describe(
+      'New property (real estate asset account) this cost or rent belongs to, or null to detach it',
+    ),
     categoryId: shape.categoryId.describe('New category ID, or null to clear'),
     notes: shape.notes.describe('New notes, or null to clear'),
     matchingRules: subscriptionMatchingRulesUpdateInput,

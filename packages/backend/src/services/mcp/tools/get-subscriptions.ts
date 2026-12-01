@@ -9,7 +9,7 @@ export const getSubscriptionsTool = defineTool({
   toolset: 'subscriptions',
   access: 'read',
   description:
-    'List all subscriptions and recurring bills for the user. Returns name, frequency (with intervalUnit and intervalCount for a custom one), expected amount, linked account/category, active state, and linked transaction count. Use isActive to filter active-only.',
+    'List all subscriptions and recurring bills for the user. Returns name, frequency (with intervalUnit and intervalCount for a custom one), expected amount, linked account/category, the property it belongs to (assetAccountId), active state, and linked transaction count. Use isActive to filter active-only.',
   input: {
     isActive: z.boolean().optional().describe('Filter by active state. Omit to return all subscriptions'),
     type: z
@@ -21,7 +21,7 @@ export const getSubscriptionsTool = defineTool({
     const result = await getSubscriptions({ userId, isActive: args.isActive, type: args.type });
 
     // Drop userId, matchingRules (engine config blob), bare account/category FKs
-    // (the embedded objects already carry them), audit timestamps and category UI hints.
+    // (the embedded objects already carry them; assetAccountId stays, as nothing embeds the property), audit timestamps and category UI hints.
     return result.map((s) => ({
       id: s.id,
       name: s.name,
@@ -37,6 +37,7 @@ export const getSubscriptionsTool = defineTool({
       notes: s.notes,
       linkedTransactionsCount: s.linkedTransactionsCount,
       account: s.account,
+      assetAccountId: s.assetAccountId,
       category: s.category ? { id: s.category.id, name: s.category.name } : null,
     }));
   },
