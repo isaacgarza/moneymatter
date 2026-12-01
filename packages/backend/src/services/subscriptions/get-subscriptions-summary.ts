@@ -69,7 +69,8 @@ const UNIT_MONTHLY_MULTIPLIERS: Record<SUBSCRIPTION_INTERVAL_UNITS, number> = {
   [SUBSCRIPTION_INTERVAL_UNITS.year]: 1 / 12,
 };
 
-const monthlyMultiplier = ({ frequency, intervalUnit, intervalCount }: RecurrenceInput): number => {
+/** How many times a month a schedule bills, on the approximate scale the summary uses (4.33 weeks a month). */
+export const monthlyMultiplier = ({ frequency, intervalUnit, intervalCount }: RecurrenceInput): number => {
   if (frequency !== SUBSCRIPTION_FREQUENCIES.custom) return MONTHLY_MULTIPLIERS[frequency];
   const step = resolveRecurrenceStep({ frequency, intervalUnit, intervalCount });
   return UNIT_MONTHLY_MULTIPLIERS[step.unit] / step.count;

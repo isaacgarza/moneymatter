@@ -371,7 +371,11 @@
       "costsAndRent": {
         "title": "Costs and rent",
         "empty": "No recurring costs or rent are attached to this property. Attach a subscription or bill, such as property tax, insurance or rent.",
-        "linkPlaceholder": "Attach a recurring payment"
+        "linkPlaceholder": "Attach a recurring payment",
+        "yearlyCost": "Costs per year",
+        "yearlyRent": "Rent per year",
+        "netPerYear": "Net per year",
+        "netYield": "Net yield"
       },
       "valueDialog": {
         "title": "Update property value",

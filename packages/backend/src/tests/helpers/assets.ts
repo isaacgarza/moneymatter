@@ -38,6 +38,30 @@ export async function getAsset<R extends boolean | undefined = undefined>({
   return makeRequest<AssetApiResponse, R>({ method: 'get', url: `/assets/${accountId}`, raw });
 }
 
+export interface AssetOwnershipSummary {
+  currencyCode: string;
+  yearlyCost: number;
+  yearlyRent: number;
+  netPerYear: number;
+  grossYieldPct: number | null;
+  costPct: number | null;
+  netYieldPct: number | null;
+}
+
+export async function getAssetOwnershipSummary<R extends boolean | undefined = undefined>({
+  accountId,
+  raw,
+}: {
+  accountId: string;
+  raw?: R;
+}) {
+  return makeRequest<AssetOwnershipSummary, R>({
+    method: 'get',
+    url: `/assets/${accountId}/ownership-summary`,
+    raw,
+  });
+}
+
 export async function updateAsset<R extends boolean | undefined = undefined>({
   accountId,
   raw,

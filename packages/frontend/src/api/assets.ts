@@ -63,6 +63,26 @@ export const unsellAsset = async ({ accountId }: { accountId: string }): Promise
   return api.delete(`/assets/${accountId}/sale`);
 };
 
+export interface AssetOwnershipSummary {
+  /** The property's currency; every amount below is in it. */
+  currencyCode: string;
+  yearlyCost: number;
+  yearlyRent: number;
+  netPerYear: number;
+  /** Percent of the current value; null while the property has none (sold). */
+  grossYieldPct: number | null;
+  costPct: number | null;
+  netYieldPct: number | null;
+}
+
+export const getAssetOwnershipSummary = async ({
+  accountId,
+}: {
+  accountId: string;
+}): Promise<AssetOwnershipSummary> => {
+  return api.get(`/assets/${accountId}/ownership-summary`);
+};
+
 export const getAssetByAccountId = async ({ accountId }: { accountId: string }): Promise<AssetModel> => {
   return api.get(`/assets/${accountId}`);
 };
