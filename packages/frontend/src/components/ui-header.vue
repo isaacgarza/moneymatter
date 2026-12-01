@@ -111,6 +111,7 @@ import UserMenu from '@/components/user-menu.vue';
 import { isMobileSheetOpen } from '@/composable/global-state/mobile-sheet';
 import { useBack } from '@/composable/use-back';
 import { useCategorizationStatus } from '@/composable/use-categorization-status';
+import { useCloseMobileSheetOnNavigation } from '@/composable/use-close-mobile-sheet-on-navigation';
 import { useCssVarFromElementSize } from '@/composable/use-css-var-from-element-size';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { useIdleEnabled } from '@/composable/use-idle-enabled';
@@ -129,7 +130,6 @@ import {
 import { storeToRefs } from 'pinia';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
 
 const accountsStore = useAccountsStore();
 const { accountsNeedingRelink, isAccountsFetched } = storeToRefs(accountsStore);
@@ -139,7 +139,6 @@ const { elementRef: headerRef } = useCssVarFromElementSize({
 });
 
 const { t } = useI18n();
-const route = useRoute();
 const { canGoBack, goBack } = useBack();
 const isMobileView = useWindowBreakpoints(CUSTOM_BREAKPOINTS.uiMobile);
 const showConfirmDialog = ref(false);
@@ -215,7 +214,5 @@ const confirmSync = async () => {
   isPopoverOpen.value = true;
 };
 
-watch(route, () => {
-  isMobileSheetOpen.value = false;
-});
+useCloseMobileSheetOnNavigation();
 </script>
