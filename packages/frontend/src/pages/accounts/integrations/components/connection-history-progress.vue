@@ -6,12 +6,15 @@
         <li v-for="row in rows" :key="row.accountId" class="space-y-1 px-3 py-2 text-sm">
           <div class="flex items-center justify-between gap-3">
             <span class="min-w-0 flex-1 truncate">{{ row.name }}</span>
-            <StatusBadge :variant="HISTORY_ACCOUNT_BADGE_VARIANT[row.state]">
-              {{ $t(`pages.integrations.details.history.accountState.${row.state}`) }}
+            <StatusBadge :variant="HISTORY_ACCOUNT_BADGE_VARIANT[row.outcome]">
+              {{ $t(`pages.integrations.details.history.accountOutcome.${row.outcome}`) }}
             </StatusBadge>
           </div>
           <p v-if="row.lastError" class="text-destructive-text text-xs">{{ row.lastError }}</p>
           <p v-else class="text-muted-foreground text-xs tabular-nums">{{ accountDetail(row) }}</p>
+          <p v-if="row.bridgeNotice" class="text-warning-text text-xs break-words">
+            {{ $t('pages.integrations.details.history.bridgeNotice', { notice: row.bridgeNotice }) }}
+          </p>
         </li>
       </ul>
     </section>
@@ -42,6 +45,8 @@ import {
   HISTORY_ACCOUNT_BADGE_VARIANT,
   type HistoryAccountRow,
   buildHistoryAccountRows,
+  historyAccountDetailParts,
+  historyEventMessage,
 } from '../utils/history-status-view';
 
 const props = defineProps<{
@@ -56,19 +61,13 @@ const rows = computed(() => buildHistoryAccountRows({ history: props.history, ac
 
 const formatDay = (day: string) => formatDateLocale(parseISO(day), 'PP');
 
-const accountDetail = (row: HistoryAccountRow): string => {
-  if (!row.started || !row.loadedFrom) return t('pages.integrations.details.history.accountNotStarted');
-  return [
-    t('pages.integrations.details.history.accountReach', { date: formatDay(row.loadedFrom) }),
-    t('pages.integrations.details.history.accountRows', { count: row.rowsLoaded }, row.rowsLoaded),
-  ].join(' · ');
-};
+const accountDetail = (row: HistoryAccountRow): string =>
+  historyAccountDetailParts({ row, formatDay })
+    .map(({ key, params }) => t(`pages.integrations.details.history.${key}`, params))
+    .join(' · ');
 
-const eventText = (event: BankHistoryEvent): string =>
-  t(`pages.integrations.details.history.event.${event.kind}`, {
-    from: event.windowFrom ? formatDay(event.windowFrom) : '',
-    to: event.windowTo ? formatDay(event.windowTo) : '',
-    count: event.rows ?? 0,
-    message: event.message ?? '',
-  });
+const eventText = (event: BankHistoryEvent): string => {
+  const { key, params } = historyEventMessage({ event, formatDay });
+  return t(`pages.integrations.details.history.${key}`, params);
+};
 </script>
