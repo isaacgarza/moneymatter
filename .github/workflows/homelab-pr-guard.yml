@@ -1,0 +1,39 @@
+name: Homelab PR guard
+
+# Fork-only checks that a PR's shape is right for this repository. Kept out of
+# check-source-code.yml so upstream syncs never conflict with it.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  base-branch:
+    name: Base is main
+    runs-on: ubuntu-latest
+    steps:
+      # GitHub defaults new PRs to dev, which shows upstream's release commits as the diff.
+      - name: Require base main
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [[ "$BASE_REF" != "main" ]]; then
+            echo "::error::This PR targets '$BASE_REF'. Retarget it to main."
+            exit 1
+          fi
+
+  shipped-migrations:
+    name: No shipped migration changed
+    runs-on: ubuntu-latest
+    # The weekly upstream sync merges upstream's own migration changes; those are upstream's call.
+    if: ${{ !startsWith(github.head_ref, 'sync/') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history and tags
+      - name: Check migrations
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: .github/scripts/homelab-shipped-migrations.sh "$BASE_SHA"
