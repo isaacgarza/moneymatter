@@ -196,7 +196,7 @@
 
       <SecuredLoansCard :asset-account-id="asset.accountId" />
 
-      <AssetSubscriptionsCard :asset-account-id="asset.accountId" :is-owner="isOwner" />
+      <AssetSubscriptionsCard :asset-account-id="asset.accountId" :currency-code="currencyCode" :is-owner="isOwner" />
 
       <OverrideHistoryCard
         :account-id="asset.accountId"

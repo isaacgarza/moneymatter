@@ -28,6 +28,18 @@ const buildForm = (overrides: Partial<QuickAddFormState> = {}): QuickAddFormStat
 });
 
 describe('buildQuickAddPayload', () => {
+  it('attaches the subscription to a property when the form carries one, and not otherwise', () => {
+    const attached = buildQuickAddPayload({
+      form: buildForm({ assetAccountId: '7a3c8e1c-1d2b-4c3e-8f4a-5b6c7d8e9f01' }),
+      now: NOW,
+    });
+    const free = buildQuickAddPayload({ form: buildForm(), now: NOW });
+
+    expect(attached.assetAccountId).toBe('7a3c8e1c-1d2b-4c3e-8f4a-5b6c7d8e9f01');
+    expect(attached).not.toHaveProperty('accountId');
+    expect(free).not.toHaveProperty('assetAccountId');
+  });
+
   it('sends the step with a custom frequency', () => {
     const payload = buildQuickAddPayload({
       form: buildForm({
