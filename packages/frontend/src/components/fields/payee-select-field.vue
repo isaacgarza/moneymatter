@@ -1,19 +1,20 @@
 <script setup lang="ts">
-import { useAccountPayees, usePayeeLookup, usePayees } from '@/composable/data-queries/payees';
-import * as Popover from '@/components/lib/ui/popover';
-import { ScrollArea } from '@/components/lib/ui/scroll-area';
+import BrandLogo from '@/components/common/brand-logo.vue';
+import { toEntityLogoDisplayProps } from '@/components/common/logo-selection';
 import { Button } from '@/components/lib/ui/button';
 import { type ControlSize, controlHeight } from '@/components/lib/ui/control-size';
+import * as Popover from '@/components/lib/ui/popover';
+import { ScrollArea } from '@/components/lib/ui/scroll-area';
+import { useAccountPayees, usePayeeLookup, usePayees } from '@/composable/data-queries/payees';
 import { cn } from '@/lib/utils';
+import PayeeFormDialog from '@/pages/settings/subpages/payees/components/payee-form-dialog.vue';
+import type { PayeeModel, TransactionLocation } from '@bt/shared/types';
 import { CheckIcon, PlusIcon, SearchIcon, XIcon } from '@lucide/vue';
 import { refDebounced } from '@vueuse/core';
 import { ListboxContent, ListboxFilter, ListboxItem, ListboxItemIndicator, ListboxRoot } from 'reka-ui';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { PayeeModel, TransactionLocation } from '@bt/shared/types';
-import PayeeFormDialog from '@/pages/settings/subpages/payees/components/payee-form-dialog.vue';
-import BrandLogo from '@/components/common/brand-logo.vue';
-import { toEntityLogoDisplayProps } from '@/components/common/logo-selection';
+
 import FieldLabel from './components/field-label.vue';
 
 const DEBOUNCE_MS = 200;
@@ -40,6 +41,12 @@ interface Props {
    * owner's namespace from a transaction form).
    */
   ownerScoped?: boolean;
+  /**
+   * Opens on the payees seen on this account's transactions, most recent first, so the choices are
+   * what the account actually saw. Typing searches every payee. Falls back to the full list while
+   * the account has none.
+   */
+  suggestForAccountId?: string | null;
   size?: ControlSize;
 }
 const props = withDefaults(defineProps<Props>(), {
@@ -49,6 +56,7 @@ const props = withDefaults(defineProps<Props>(), {
   excludeId: null,
   accountId: null,
   ownerScoped: false,
+  suggestForAccountId: null,
   size: 'default',
 });
 
@@ -102,7 +110,21 @@ const callerFetch = usePayees({
   sortDir: 'desc',
   enabled: computed(() => !props.ownerScoped),
 });
-const allPayees = computed(() => (props.ownerScoped ? ownerFetch.list.value : callerFetch.list.value));
+const isSuggesting = computed(
+  () => !props.ownerScoped && !!props.suggestForAccountId && debouncedQuery.value.length === 0,
+);
+const suggestFetch = useAccountPayees({
+  accountId: () => props.suggestForAccountId ?? undefined,
+  usedOnAccount: true,
+  sortBy: 'lastSeen',
+  sortDir: 'desc',
+  enabled: isSuggesting,
+});
+const allPayees = computed(() => {
+  if (props.ownerScoped) return ownerFetch.list.value;
+  if (isSuggesting.value && suggestFetch.list.value.length > 0) return suggestFetch.list.value;
+  return callerFetch.list.value;
+});
 const isFetching = computed(() => (props.ownerScoped ? ownerFetch.isFetching.value : callerFetch.isFetching.value));
 
 const displayPayees = computed(() =>

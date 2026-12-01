@@ -47,12 +47,14 @@ export async function createPayee<R extends boolean | undefined = undefined>({
 export async function listPayees<R extends boolean | undefined = undefined>({
   q,
   accountId,
+  usedOnAccount,
   sortBy,
   sortDir,
   raw,
 }: {
   q?: string;
   accountId?: string;
+  usedOnAccount?: boolean;
   sortBy?: PayeeSortBy;
   sortDir?: PayeeSortDir;
   raw?: R;
@@ -60,6 +62,7 @@ export async function listPayees<R extends boolean | undefined = undefined>({
   const search = new URLSearchParams();
   if (q !== undefined) search.set('q', q);
   if (accountId !== undefined) search.set('accountId', accountId);
+  if (usedOnAccount) search.set('usedOnAccount', 'true');
   if (sortBy !== undefined) search.set('sortBy', sortBy);
   if (sortDir !== undefined) search.set('sortDir', sortDir);
   const qs = search.toString();

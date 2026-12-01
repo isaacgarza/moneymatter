@@ -160,6 +160,7 @@
       "rules": {
         "selectField": "Select field",
         "noteDescription": "Transaction will match if its note contains any of these keywords",
+        "payeeDescription": "Matches transactions with this payee. The list shows the payees seen on this subscription's account; type to search all payees.",
         "keywordPlaceholder": "Enter keyword",
         "addKeyword": "Add keyword",
         "minAmount": "Min amount",
@@ -170,7 +171,8 @@
           "note": "Note",
           "amount": "Amount",
           "transactionType": "Transaction type",
-          "account": "Account"
+          "account": "Account",
+          "payee": "Payee"
         },
         "transactionTypeOptions": {
           "income": "Income",
@@ -350,7 +352,7 @@
           "modeManualLabel": "Handle it myself",
           "modeManualDesc": "I'll mark payments as paid myself.",
           "accountPlaceholder": "Select an account",
-          "accountOptionalHint": "Used when booking payments.",
+          "accountOptionalHint": "Only transactions from this account match, and payments are booked here.",
           "accountRequiredHint": "Payments are booked against this account.",
           "recordNeedsAmount": "Set the amount and currency in Basics first — auto-recording books a fixed amount.",
           "recordNeedsManualAccount": "Auto-record can't book onto a bank-connected account – its transactions come from the bank sync. Pick a manual account or use matching instead.",

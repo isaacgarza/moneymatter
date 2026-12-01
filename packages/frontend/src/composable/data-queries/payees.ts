@@ -167,12 +167,15 @@ export const useAccountPayees = ({
   q,
   sortBy,
   sortDir,
+  usedOnAccount,
   enabled,
 }: {
   accountId: MaybeRefOrGetter<string | undefined>;
   q?: MaybeRefOrGetter<string | undefined>;
   sortBy?: MaybeRefOrGetter<PayeeSortBy | undefined>;
   sortDir?: MaybeRefOrGetter<PayeeSortDir | undefined>;
+  /** Only the payees seen on the account's own transactions, not the owner's whole set. */
+  usedOnAccount?: MaybeRefOrGetter<boolean | undefined>;
   enabled?: MaybeRefOrGetter<boolean>;
 }) => {
   const query = useQuery({
@@ -184,6 +187,7 @@ export const useAccountPayees = ({
           toValue(q) ?? null,
           toValue(sortBy) ?? null,
           toValue(sortDir) ?? null,
+          toValue(usedOnAccount) ?? false,
         ] as const,
     ),
     queryFn: () =>
@@ -192,6 +196,7 @@ export const useAccountPayees = ({
         q: toValue(q),
         sortBy: toValue(sortBy),
         sortDir: toValue(sortDir),
+        usedOnAccount: toValue(usedOnAccount),
       }),
     enabled: computed(() => {
       const flag = enabled === undefined ? true : toValue(enabled);
