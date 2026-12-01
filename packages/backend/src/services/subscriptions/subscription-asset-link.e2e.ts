@@ -162,7 +162,8 @@ describe('Ownership summary of a property', () => {
 
   it('counts the rent linked this year, not last year and not what an expense subscription has linked', async () => {
     const house = await createHouse();
-    const bank = await helpers.createAccount({ raw: true });
+    // The property is in USD: a payment in the same currency is counted as it is.
+    const bank = await helpers.createAccountIn({ currencyCode: 'USD' });
     const rent = await attach({
       name: 'Rent',
       type: SUBSCRIPTION_TYPES.subscription,
@@ -228,7 +229,8 @@ describe('Ownership summary of a property', () => {
 
   it('stops counting a payment once it is unlinked from the rent', async () => {
     const house = await createHouse();
-    const bank = await helpers.createAccount({ raw: true });
+    // The property is in USD: a payment in the same currency is counted as it is.
+    const bank = await helpers.createAccountIn({ currencyCode: 'USD' });
     const rent = await attach({
       name: 'Rent',
       type: SUBSCRIPTION_TYPES.subscription,
