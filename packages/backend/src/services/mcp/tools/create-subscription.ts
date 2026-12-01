@@ -39,6 +39,9 @@ export const createSubscriptionTool = defineTool({
       'Total number of payments. Required for installments; null/omitted means an indefinite schedule.',
     ),
     accountId: shape.accountId.describe('Account ID to associate with this subscription'),
+    assetAccountId: shape.assetAccountId.describe(
+      'Property (real estate asset account) this cost or rent belongs to, e.g. property tax, insurance or rent. Not where the money moves: that is accountId',
+    ),
     categoryId: shape.categoryId.describe('Category ID to associate with this subscription'),
     notes: shape.notes.describe('Additional notes about the subscription'),
     matchingRules: subscriptionMatchingRulesInput,

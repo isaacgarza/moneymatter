@@ -63,7 +63,15 @@ describe.each([
 
   it('declares every field of the service that REST exposes', () => {
     expect(Object.keys(tool.config.inputSchema!.shape)).toEqual(
-      expect.arrayContaining(['matchingRules', 'payeeId', 'tagIds', 'remindBefore', 'notifyEmail', 'autoRecord']),
+      expect.arrayContaining([
+        'matchingRules',
+        'payeeId',
+        'tagIds',
+        'remindBefore',
+        'notifyEmail',
+        'autoRecord',
+        'assetAccountId',
+      ]),
     );
   });
 
@@ -161,6 +169,55 @@ describe('create_subscription handler', () => {
       }),
     );
     expect(result).toEqual({ id: SUB_ID });
+  });
+});
+
+describe('the property a subscription belongs to', () => {
+  const createTool = captureTools({ register: createSubscriptionTool })[0]!;
+  const updateTool = captureTools({ register: updateSubscriptionTool })[0]!;
+  const listTool = captureTools({ register: getSubscriptionsTool })[0]!;
+  const PROPERTY_ID = '55555555-5555-4555-8555-555555555555';
+
+  it('passes assetAccountId to the service on create, separate from accountId', async () => {
+    create.mockResolvedValue({ id: SUB_ID } as never);
+
+    await createTool.handler(
+      {
+        name: 'Property tax',
+        frequency: 'annual',
+        startDate: '2026-01-01',
+        expectedAmount: 3600,
+        expectedCurrencyCode: 'USD',
+        assetAccountId: PROPERTY_ID,
+      },
+      WRITE,
+    );
+
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ userId: 42, assetAccountId: PROPERTY_ID }));
+    expect(create).toHaveBeenCalledWith(expect.not.objectContaining({ accountId: expect.anything() }));
+  });
+
+  it('detaches the property on update with null and rejects an id that is not a uuid', async () => {
+    update.mockResolvedValue({ id: SUB_ID } as never);
+
+    await updateTool.handler({ id: SUB_ID, assetAccountId: null }, WRITE);
+
+    expect(update).toHaveBeenCalledWith({ id: SUB_ID, userId: 42, assetAccountId: null });
+    expect(updateTool.config.inputSchema!.safeParse({ id: SUB_ID, assetAccountId: 'nope' }).success).toBe(false);
+  });
+
+  it('lists the property of each subscription', async () => {
+    list.mockResolvedValue([
+      { id: SUB_ID, name: 'Property tax', assetAccountId: PROPERTY_ID },
+      { id: PAYEE_ID, name: 'Netflix', assetAccountId: null },
+    ] as never);
+
+    const result = parseToolResult({ result: await listTool.handler({}, makeExtra({ scopes: ['finance:read'] })) });
+
+    expect(result).toEqual([
+      expect.objectContaining({ id: SUB_ID, assetAccountId: PROPERTY_ID }),
+      expect.objectContaining({ id: PAYEE_ID, assetAccountId: null }),
+    ]);
   });
 });
 
