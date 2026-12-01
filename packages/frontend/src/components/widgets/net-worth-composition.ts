@@ -1,13 +1,11 @@
-import { ACCOUNT_CATEGORIES, type NetWorthFilter, type NetWorthHistoryPoint } from '@bt/shared/types';
+import {
+  ACCOUNT_CATEGORIES,
+  type BalanceTrendPoint,
+  type NetWorthFilter,
+  type NetWorthHistoryPoint,
+} from '@bt/shared/types';
 
-export interface NetWorthComponentBalances {
-  accountsBalance: number;
-  portfoliosBalance: number;
-  venturesBalance: number;
-  vehiclesBalance: number;
-  loansBalance: number;
-  totalBalance: number;
-}
+export type NetWorthComponentBalances = Omit<BalanceTrendPoint, 'date'>;
 
 export function composeNetWorth({
   point,

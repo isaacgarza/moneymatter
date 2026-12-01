@@ -1,4 +1,5 @@
-import { BalanceHistoryEntity, CombinedBalanceHistoryEntity, getCombinedBalanceHistory } from '@/api';
+import { BalanceHistoryEntity, getNetWorthHistory } from '@/api';
+import { type BalanceTrendPoint, pickNetWorthSeriesGranularity, toBalanceTrendPoint } from '@bt/shared/types';
 import { format } from 'date-fns';
 
 // TODO: optimize implementation
@@ -79,16 +80,23 @@ export function aggregateBalanceTrendData(data: BalanceHistoryEntity[]) {
   return toArray;
 }
 
-export const loadCombinedBalanceTrendData = async ({
+/**
+ * The balance trend over `from`..`to` (today when omitted): the server's net-worth history at the
+ * finest spacing the range allows, regrouped into the chart's lines. One source for every net-worth
+ * figure, so the chart, the widget and the Accounts card cannot disagree.
+ */
+export const loadBalanceTrendData = async ({
   from,
-  to,
+  to = new Date(),
 }: {
   from: Date;
   to?: Date;
-}): Promise<CombinedBalanceHistoryEntity[]> => {
-  const result = await getCombinedBalanceHistory({ from, to });
+}): Promise<BalanceTrendPoint[]> => {
+  const granularity = pickNetWorthSeriesGranularity({
+    from: format(from, 'yyyy-MM-dd'),
+    to: format(to, 'yyyy-MM-dd'),
+  });
+  const { points } = await getNetWorthHistory({ from, to, granularity });
 
-  if (!result?.length) return [];
-
-  return result;
+  return points.map((point) => toBalanceTrendPoint({ point }));
 };

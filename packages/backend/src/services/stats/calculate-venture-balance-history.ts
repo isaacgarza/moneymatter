@@ -8,10 +8,7 @@ import VentureDeals from '@models/venture/venture-deals.model';
 import VentureEvents from '@models/venture/venture-events.model';
 import { API_LAYER_BASE_CURRENCY_CODE } from '@services/exchange-rates/constants';
 import { buildUsdRateLookup } from '@services/stats/build-usd-rate-lookup';
-import {
-  createFindLatestUsdRate,
-  createGetExchangeRate,
-} from '@services/stats/get-combined-balance-history/exchange-rate-lookup';
+import { createFindLatestUsdRate, createGetExchangeRate } from '@services/stats/portfolio-replay/exchange-rate-lookup';
 import { costBasisDelta } from '@services/venture/metrics/compute-cost-basis';
 import Big from 'big.js';
 import { endOfDay, format, parseISO, startOfDay, subDays } from 'date-fns';

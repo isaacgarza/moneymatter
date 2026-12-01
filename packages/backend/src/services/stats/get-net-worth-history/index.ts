@@ -3,7 +3,7 @@ import {
   type MinorUnits,
   MAX_NET_WORTH_HISTORY_BUCKETS,
   type NetWorthHistoryDegraded,
-  type NetWorthHistoryGranularity,
+  type NetWorthSeriesGranularity,
   type NetWorthHistoryUnpricedSecurity,
   asMinorUnits,
   getAccountCategoriesOfKind,
@@ -191,7 +191,7 @@ export const getNetWorthHistory = async ({
   userId: number;
   from: string;
   to: string;
-  granularity: NetWorthHistoryGranularity;
+  granularity: NetWorthSeriesGranularity;
   includeCreditLimit?: boolean;
   /** Decimals of the base currency: the minor-unit scale every series is summed at. */
   decimals: number;

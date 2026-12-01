@@ -170,7 +170,7 @@ describe('[Stats] Credit limit in statistics', () => {
     });
   });
 
-  describe('getCombinedBalanceHistory with credit limit setting', () => {
+  describe('balance trend with credit limit setting', () => {
     it('reports raw balances by default, then subtracts every account credit limit once the setting is on', async () => {
       const fromDate = format(subDays(new Date(), 7), 'yyyy-MM-dd');
       const toDate = format(new Date(), 'yyyy-MM-dd');
@@ -184,7 +184,7 @@ describe('[Stats] Credit limit in statistics', () => {
         raw: true,
       });
 
-      const rawData = await helpers.getCombinedBalanceHistory({ from: fromDate, to: toDate, raw: true });
+      const rawData = await helpers.getBalanceTrend({ from: fromDate, to: toDate, raw: true });
 
       expect(rawData.length).toBeGreaterThan(0);
       const rawLastEntry = rawData[rawData.length - 1]!;
@@ -196,7 +196,7 @@ describe('[Stats] Credit limit in statistics', () => {
         settings: { locale: 'en', includeCreditLimitInStats: true },
       });
 
-      const adjustedData = await helpers.getCombinedBalanceHistory({ from: fromDate, to: toDate, raw: true });
+      const adjustedData = await helpers.getBalanceTrend({ from: fromDate, to: toDate, raw: true });
 
       expect(adjustedData.length).toBeGreaterThan(0);
       for (const entry of adjustedData) {
@@ -213,7 +213,7 @@ describe('[Stats] Credit limit in statistics', () => {
         raw: true,
       });
 
-      const multiAccountData = await helpers.getCombinedBalanceHistory({ from: fromDate, to: toDate, raw: true });
+      const multiAccountData = await helpers.getBalanceTrend({ from: fromDate, to: toDate, raw: true });
 
       // Account 1: 5000 - 3000 = 2000, Account 2: 2000 - 1000 = 1000, Total: 3000
       const multiAccountLastEntry = multiAccountData[multiAccountData.length - 1]!;
@@ -246,15 +246,18 @@ describe('[Stats] Credit limit in statistics', () => {
       const fromDate = format(subDays(new Date(), 7), 'yyyy-MM-dd');
       const toDate = format(new Date(), 'yyyy-MM-dd');
 
-      const data = await helpers.getCombinedBalanceHistory({
+      const data = await helpers.getBalanceTrend({
         from: fromDate,
         to: toDate,
         raw: true,
       });
 
-      // Excluded account contributes neither balance nor credit limit adjustment
-      // With no other accounts, the combined history should be empty
-      expect(data).toEqual([]);
+      // Excluded account contributes neither balance nor credit limit adjustment:
+      // with no other accounts every day of the series is zero.
+      expect(data.length).toBeGreaterThan(0);
+      for (const entry of data) {
+        expect(entry).toMatchObject({ accountsBalance: 0, totalBalance: 0 });
+      }
     });
   });
 });
@@ -344,7 +347,7 @@ describe('[Stats] getNetWorthHistory with credit limit setting', () => {
     expect(adjustedLast.liabilities[ACCOUNT_CATEGORIES.loan]).toBe(-2000);
     expect(adjustedLast.netWorth).toBe(0);
 
-    const combined = await helpers.getCombinedBalanceHistory({ from: fromDate, to: toDate, raw: true });
+    const combined = await helpers.getBalanceTrend({ from: fromDate, to: toDate, raw: true });
     expect(combined[combined.length - 1]!.totalBalance).toBe(adjustedLast.netWorth);
   }, 60_000);
 });

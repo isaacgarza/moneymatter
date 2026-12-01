@@ -11,12 +11,12 @@ import Portfolios from '@models/investments/portfolios.model';
 import * as UsersCurrencies from '@models/users-currencies.model';
 import { calculateRealizedGains } from '@services/investments/gains/gains-calculator.utils';
 import { computeHoldingTotals } from '@services/investments/holdings/holding-totals';
-import type { SecurityRow } from '@services/stats/get-combined-balance-history/types';
 import { buildDenseDateRange } from '@services/stats/get-net-worth-drivers/date-range';
 import {
   replayPortfolioValuation,
   type ValuationTransactionRow,
 } from '@services/stats/get-net-worth-history/portfolio-value';
+import type { SecurityRow } from '@services/stats/portfolio-replay/types';
 import { Big } from 'big.js';
 import { format } from 'date-fns';
 import { Op } from 'sequelize';

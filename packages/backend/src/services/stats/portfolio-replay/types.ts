@@ -7,23 +7,6 @@ import { format } from 'date-fns';
 /** Shared `yyyy-MM-dd` key for the rate/price lookup maps in this folder. */
 export const formatDateKey = (date: Date | string): string => format(date, 'yyyy-MM-dd');
 
-export interface CombinedBalanceHistoryItem {
-  date: string;
-  /**
-   * Sum of all "real" asset account categories (cash, credit card, savings, etc.).
-   * Vehicles and loans are excluded so the line isn't dragged down by depreciation
-   * or liabilities — those get their own `vehiclesBalance`/`loansBalance` fields.
-   */
-  accountsBalance: number;
-  portfoliosBalance: number;
-  venturesBalance: number;
-  /** Sum of vehicle-account balances. Separated to avoid polluting accountsBalance. */
-  vehiclesBalance: number;
-  /** Sum of loan balances (stored negative), so adding it to totalBalance subtracts liabilities. */
-  loansBalance: number;
-  totalBalance: number;
-}
-
 /**
  * Raw (`raw: true`) projection of `InvestmentTransactions`. The replay loads a
  * user's FULL trade history (pre-window rows seed opening positions/cash), so

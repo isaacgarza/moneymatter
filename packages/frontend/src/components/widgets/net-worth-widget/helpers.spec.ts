@@ -1,5 +1,4 @@
-import type { CombinedBalanceHistoryEntity } from '@/api/stats';
-import type { NetWorthFilter } from '@bt/shared/types';
+import type { BalanceTrendPoint, NetWorthFilter } from '@bt/shared/types';
 import { format, parseISO } from 'date-fns';
 import { describe, expect, it } from 'vitest';
 
@@ -34,7 +33,7 @@ const point = ({
   ventures?: number;
   vehicles?: number;
   loans?: number;
-}): CombinedBalanceHistoryEntity => ({
+}): BalanceTrendPoint => ({
   date,
   accountsBalance: accounts,
   portfoliosBalance: portfolios,
@@ -47,7 +46,7 @@ const point = ({
 const POINT = point({ date: '2026-07-15', accounts: 1000, portfolios: 500, ventures: 200, vehicles: 300, loans: -400 });
 
 // Jun 30 baseline + one point per month end, Feb..Jul 2026.
-const SERIES: CombinedBalanceHistoryEntity[] = [
+const SERIES: BalanceTrendPoint[] = [
   point({ date: '2026-01-31', accounts: 1000 }),
   point({ date: '2026-02-28', accounts: 1200 }),
   point({ date: '2026-03-31', accounts: 1100 }),

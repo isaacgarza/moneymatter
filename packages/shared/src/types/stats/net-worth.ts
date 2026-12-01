@@ -1,4 +1,5 @@
-import type { NetWorthLiabilityKind } from '../accounts';
+import { ACCOUNT_CATEGORIES, type NetWorthLiabilityKind } from '../accounts';
+import { MAX_CURRENCY_DECIMALS } from '../money';
 import type { RecordId } from '../record-id';
 
 // Net Worth Drivers Analytics
@@ -118,6 +119,12 @@ export interface GetNetWorthDriversResponse {
 export const NET_WORTH_HISTORY_GRANULARITIES = ['weekly', 'monthly', 'quarterly', 'yearly'] as const;
 export type NetWorthHistoryGranularity = (typeof NET_WORTH_HISTORY_GRANULARITIES)[number];
 
+// Every spacing the net-worth series endpoint and the MCP tool accept: the analytics
+// granularities plus `daily`, which the balance trend and the net worth widget read. The analytics
+// page's picker stays on `NET_WORTH_HISTORY_GRANULARITIES`.
+export const NET_WORTH_SERIES_GRANULARITIES = ['daily', ...NET_WORTH_HISTORY_GRANULARITIES] as const;
+export type NetWorthSeriesGranularity = (typeof NET_WORTH_SERIES_GRANULARITIES)[number];
+
 /** Max buckets a net-worth-history range may span before the API rejects it with 422. */
 export const MAX_NET_WORTH_HISTORY_BUCKETS = 500;
 
@@ -189,3 +196,57 @@ export interface GetNetWorthHistoryResponse {
   // least one field inside it is non-empty — an empty object is never sent.
   degraded?: NetWorthHistoryDegraded;
 }
+
+// One day of the balance trend: the net-worth point regrouped the way the chart stacks it.
+// `accountsBalance` is every deposit account plus credit cards (owing or not), so an overdrawn
+// account and an owing card both subtract here. Loans have their own line.
+export interface BalanceTrendPoint {
+  date: string;
+  accountsBalance: number;
+  portfoliosBalance: number;
+  venturesBalance: number;
+  vehiclesBalance: number;
+  loansBalance: number;
+  totalBalance: number;
+}
+
+/**
+ * Sum of two decimal amounts, rounded to the most decimals any currency carries. Adding the API's
+ * decimals as floats leaves noise (-0.456 + 0 style sums read -0.45599999999999996); the server
+ * itself sums integer minor units, so the sum is rounded back instead of exposing the noise.
+ */
+const addDecimals = ({ a, b }: { a: number; b: number }): number => Number((a + b).toFixed(MAX_CURRENCY_DECIMALS));
+
+/** The only mapping from a net-worth-history point to the balance trend's grouping. */
+export const toBalanceTrendPoint = ({ point }: { point: NetWorthHistoryPoint }): BalanceTrendPoint => ({
+  date: point.date,
+  accountsBalance: addDecimals({ a: point.assets.cash, b: point.liabilities[ACCOUNT_CATEGORIES.creditCard] }),
+  portfoliosBalance: point.assets.investments,
+  venturesBalance: point.assets.ventures,
+  vehiclesBalance: point.assets.vehicles,
+  loansBalance: point.liabilities[ACCOUNT_CATEGORIES.loan],
+  totalBalance: point.netWorth,
+});
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The finest spacing whose bucket count for `from`..`to` (inclusive `yyyy-MM-dd`) stays within
+ * `MAX_NET_WORTH_HISTORY_BUCKETS`, so a long range never trips the API's 422: daily up to the cap,
+ * then weekly, then monthly. Every surface that reads the series at the finest available detail
+ * (balance trend, net worth widget, the MCP balance tool) asks this instead of choosing its own.
+ */
+export const pickNetWorthSeriesGranularity = ({
+  from,
+  to,
+}: {
+  from: string;
+  to: string;
+}): NetWorthSeriesGranularity => {
+  const days = Math.floor((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS) + 1;
+
+  if (days <= MAX_NET_WORTH_HISTORY_BUCKETS) return 'daily';
+  // A range of `days` days touches at most `ceil(days / 7) + 1` ISO weeks.
+  if (Math.ceil(days / 7) + 1 <= MAX_NET_WORTH_HISTORY_BUCKETS) return 'weekly';
+  return 'monthly';
+};

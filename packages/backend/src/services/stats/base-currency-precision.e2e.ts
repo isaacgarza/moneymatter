@@ -157,7 +157,7 @@ describe('Stats in the base currency decimals', () => {
         expect(lastBalanceOf({ rows, accountId: baseAccountId })).toBe(-expense);
         expect(lastBalanceOf({ rows, accountId: foreignAccountId })).toBe(income);
 
-        const combined = await helpers.getCombinedBalanceHistory({ ...WINDOW, raw: true });
+        const combined = await helpers.getBalanceTrend({ ...WINDOW, raw: true });
         const today = combined.find((row) => row.date === TODAY)!;
         expect(today.accountsBalance).toBe(net);
         expect(today.totalBalance).toBe(net);
@@ -489,7 +489,7 @@ describe('Stats in the base currency decimals', () => {
       const summary = await helpers.getTransactionsSummary({ accountIds: [account.id], raw: true });
       expect(summary).toEqual({ count: 2, income: 4.56, expense: 1.23, net: 3.33, transfers: 0 });
 
-      const combined = await helpers.getCombinedBalanceHistory({ ...WINDOW, raw: true });
+      const combined = await helpers.getBalanceTrend({ ...WINDOW, raw: true });
       expect(combined.find((row) => row.date === TODAY)!.totalBalance).toBe(3.33);
 
       const { points } = await helpers.getNetWorthHistory({ ...WINDOW, granularity: 'weekly', raw: true });
@@ -516,7 +516,7 @@ describe('Stats in the base currency decimals', () => {
       });
 
     const todayVehiclesBalance = async () => {
-      const rows = await helpers.getCombinedBalanceHistory({ ...WINDOW, raw: true });
+      const rows = await helpers.getBalanceTrend({ ...WINDOW, raw: true });
 
       return rows.find((row) => row.date === TODAY)!.vehiclesBalance;
     };
@@ -638,7 +638,7 @@ describe('Stats for a user without a base currency', () => {
         expenses: await helpers.getExpensesAmountForPeriod(WINDOW),
         summary: await helpers.getTransactionsSummary(),
         totalBalance: await helpers.getTotalBalance({ date: TODAY }),
-        combined: await helpers.getCombinedBalanceHistory(WINDOW),
+        combined: await helpers.getNetWorthHistory({ ...WINDOW, granularity: 'daily' }),
       }),
     });
 

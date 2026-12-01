@@ -1,6 +1,5 @@
-import type { CombinedBalanceHistoryEntity } from '@/api/stats';
 import { getPrevPeriod, isFullMonthPeriod } from '@/composable/use-period-navigation';
-import type { NetWorthFilter } from '@bt/shared/types';
+import type { BalanceTrendPoint, NetWorthFilter } from '@bt/shared/types';
 import { format, isSameMonth, parseISO, startOfDay, subDays } from 'date-fns';
 
 import { computeTrendPeriods } from '../cash-flow-widget/helpers';
@@ -20,11 +19,11 @@ interface DatePeriod {
   to: Date;
 }
 
-type Series = CombinedBalanceHistoryEntity[];
+type Series = BalanceTrendPoint[];
 
 interface NormalizedPoint {
   time: number;
-  point: CombinedBalanceHistoryEntity;
+  point: BalanceTrendPoint;
 }
 
 const dayOf = (value: Date | string) => startOfDay(typeof value === 'string' ? parseISO(value) : value).getTime();
@@ -40,7 +39,7 @@ function lastPointBefore({
 }: {
   normalized: NormalizedPoint[];
   date: Date;
-}): CombinedBalanceHistoryEntity | null {
+}): BalanceTrendPoint | null {
   const limit = dayOf(date);
 
   for (let i = normalized.length - 1; i >= 0; i--) {
@@ -56,7 +55,7 @@ function lastPointAtOrBefore({
 }: {
   normalized: NormalizedPoint[];
   date: Date;
-}): CombinedBalanceHistoryEntity | null {
+}): BalanceTrendPoint | null {
   const limit = dayOf(date);
 
   for (let i = normalized.length - 1; i >= 0; i--) {
@@ -74,7 +73,7 @@ function firstPointInRange({
   normalized: NormalizedPoint[];
   from: Date;
   to: Date;
-}): CombinedBalanceHistoryEntity | null {
+}): BalanceTrendPoint | null {
   const start = dayOf(from);
   const end = dayOf(to);
 
@@ -86,13 +85,7 @@ function firstPointInRange({
   return null;
 }
 
-export function effectiveNetWorth({
-  point,
-  settings,
-}: {
-  point: CombinedBalanceHistoryEntity;
-  settings: NetWorthFilter;
-}): number {
+export function effectiveNetWorth({ point, settings }: { point: BalanceTrendPoint; settings: NetWorthFilter }): number {
   return composeNetWorth({ point, settings });
 }
 

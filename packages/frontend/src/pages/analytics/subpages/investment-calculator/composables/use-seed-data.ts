@@ -1,5 +1,6 @@
-import { getCashFlow, getCombinedBalanceHistory } from '@/api';
+import { getCashFlow } from '@/api';
 import { QUERY_CACHE_STALE_TIME, VUE_QUERY_CACHE_KEYS } from '@/common/const';
+import { loadBalanceTrendData } from '@/services/stats';
 import type { CashFlowGranularity } from '@bt/shared/types';
 import { useQuery } from '@tanstack/vue-query';
 import { endOfMonth, startOfMonth, subMonths } from 'date-fns';
@@ -14,7 +15,7 @@ const PERIOD_MONTHS: Record<Exclude<NetIncomePeriod, 'all'>, number> = {
 };
 
 export function useSeedData({ selectedPeriod }: { selectedPeriod: Ref<NetIncomePeriod> }) {
-  // Fetch only today's combined balance — the calculator just needs the seed
+  // Fetch only today's net worth — the calculator just needs the seed
   // value for "Initial balance", not the full multi-year series the dashboard
   // chart consumes. `today` is computed inside queryFn so each refetch
   // re-reads the date (the request stays correct across a midnight boundary).
@@ -22,7 +23,7 @@ export function useSeedData({ selectedPeriod }: { selectedPeriod: Ref<NetIncomeP
     queryKey: [...VUE_QUERY_CACHE_KEYS.widgetBalanceTrend, 'investment-calc-balance'],
     queryFn: () => {
       const today = new Date();
-      return getCombinedBalanceHistory({ from: today, to: today });
+      return loadBalanceTrendData({ from: today, to: today });
     },
     staleTime: QUERY_CACHE_STALE_TIME.ANALYTICS,
   });

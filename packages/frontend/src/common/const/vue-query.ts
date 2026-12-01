@@ -20,7 +20,7 @@ export const VUE_QUERY_GLOBAL_PREFIXES = Object.freeze({
   // queries should be invalidated
   bankConnectionChange: 'global-query-bank-connection-change',
 
-  // When venture deals/events change, combined-balance-history (and other
+  // When venture deals/events change, the balance trend (and other
   // venture-aware queries) need to refresh.
   ventureChange: 'global-query-venture-change',
 

@@ -1,4 +1,4 @@
-import { NET_WORTH_HISTORY_GRANULARITIES } from '@bt/shared/types';
+import { NET_WORTH_SERIES_GRANULARITIES } from '@bt/shared/types';
 import { getNetWorthHistoryReport } from '@services/stats/reports/net-worth-history.report';
 import { z } from 'zod';
 
@@ -14,8 +14,8 @@ export const getNetWorthHistoryTool = defineTool({
   input: {
     ...statsRangeInput,
     granularity: z
-      .enum(NET_WORTH_HISTORY_GRANULARITIES)
-      .describe('Spacing of the points: weekly, monthly, quarterly or yearly'),
+      .enum(NET_WORTH_SERIES_GRANULARITIES)
+      .describe('Spacing of the points: daily, weekly, monthly, quarterly or yearly (daily allows at most 500 days)'),
   },
   run: async ({ userId, args }) => {
     assertStatsRangeOrder({ from: args.from, to: args.to });
