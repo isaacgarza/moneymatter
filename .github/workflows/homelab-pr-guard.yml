@@ -24,11 +24,32 @@ jobs:
             exit 1
           fi
 
+  format:
+    name: Format check
+    runs-on: ubuntu-latest
+    # Base-branch edits cannot change formatting.
+    if: ${{ github.event.action != 'edited' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: prepare-env
+        uses: ./.github/actions/prepare-local-env
+      - name: Install dependencies
+        if: steps.prepare-env.outputs.cache-hit != 'true'
+        run: npm ci
+      - name: Run format:check
+        run: npm run format:check
+
   shipped-migrations:
     name: No shipped migration changed
     runs-on: ubuntu-latest
     # The weekly upstream sync merges upstream's own migration changes; those are upstream's call.
-    if: ${{ !startsWith(github.head_ref, 'sync/') }}
+    # The exemption needs the sync workflow's author as well as its branch name, so a hand-named
+    # `sync/...` branch is still checked. A description edit cannot change the result, so it
+    # does not pay for a full-history checkout.
+    if: >-
+      ${{ github.event.action != 'edited' &&
+      !(startsWith(github.head_ref, 'sync/') &&
+      github.event.pull_request.user.login == 'github-actions[bot]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
