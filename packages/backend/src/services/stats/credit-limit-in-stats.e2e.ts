@@ -252,9 +252,12 @@ describe('[Stats] Credit limit in statistics', () => {
         raw: true,
       });
 
-      // Excluded account contributes neither balance nor credit limit adjustment
-      // With no other accounts, the combined history should be empty
-      expect(data).toEqual([]);
+      // Excluded account contributes neither balance nor credit limit adjustment:
+      // with no other accounts every day of the series is zero.
+      expect(data.length).toBeGreaterThan(0);
+      for (const entry of data) {
+        expect(entry).toMatchObject({ accountsBalance: 0, totalBalance: 0 });
+      }
     });
   });
 });

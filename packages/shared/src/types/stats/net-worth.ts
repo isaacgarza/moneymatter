@@ -1,4 +1,5 @@
 import { ACCOUNT_CATEGORIES, type NetWorthLiabilityKind } from '../accounts';
+import { MAX_CURRENCY_DECIMALS } from '../money';
 import type { RecordId } from '../record-id';
 
 // Net Worth Drivers Analytics
@@ -209,10 +210,17 @@ export interface BalanceTrendPoint {
   totalBalance: number;
 }
 
+/**
+ * Sum of two decimal amounts, rounded to the most decimals any currency carries. Adding the API's
+ * decimals as floats leaves noise (-0.456 + 0 style sums read -0.45599999999999996); the server
+ * itself sums integer minor units, so the sum is rounded back instead of exposing the noise.
+ */
+const addDecimals = ({ a, b }: { a: number; b: number }): number => Number((a + b).toFixed(MAX_CURRENCY_DECIMALS));
+
 /** The only mapping from a net-worth-history point to the balance trend's grouping. */
 export const toBalanceTrendPoint = ({ point }: { point: NetWorthHistoryPoint }): BalanceTrendPoint => ({
   date: point.date,
-  accountsBalance: point.assets.cash + point.liabilities[ACCOUNT_CATEGORIES.creditCard],
+  accountsBalance: addDecimals({ a: point.assets.cash, b: point.liabilities[ACCOUNT_CATEGORIES.creditCard] }),
   portfoliosBalance: point.assets.investments,
   venturesBalance: point.assets.ventures,
   vehiclesBalance: point.assets.vehicles,

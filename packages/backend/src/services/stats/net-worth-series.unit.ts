@@ -41,6 +41,17 @@ describe('toBalanceTrendPoint', () => {
     ).toBe(trend.totalBalance);
   });
 
+  it('adds cash and card decimals without float noise', () => {
+    const trend = toBalanceTrendPoint({
+      point: point({
+        assets: { cash: 0.1, investments: 0, vehicles: 0, ventures: 0 },
+        liabilities: { [ACCOUNT_CATEGORIES.creditCard]: -0.556, [ACCOUNT_CATEGORIES.loan]: 0 },
+      }),
+    });
+
+    expect(trend.accountsBalance).toBe(-0.456);
+  });
+
   it('subtracts an owing credit card and counts a card in credit through cash, never twice', () => {
     const owing = toBalanceTrendPoint({
       point: point({ assets: { cash: 500, investments: 0, vehicles: 0, ventures: 0 } }),
