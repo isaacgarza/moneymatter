@@ -12,6 +12,12 @@ export interface AssetModel {
   purchaseDate: string;
   /** Decimal amount in the asset's currency; null while the cost basis is the purchase price. */
   costBasis: number | null;
+  /** yyyy-MM-dd; set once the property is sold, with the three amounts below. */
+  soldDate: string | null;
+  salePrice: number | null;
+  sellingCosts: number | null;
+  /** Sale price less selling costs less the cost basis. */
+  realizedGain: number | null;
   /** Decimal amount of the latest valuation; null while the value is still the purchase price. */
   valueAnchor: number | null;
   valueAnchorDate: string | null;
@@ -35,6 +41,27 @@ interface UpdateAssetPayload {
   /** Null puts the cost basis back to the purchase price. */
   costBasis?: number | null;
 }
+
+interface SellAssetPayload {
+  /** yyyy-MM-dd */
+  soldDate: string;
+  salePrice: number;
+  sellingCosts?: number;
+}
+
+export const sellAsset = async ({
+  accountId,
+  payload,
+}: {
+  accountId: string;
+  payload: SellAssetPayload;
+}): Promise<AssetModel> => {
+  return api.post(`/assets/${accountId}/sell`, payload);
+};
+
+export const unsellAsset = async ({ accountId }: { accountId: string }): Promise<AssetModel> => {
+  return api.delete(`/assets/${accountId}/sale`);
+};
 
 export const getAssetByAccountId = async ({ accountId }: { accountId: string }): Promise<AssetModel> => {
   return api.get(`/assets/${accountId}`);

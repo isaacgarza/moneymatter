@@ -6,7 +6,7 @@
  * price); they are read from the log the asset was loaded with, never stored.
  */
 import { type RealEstateCategory, type RecordId } from '@bt/shared/types';
-import { moneyToApiDecimal, moneyToApiDecimalOrNull } from '@common/types/money';
+import { Money, moneyToApiDecimal, moneyToApiDecimalOrNull } from '@common/types/money';
 import type AssetDetails from '@models/asset-details.model';
 import { serializeAccount, type AccountApiResponse } from '@root/serializers/accounts.serializer';
 import { latestValuationOnOrBefore } from '@services/account-valuations/latest-valuation';
@@ -21,6 +21,12 @@ export interface AssetApiResponse {
   purchaseDate: string;
   /** Null: the cost basis is the purchase price. */
   costBasis: number | null;
+  /** Set once the property is sold; the rest of the sale is null while it is owned. */
+  soldDate: string | null;
+  salePrice: number | null;
+  sellingCosts: number | null;
+  /** Sale price less selling costs less the cost basis; null while owned. */
+  realizedGain: number | null;
   valueAnchor: number | null;
   valueAnchorDate: string | null;
   createdAt: string;
@@ -40,6 +46,14 @@ export function serializeAsset(asset: AssetDetails): AssetApiResponse {
     purchasePrice: moneyToApiDecimal(asset.purchasePrice),
     purchaseDate: asset.purchaseDate,
     costBasis: moneyToApiDecimalOrNull(asset.costBasis),
+    soldDate: asset.soldDate,
+    salePrice: moneyToApiDecimalOrNull(asset.salePrice),
+    sellingCosts: moneyToApiDecimalOrNull(asset.sellingCosts),
+    realizedGain: asset.salePrice
+      ? moneyToApiDecimal(
+          asset.salePrice.subtract(asset.sellingCosts ?? Money.zero()).subtract(asset.costBasis ?? asset.purchasePrice),
+        )
+      : null,
     valueAnchor: anchor ? moneyToApiDecimal(anchor.value) : null,
     valueAnchorDate: anchor ? anchor.date : null,
     createdAt: asset.createdAt.toISOString(),

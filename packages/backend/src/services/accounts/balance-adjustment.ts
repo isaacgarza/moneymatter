@@ -12,12 +12,14 @@ import { Money } from '@common/types/money';
 import { t } from '@i18n/index';
 import { NotFoundError, ValidationError } from '@js/errors';
 import { getAccountById } from '@models/accounts.model';
+import AssetDetails from '@models/asset-details.model';
 import type Transactions from '@models/transactions.model';
 import { getUserDefaultCategory } from '@models/users.model';
 import { setAccountValuation } from '@services/account-valuations/account-valuations.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { createTransaction } from '@services/transactions/create-transaction';
 import { format } from 'date-fns';
+import { Op } from 'sequelize';
 
 interface AdjustAccountBalanceParams {
   userId: number;
@@ -113,6 +115,9 @@ export const adjustAccountBalance = withTransaction(
     // the valuation log (and restarts a vehicle's depreciation curve). No transaction is written,
     // and a backdated value is kept even when it equals today's balance.
     if (isAssetCategory(account.accountCategory)) {
+      const sold = await AssetDetails.count({ where: { accountId, soldDate: { [Op.ne]: null } } });
+      if (sold) throw new ValidationError({ message: t({ key: 'assets.soldNoValuation' }) });
+
       const { derivedValue } = await setAccountValuation({
         account,
         date: format(time ?? new Date(), 'yyyy-MM-dd'),

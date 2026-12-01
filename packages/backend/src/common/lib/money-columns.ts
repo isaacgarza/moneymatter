@@ -64,6 +64,8 @@ export const MONEY_COLUMNS: readonly MoneyColumnSpec[] = [
   { table: 'Transactions', column: 'paymentAmount' },
   { table: 'AssetDetails', column: 'purchasePrice' },
   { table: 'AssetDetails', column: 'costBasis' },
+  { table: 'AssetDetails', column: 'salePrice' },
+  { table: 'AssetDetails', column: 'sellingCosts' },
 ];
 
 export interface MoneyJsonFieldSpec {

@@ -880,7 +880,12 @@
     "eventNotFound": "Venture event not found"
   },
   "assets": {
-    "notFound": "Asset not found"
+    "notFound": "Asset not found",
+    "alreadySold": "This property is already sold.",
+    "notSold": "This property is not sold.",
+    "saleDateOutOfRange": "The sale date must be between the later of the purchase and the last valuation, and today.",
+    "soldNoValuation": "A sold property takes no new value. Undo the sale first.",
+    "saleEntryUseUnsell": "The sale entry cannot be deleted on its own. Undo the sale instead."
   },
   "vehicles": {
     "notFound": "Vehicle not found"

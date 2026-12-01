@@ -1,5 +1,6 @@
 import {
   ACCOUNT_CATEGORIES,
+  ACCOUNT_STATUSES,
   ACCOUNT_VALUATION_SOURCES,
   asDecimal,
   TRANSACTION_TYPES,
@@ -340,6 +341,101 @@ describe('Real estate assets', () => {
 
       // Reading the account list refreshes every vehicle; the house must come through untouched.
       expect(await balanceOf(house.accountId)).toBe(300_000);
+    });
+  });
+
+  describe('Selling', () => {
+    const soldOn = day(subDays(new Date(), 5));
+
+    const accountOf = async (accountId: string) =>
+      (await helpers.getAccounts()).find((account) => account.id === accountId)!;
+
+    it('zeroes the value from the sale day, keeps the sale details and archives the account', async () => {
+      const asset = await createHouse();
+      await helpers.setAssetValue({ accountId: asset.accountId, value: 340_000, time: subDays(new Date(), 30) });
+
+      const sold = await helpers.sellAsset({
+        accountId: asset.accountId,
+        soldDate: soldOn,
+        salePrice: 360_000,
+        sellingCosts: 10_000,
+        raw: true,
+      });
+
+      expect(sold).toMatchObject({ soldDate: soldOn, salePrice: 360_000, sellingCosts: 10_000 });
+      // 360,000 - 10,000 - the purchase price, as no cost basis is set.
+      expect(sold.realizedGain).toBe(50_000);
+      expect(sold.account!.currentBalance).toBe(0);
+
+      const account = await accountOf(asset.accountId);
+      expect(account.status).toBe(ACCOUNT_STATUSES.archived);
+      expect(Number(account.currentBalance)).toBe(0);
+
+      const log = await helpers.getAccountValuations({ accountId: asset.accountId, raw: true });
+      expect(log[0]).toMatchObject({ date: soldOn, value: 0, source: ACCOUNT_VALUATION_SOURCES.sale });
+    });
+
+    it('measures the gain against the cost basis when one is set', async () => {
+      const asset = await createHouse();
+      await helpers.updateAsset({ accountId: asset.accountId, costBasis: 200_000, raw: true });
+
+      const sold = await helpers.sellAsset({
+        accountId: asset.accountId,
+        soldDate: soldOn,
+        salePrice: 320_000,
+        raw: true,
+      });
+
+      expect(sold.sellingCosts).toBe(0);
+      expect(sold.realizedGain).toBe(120_000);
+    });
+
+    it('refuses a date before the purchase or the last valuation, a future date and a second sale', async () => {
+      const asset = await createHouse();
+      await helpers.setAssetValue({ accountId: asset.accountId, value: 340_000, time: subDays(new Date(), 30) });
+      const sell = (soldDate: string) =>
+        helpers.sellAsset({ accountId: asset.accountId, soldDate, salePrice: 350_000, raw: false });
+
+      expect((await sell(day(subYears(new Date(), 10)))).statusCode).toBe(422);
+      expect((await sell(day(subDays(new Date(), 40)))).statusCode).toBe(422);
+      expect((await sell(day(subDays(new Date(), -2)))).statusCode).toBe(422);
+      expect((await helpers.getAsset({ accountId: asset.accountId, raw: true })).soldDate).toBeNull();
+
+      expect((await sell(soldOn)).statusCode).toBe(200);
+      expect((await sell(soldOn)).statusCode).toBe(422);
+    });
+
+    it('takes no new value and keeps its sale entry until the sale is undone', async () => {
+      const asset = await createHouse();
+      await helpers.sellAsset({ accountId: asset.accountId, soldDate: soldOn, salePrice: 350_000, raw: true });
+
+      const valueAfter = await helpers.balanceAdjustment({
+        id: asset.accountId,
+        payload: { targetBalance: asDecimal(400_000) },
+        raw: false,
+      });
+      expect(valueAfter.statusCode).toBe(422);
+
+      const [saleEntry] = await helpers.getAccountValuations({ accountId: asset.accountId, raw: true });
+      const deleted = await helpers.deleteAccountValuation({ id: saleEntry!.id, raw: false });
+      expect(deleted.statusCode).toBe(422);
+      expect((await accountOf(asset.accountId)).status).toBe(ACCOUNT_STATUSES.archived);
+    });
+
+    it('brings the value, the status and an empty sale back when undone', async () => {
+      const asset = await createHouse();
+      await helpers.setAssetValue({ accountId: asset.accountId, value: 340_000, time: subDays(new Date(), 30) });
+      await helpers.sellAsset({ accountId: asset.accountId, soldDate: soldOn, salePrice: 350_000, raw: true });
+
+      const unsold = await helpers.unsellAsset({ accountId: asset.accountId, raw: true });
+
+      expect(unsold).toMatchObject({ soldDate: null, salePrice: null, sellingCosts: null, realizedGain: null });
+      expect(unsold.account!.currentBalance).toBe(340_000);
+      expect((await accountOf(asset.accountId)).status).toBe(ACCOUNT_STATUSES.active);
+      expect(await helpers.getAccountValuations({ accountId: asset.accountId, raw: true })).toHaveLength(1);
+
+      const again = await helpers.unsellAsset({ accountId: asset.accountId, raw: false });
+      expect(again.statusCode).toBe(422);
     });
   });
 

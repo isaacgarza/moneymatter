@@ -46,6 +46,30 @@ export async function updateAsset<R extends boolean | undefined = undefined>({
   return makeRequest<AssetApiResponse, R>({ method: 'patch', url: `/assets/${accountId}`, payload, raw });
 }
 
+export async function sellAsset<R extends boolean | undefined = undefined>({
+  accountId,
+  raw,
+  ...payload
+}: {
+  accountId: string;
+  soldDate: string;
+  salePrice: number;
+  sellingCosts?: number;
+  raw?: R;
+}) {
+  return makeRequest<AssetApiResponse, R>({ method: 'post', url: `/assets/${accountId}/sell`, payload, raw });
+}
+
+export async function unsellAsset<R extends boolean | undefined = undefined>({
+  accountId,
+  raw,
+}: {
+  accountId: string;
+  raw?: R;
+}) {
+  return makeRequest<AssetApiResponse, R>({ method: 'delete', url: `/assets/${accountId}/sale`, raw });
+}
+
 /** An asset's value on a date is a valuation: a balance adjustment on its account writes one. */
 export async function setAssetValue({
   accountId,

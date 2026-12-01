@@ -83,7 +83,8 @@
       "createVehicle": "Додати транспортний засіб",
       "editVehicle": "Редагувати транспортний засіб",
       "createProperty": "Додати нерухомість",
-      "editProperty": "Редагувати нерухомість"
+      "editProperty": "Редагувати нерухомість",
+      "sellProperty": "Продати нерухомість"
     },
     "accountLinks": {
       "securedBy": "Забезпечено",
@@ -145,7 +146,8 @@
       "label": "Джерело",
       "manual": "Моя цифра",
       "appraisal": "Оцінка експерта",
-      "estimate": "Орієнтовна оцінка"
+      "estimate": "Орієнтовна оцінка",
+      "sale": "Продаж"
     },
     "aiFeatures": {
       "categorization": {

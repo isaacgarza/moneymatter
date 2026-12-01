@@ -280,6 +280,19 @@
         "error": "Не вдалося оновити нерухомість"
       }
     },
+    "sellProperty": {
+      "hint": "Нерухомість виходить із вашого чистого капіталу з дати продажу. Гроші, які ви отримали, внесіть на один зі своїх рахунків самостійно.",
+      "soldDateLabel": "Дата продажу",
+      "salePriceLabel": "Ціна продажу",
+      "sellingCostsLabel": "Витрати на продаж",
+      "sellingCostsPlaceholder": "Немає",
+      "submitButton": "Записати продаж",
+      "submitButtonLoading": "Зберігаю...",
+      "notifications": {
+        "success": "Продаж записано",
+        "error": "Не вдалося записати продаж"
+      }
+    },
     "loan": {
       "nameLabel": "Назва кредиту",
       "namePlaceholder": "напр. Основна іпотека",
