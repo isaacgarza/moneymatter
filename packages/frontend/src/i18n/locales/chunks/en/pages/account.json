@@ -370,7 +370,8 @@
       },
       "costsAndRent": {
         "title": "Costs and rent",
-        "empty": "No recurring costs or rent are attached to this property. Attach a subscription or bill, such as property tax, insurance or rent.",
+        "empty": "No recurring costs or rent are attached to this property. Add one, such as property tax, insurance or rent, or attach an existing subscription or bill.",
+        "add": "Add rent or cost",
         "linkPlaceholder": "Attach a recurring payment",
         "yearlyCost": "Costs per year",
         "yearlyRent": "Rent per year",

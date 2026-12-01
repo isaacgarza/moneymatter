@@ -24,6 +24,8 @@ export interface QuickAddFormState {
   logo: LogoSelection | null;
   /** Not rendered by the dialog; carried by prefill flows (e.g. a discovered candidate's account). */
   accountId: string | null;
+  /** Not rendered by the dialog; set when it is opened from a property's page, to attach the new subscription to it. */
+  assetAccountId?: string | null;
 }
 
 type QuickAddPayload = Parameters<typeof createSubscription>[0];
@@ -57,6 +59,7 @@ export const buildQuickAddPayload = ({ form, now }: { form: QuickAddFormState; n
       ? { maxOccurrences: form.maxOccurrences }
       : {}),
     ...(form.accountId ? { accountId: form.accountId as QuickAddPayload['accountId'] } : {}),
+    ...(form.assetAccountId ? { assetAccountId: form.assetAccountId as QuickAddPayload['assetAccountId'] } : {}),
     // Seeded so a later bank import links to this subscription without extra setup.
     // autoRecord stays off (its default): the API rejects it alongside matching rules.
     matchingRules: { rules: [{ field: 'note', operator: 'contains_any', value: [name] }] },

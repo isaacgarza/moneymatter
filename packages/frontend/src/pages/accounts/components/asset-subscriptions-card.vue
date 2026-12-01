@@ -133,6 +133,17 @@
         </Select.SelectContent>
       </Select.Select>
 
+      <UiButton v-if="isOwner" variant="outline" size="sm" @click="isAddDialogOpen = true">
+        <PlusIcon class="size-4" />
+        {{ $t('pages.propertyDetails.costsAndRent.add') }}
+      </UiButton>
+
+      <QuickAddSubscriptionDialog
+        v-if="isOwner"
+        v-model:open="isAddDialogOpen"
+        :prefill="{ assetAccountId, expectedCurrencyCode: currencyCode }"
+      />
+
       <SuggestedMatchesDialog
         v-if="linkTarget"
         v-model:open="isLinkDialogOpen"
@@ -155,17 +166,18 @@ import { NotificationType, useNotificationCenter } from '@/components/notificati
 import { useFormatCurrency } from '@/composable';
 import { useInvalidateSubscriptionQueries, useSubscriptionsList } from '@/composable/data-queries/subscriptions';
 import { captureException } from '@/lib/sentry';
+import QuickAddSubscriptionDialog from '@/pages/planned/subscriptions/components/quick-add-subscription-dialog.vue';
 import SuggestedMatchesDialog from '@/pages/planned/subscriptions/components/suggested-matches-dialog.vue';
 import { formatFrequency } from '@/pages/planned/subscriptions/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { type RecordId, TRANSACTION_TYPES } from '@bt/shared/types';
-import { LinkIcon, XIcon } from '@lucide/vue';
+import { LinkIcon, PlusIcon, XIcon } from '@lucide/vue';
 import { useMutation, useQuery } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
-const props = defineProps<{ assetAccountId: string; isOwner: boolean }>();
+const props = defineProps<{ assetAccountId: string; currencyCode: string; isOwner: boolean }>();
 
 const { t } = useI18n();
 const { addNotification } = useNotificationCenter();
@@ -191,6 +203,8 @@ const hasRules = (item: SubscriptionListItem) => (item.matchingRules?.rules?.len
 // Rent that nothing matches and nothing records has to be linked by hand every month.
 const needsMatchingRules = (item: SubscriptionListItem) =>
   props.isOwner && item.transactionType === TRANSACTION_TYPES.income && !item.autoRecord && !hasRules(item);
+
+const isAddDialogOpen = ref(false);
 
 const linkTarget = ref<SubscriptionListItem | null>(null);
 const isLinkDialogOpen = ref(false);
