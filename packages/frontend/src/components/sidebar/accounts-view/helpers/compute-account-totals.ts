@@ -1,12 +1,6 @@
-import {
-  ACCOUNT_STATUSES,
-  type AccountModel,
-  type AccountSectionId,
-  type NetWorthFilter,
-  getAccountSection,
-} from '@bt/shared/types';
+import { type AccountModel, type AccountSectionId, type NetWorthFilter, getAccountSection } from '@bt/shared/types';
 
-import { type GroupBaseTotal, accountBaseBalance, isConvertedAccount } from './account-totals';
+import { type GroupBaseTotal, accountBaseBalance, isConvertedAccount, isCountedAccount } from './account-totals';
 
 export interface NetWorthTotals extends GroupBaseTotal {
   /** Positive banking balances. Vehicles are reported by their own section. */
@@ -27,10 +21,6 @@ export interface AccountTotals {
 }
 
 const emptyTotal = (): GroupBaseTotal => ({ total: 0, isApprox: false });
-
-/** Accounts a roll-up counts: active and owned by the user. Shared-in accounts are someone else's. */
-export const isCountedAccount = ({ account }: { account: AccountModel }): boolean =>
-  account.status === ACCOUNT_STATUSES.active && account.share?.isOwner !== false;
 
 /**
  * The one account roll-up. Every surface that shows a per-section total or a net worth reads this,

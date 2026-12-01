@@ -1,6 +1,6 @@
 import type { AccountGroups } from '@/common/types/models';
 import { computeAccountDisplayBalances } from '@/common/utils/account-balance';
-import { AccountModel } from '@bt/shared/types';
+import { ACCOUNT_STATUSES, AccountModel } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -8,6 +8,7 @@ import {
   collectGroupAccounts,
   flattenAccounts,
   isConvertedAccount,
+  isCountedAccount,
   sumAccountsBaseBalance,
 } from './account-totals';
 
@@ -20,8 +21,11 @@ const makeAccount = (partial: {
   creditLimit?: number;
   refCreditLimit?: number;
   currencyCode?: string;
+  status?: AccountModel['status'];
+  share?: AccountModel['share'];
 }): AccountModel =>
   ({
+    status: ACCOUNT_STATUSES.active,
     currentBalance: 0,
     refCurrentBalance: 0,
     creditLimit: 0,
@@ -106,6 +110,42 @@ describe('sumAccountsBaseBalance', () => {
     });
 
     expect(result.isApprox).toBe(false);
+  });
+
+  it('skips archived and shared-in accounts, the same ones every section total skips', () => {
+    const result = sumAccountsBaseBalance({
+      accounts: [
+        makeAccount({ refCurrentBalance: 100 }),
+        makeAccount({ refCurrentBalance: 5000, status: ACCOUNT_STATUSES.archived }),
+        makeAccount({
+          refCurrentBalance: 7000,
+          currencyCode: 'EUR',
+          share: { isOwner: false } as AccountModel['share'],
+        }),
+      ],
+      baseCurrencyCode: 'USD',
+      includeCreditLimit: false,
+    });
+
+    expect(result.total).toBe(100);
+    // The skipped EUR account must not mark the total approximate either.
+    expect(result.isApprox).toBe(false);
+  });
+});
+
+describe('isCountedAccount', () => {
+  it('counts an active owned account, including one with no share info', () => {
+    expect(isCountedAccount({ account: makeAccount({}) })).toBe(true);
+    expect(isCountedAccount({ account: makeAccount({ share: { isOwner: true } as AccountModel['share'] }) })).toBe(
+      true,
+    );
+  });
+
+  it('does not count an archived account or one shared in from someone else', () => {
+    expect(isCountedAccount({ account: makeAccount({ status: ACCOUNT_STATUSES.archived }) })).toBe(false);
+    expect(isCountedAccount({ account: makeAccount({ share: { isOwner: false } as AccountModel['share'] }) })).toBe(
+      false,
+    );
   });
 });
 

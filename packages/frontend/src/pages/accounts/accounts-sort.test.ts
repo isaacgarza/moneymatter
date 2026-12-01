@@ -1,5 +1,5 @@
 import type { AccountGroups } from '@/common/types/models';
-import type { AccountModel } from '@bt/shared/types';
+import { ACCOUNT_STATUSES, type AccountModel } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 
 import { type AccountsListItem, defaultSortDirection, groupBaseValue, sortItems, sortMixed } from './accounts-sort';
@@ -24,6 +24,7 @@ const makeAccount = ({
   ({
     id,
     name,
+    status: ACCOUNT_STATUSES.active,
     currentBalance,
     refCurrentBalance,
     creditLimit,
