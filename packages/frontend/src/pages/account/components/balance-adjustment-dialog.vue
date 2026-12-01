@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import {
   ACCOUNT_CATEGORIES,
   ACCOUNT_VALUATION_SOURCES,
+  ACCOUNT_VALUATION_USER_SOURCES,
   AccountModel,
   isAssetCategory,
   isRealEstateCategory,
@@ -64,7 +65,7 @@ const direction = ref<'income' | 'expense'>('income');
 const hasSource = computed(() => isRealEstateCategory(props.account.accountCategory));
 const source = ref(ACCOUNT_VALUATION_SOURCES.manual);
 const sourceOptions = computed(() =>
-  Object.values(ACCOUNT_VALUATION_SOURCES).map((value) => ({ value, label: t(`common.valuationSources.${value}`) })),
+  ACCOUNT_VALUATION_USER_SOURCES.map((value) => ({ value, label: t(`common.valuationSources.${value}`) })),
 );
 const selectedSource = computed(() => sourceOptions.value.find((option) => option.value === source.value) ?? null);
 

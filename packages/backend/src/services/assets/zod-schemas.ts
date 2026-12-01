@@ -73,4 +73,13 @@ export const updateAssetBodySchema = z
   })
   .strict();
 
+/** Body of `POST /assets/:accountId/sell`: the day and price the property sold for, and what selling cost. */
+export const sellAssetBodySchema = z
+  .object({
+    soldDate: z.string().regex(datePattern, 'soldDate must be YYYY-MM-DD'),
+    salePrice: z.number().min(0),
+    sellingCosts: z.number().min(0).optional(),
+  })
+  .strict();
+
 export const assetAccountParamsSchema = z.object({ accountId: recordId() });

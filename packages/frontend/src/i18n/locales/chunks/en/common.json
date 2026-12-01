@@ -83,7 +83,8 @@
       "createVehicle": "Add vehicle",
       "editVehicle": "Edit vehicle",
       "createProperty": "Add property",
-      "editProperty": "Edit property"
+      "editProperty": "Edit property",
+      "sellProperty": "Sell property"
     },
     "accountLinks": {
       "securedBy": "Secured by",
@@ -145,7 +146,8 @@
       "label": "Source",
       "manual": "My figure",
       "appraisal": "Appraisal",
-      "estimate": "Estimate"
+      "estimate": "Estimate",
+      "sale": "Sale"
     },
     "aiFeatures": {
       "categorization": {

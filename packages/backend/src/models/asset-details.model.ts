@@ -55,6 +55,18 @@ export default class AssetDetails extends Model {
   @MoneyField({ allowNull: true })
   declare costBasis: Money | null;
 
+  /** Day the asset was sold; null while it is owned. The valuation log holds a zero entry from this day. */
+  @Column({ type: DataType.DATEONLY, allowNull: true })
+  soldDate!: string | null;
+
+  /** What the buyer paid, in the account's currency; null while owned. */
+  @MoneyField({ allowNull: true })
+  declare salePrice: Money | null;
+
+  /** Costs of selling (agent, legal, taxes paid at sale), in the account's currency; null while owned. */
+  @MoneyField({ allowNull: true })
+  declare sellingCosts: Money | null;
+
   /** Street address of a real estate asset; null for every other subtype. */
   @Column({
     type: DataType.STRING(255),

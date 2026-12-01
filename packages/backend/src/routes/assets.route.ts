@@ -1,5 +1,7 @@
 import createAsset from '@controllers/assets/create-asset';
 import getAsset from '@controllers/assets/get-asset';
+import sellAsset from '@controllers/assets/sell-asset';
+import unsellAsset from '@controllers/assets/unsell-asset';
 import updateAsset from '@controllers/assets/update-asset';
 import { authenticateSession } from '@middlewares/better-auth';
 import { checkBaseCurrencyLock } from '@middlewares/check-base-currency-lock';
@@ -12,5 +14,7 @@ router.use(authenticateSession);
 router.get('/:accountId', getAsset);
 router.post('/', checkBaseCurrencyLock, createAsset);
 router.patch('/:accountId', checkBaseCurrencyLock, updateAsset);
+router.post('/:accountId/sell', checkBaseCurrencyLock, sellAsset);
+router.delete('/:accountId/sale', checkBaseCurrencyLock, unsellAsset);
 
 export default router;

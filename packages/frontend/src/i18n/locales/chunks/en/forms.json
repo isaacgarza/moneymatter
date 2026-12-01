@@ -280,6 +280,19 @@
         "error": "Could not update the property"
       }
     },
+    "sellProperty": {
+      "hint": "The property leaves your net worth from the sale date. Record the money you received in one of your accounts yourself.",
+      "soldDateLabel": "Sale date",
+      "salePriceLabel": "Sale price",
+      "sellingCostsLabel": "Selling costs",
+      "sellingCostsPlaceholder": "None",
+      "submitButton": "Record sale",
+      "submitButtonLoading": "Saving...",
+      "notifications": {
+        "success": "Sale recorded",
+        "error": "Could not record the sale"
+      }
+    },
     "loan": {
       "nameLabel": "Loan name",
       "namePlaceholder": "e.g. Primary mortgage",

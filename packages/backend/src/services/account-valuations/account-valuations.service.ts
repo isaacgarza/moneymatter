@@ -7,7 +7,7 @@ import {
 import { moneyToApiDecimal, type Money } from '@common/types/money';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
-import { NotFoundError } from '@js/errors';
+import { NotFoundError, ValidationError } from '@js/errors';
 import AccountValuations from '@models/account-valuations.model';
 import Accounts from '@models/accounts.model';
 import AssetDetails from '@models/asset-details.model';
@@ -96,6 +96,9 @@ export const deleteAccountValuation = withTransaction(
       query: AccountValuations.findOne({ where: { id, userId } }),
       message: t({ key: 'accountValuations.notFound' }),
     });
+    if (valuation.source === ACCOUNT_VALUATION_SOURCES.sale) {
+      throw new ValidationError({ message: t({ key: 'assets.saleEntryUseUnsell' }) });
+    }
     const { accountId } = valuation;
     await valuation.destroy();
     await refreshDerivedValue({ accountId });

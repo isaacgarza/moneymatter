@@ -1,4 +1,4 @@
-import { RESOURCE_TYPES, type SharePermission, isRealEstateCategory } from '@bt/shared/types';
+import { RESOURCE_TYPES, SHARE_PERMISSIONS, type SharePermission, isRealEstateCategory } from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { NotFoundError } from '@js/errors';
 import AccountValuations from '@models/account-valuations.model';
@@ -36,5 +36,18 @@ export const findRealEstateOrThrow = async ({
   const asset = await AssetDetails.findOne({ where: { accountId }, include: ASSET_RESPONSE_INCLUDE });
   if (!asset || !isRealEstateCategory(asset.account?.accountCategory)) throw notFound;
 
+  return asset;
+};
+
+/** `findRealEstateOrThrow` for a change only the owner may make: a shared-in account is not found. */
+export const findOwnedRealEstateOrThrow = async ({
+  userId,
+  accountId,
+}: {
+  userId: number;
+  accountId: string;
+}): Promise<AssetDetails> => {
+  const asset = await findRealEstateOrThrow({ userId, accountId, permission: SHARE_PERMISSIONS.read });
+  if (asset.userId !== userId) throw new NotFoundError({ message: t({ key: 'assets.notFound' }) });
   return asset;
 };

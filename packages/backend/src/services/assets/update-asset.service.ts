@@ -1,12 +1,10 @@
 import { SHARE_PERMISSIONS } from '@bt/shared/types';
 import { roundToCurrency } from '@common/lib/currency-precision';
 import { Money } from '@common/types/money';
-import { t } from '@i18n/index';
-import { NotFoundError } from '@js/errors';
 import Accounts from '@models/accounts.model';
 import { withTransaction } from '@services/common/with-transaction';
 
-import { findRealEstateOrThrow } from './helpers';
+import { findOwnedRealEstateOrThrow, findRealEstateOrThrow } from './helpers';
 
 interface UpdateAssetParams {
   userId: number;
@@ -23,8 +21,7 @@ interface UpdateAssetParams {
  * anchored to them.
  */
 const updateAssetImpl = async ({ userId, accountId, name, address, costBasis }: UpdateAssetParams) => {
-  const asset = await findRealEstateOrThrow({ userId, accountId, permission: SHARE_PERMISSIONS.read });
-  if (asset.userId !== userId) throw new NotFoundError({ message: t({ key: 'assets.notFound' }) });
+  const asset = await findOwnedRealEstateOrThrow({ userId, accountId });
 
   if (address !== undefined) await asset.update({ address });
   if (costBasis !== undefined) {

@@ -33,8 +33,14 @@
           v-if="isOwner"
           class="absolute top-5 right-5 z-10 flex flex-wrap justify-end gap-2 @md/property:top-6 @md/property:right-6"
         >
-          <UiButton variant="outline" @click="isValueOpen = true">
+          <UiButton v-if="!asset.soldDate" variant="outline" @click="isValueOpen = true">
             {{ $t('pages.propertyDetails.updateValueButton') }}
+          </UiButton>
+          <UiButton v-if="!asset.soldDate" variant="outline" @click="isSellOpen = true">
+            {{ $t('pages.propertyDetails.sellButton') }}
+          </UiButton>
+          <UiButton v-else variant="outline" :disabled="undoSaleMutation.isPending.value" @click="undoSale">
+            {{ $t('pages.propertyDetails.undoSaleButton') }}
           </UiButton>
           <UiButton variant="outline" @click="isEditOpen = true">
             {{ $t('pages.propertyDetails.editButton') }}
@@ -91,7 +97,10 @@
                   })
                 }}
               </span>
-              <span class="text-muted-foreground text-xs">
+              <span v-if="asset.soldDate" class="text-muted-foreground text-xs">
+                {{ $t('pages.propertyDetails.soldOn', { date: formatDisplayDate(asset.soldDate) }) }}
+              </span>
+              <span v-else class="text-muted-foreground text-xs">
                 {{ $t('pages.propertyDetails.sincePurchased', { date: formatDisplayDate(asset.purchaseDate) }) }}
               </span>
             </div>
@@ -170,6 +179,18 @@
               }}{{ formatAmountByCurrencyCode({ amount: Math.abs(gainOnCost), currencyCode }) }}
             </DetailRow>
           </template>
+          <template v-if="asset.soldDate && asset.salePrice !== null">
+            <DetailRow :label="$t('pages.propertyDetails.salePrice')">
+              {{ formatAmountByCurrencyCode({ amount: asset.salePrice, currencyCode }) }}
+            </DetailRow>
+            <DetailRow v-if="asset.sellingCosts" :label="$t('pages.propertyDetails.sellingCosts')">
+              {{ formatAmountByCurrencyCode({ amount: asset.sellingCosts, currencyCode }) }}
+            </DetailRow>
+            <DetailRow v-if="asset.realizedGain !== null" :label="$t('pages.propertyDetails.realizedGain')">
+              {{ asset.realizedGain >= 0 ? '+' : '-'
+              }}{{ formatAmountByCurrencyCode({ amount: Math.abs(asset.realizedGain), currencyCode }) }}
+            </DetailRow>
+          </template>
         </DetailsCard>
       </section>
 
@@ -181,6 +202,8 @@
         :readonly="!isOwner"
         copy-prefix="pages.propertyDetails.valuationHistory"
       />
+
+      <SellPropertyDialog v-if="isOwner && isSellOpen" :asset="asset" @close="isSellOpen = false" />
 
       <BalanceAdjustmentDialog v-if="isOwner && isValueOpen" :account="asset.account" @close="onValueClosed" />
 
@@ -201,13 +224,14 @@
 </template>
 
 <script setup lang="ts">
-import { getAssetByAccountId } from '@/api/assets';
+import { getAssetByAccountId, unsellAsset } from '@/api/assets';
 import { VUE_QUERY_CACHE_KEYS, VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
 import SecuredLoansCard from '@/components/account-links/secured-loans-card.vue';
 import AccountLogo from '@/components/common/account-logo.vue';
 import PageWrapper from '@/components/common/page-wrapper.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import EditPropertyDialog from '@/components/dialogs/edit-property-dialog.vue';
+import SellPropertyDialog from '@/components/dialogs/sell-property-dialog.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
@@ -224,7 +248,7 @@ import { isValuationStale } from '@/pages/accounts/utils/valuation-staleness';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useAccountsStore, useCurrenciesStore } from '@/stores';
 import { ArrowDownRightIcon, ArrowUpRightIcon, HouseIcon, Trash2Icon, TriangleAlertIcon } from '@lucide/vue';
-import { useQuery, useQueryClient } from '@tanstack/vue-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { format, parseISO } from 'date-fns';
 import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
@@ -285,12 +309,15 @@ const changeDirection = computed<'up' | 'down'>(() => (changeAmount.value >= 0 ?
 
 // The value is as old as its latest valuation, or the purchase when none was ever entered.
 const isValueStale = computed(() =>
-  asset.value ? isValuationStale({ lastValuedOn: asset.value.valueAnchorDate ?? asset.value.purchaseDate }) : false,
+  asset.value && !asset.value.soldDate
+    ? isValuationStale({ lastValuedOn: asset.value.valueAnchorDate ?? asset.value.purchaseDate })
+    : false,
 );
 
 const formatDisplayDate = (iso: string) => format(parseISO(iso), 'MMM d, yyyy');
 
 const isValueOpen = ref(false);
+const isSellOpen = ref(false);
 const isEditOpen = ref(false);
 const isDeleteOpen = ref(false);
 
@@ -298,6 +325,20 @@ const invalidateAssetData = () =>
   queryClient.invalidateQueries({
     predicate: (q) => (q.queryKey as string[]).includes(VUE_QUERY_GLOBAL_PREFIXES.transactionChange),
   });
+
+const undoSaleMutation = useMutation({ mutationFn: unsellAsset });
+
+const undoSale = async () => {
+  if (!asset.value) return;
+  try {
+    await undoSaleMutation.mutateAsync({ accountId: asset.value.accountId });
+    addNotification({ text: t('pages.propertyDetails.undoSaleSuccess'), type: NotificationType.success });
+    invalidateAssetData();
+  } catch (error) {
+    addNotification({ text: t('pages.propertyDetails.undoSaleError'), type: NotificationType.error });
+    captureException({ error, context: { source: 'propertyUndoSale', accountId: asset.value.accountId } });
+  }
+};
 
 const onValueClosed = () => {
   isValueOpen.value = false;
