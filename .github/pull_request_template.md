@@ -18,7 +18,3 @@ migrations are enforced by CI. This list covers what a check cannot decide.
 - [ ] Tests added or updated (new backend endpoints: e2e for happy path, empty state, error case); N/A: <reason>
 - [ ] UI change: screenshots or a short recording attached; N/A: <reason>
 - [ ] Merging is meant to cut a release, or the change is docs, workflows or markdown only
-
-## AI assistance
-
-<!-- None / light / heavy, and which tool. You understand and have run every line in this PR. -->
