@@ -7,14 +7,12 @@ import Accounts from '@models/accounts.model';
 import AssetDetails from '@models/asset-details.model';
 import Balances from '@models/balances.model';
 import VehicleDetails from '@models/vehicle-details.model';
-import { latestValuationOnOrBefore } from '@services/account-valuations/latest-valuation';
+import { computeAssetValue, toAssetValueCurve } from '@services/assets/compute-asset-value';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
 import { getAccessibleAccountIdsForUser } from '@services/sharing/auth/get-accessible-account-ids.service';
-import { format, parseISO } from 'date-fns';
 
-import { computeVehicleValue } from './compute-vehicle-value';
 import { VEHICLE_JOIN } from './helpers';
 import { vehicleOf } from './vehicle-of';
 
@@ -82,23 +80,13 @@ const refreshVehicleValueIfStaleImpl = async ({
     };
   }
 
-  // Depreciation starts from the latest valuation that already holds today; with none, the purchase.
-  const valuation = latestValuationOnOrBefore({
-    valuations: await AccountValuations.findAll({ where: { accountId: asset.accountId } }),
-    asOf: format(now, 'yyyy-MM-dd'),
-  });
-  const anchorValue = valuation ? valuation.value : asset.purchasePrice;
-  const anchorDate = parseISO(valuation ? valuation.date : asset.purchaseDate);
-
   const newValue = await roundToCurrency({
-    money: computeVehicleValue({
-      anchorValue,
-      anchorDate,
+    money: computeAssetValue({
+      purchasePrice: asset.purchasePrice,
+      purchaseDate: asset.purchaseDate,
+      valuations: await AccountValuations.findAll({ where: { accountId: asset.accountId } }),
+      curve: toAssetValueCurve(vehicle),
       asOf: now,
-      vehicleClass: vehicle.vehicleClass,
-      preset: vehicle.depreciationPreset,
-      customAnnualRatePct: vehicle.customAnnualRatePct ? Number(vehicle.customAnnualRatePct) : null,
-      salvageFloorPct: Number(vehicle.salvageFloorPct),
     }),
     userId: asset.userId,
     currencyCode: account.currencyCode,

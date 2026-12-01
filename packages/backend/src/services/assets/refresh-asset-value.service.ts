@@ -4,11 +4,11 @@ import AccountValuations from '@models/account-valuations.model';
 import Accounts from '@models/accounts.model';
 import AssetDetails from '@models/asset-details.model';
 import Balances from '@models/balances.model';
-import { latestValuationOnOrBefore } from '@services/account-valuations/latest-valuation';
 import { calculateRefAmount } from '@services/calculate-ref-amount.service';
 import { withTransaction } from '@services/common/with-transaction';
 import { isBaseCurrencyChangeLocked } from '@services/currencies/base-currency-lock';
-import { format } from 'date-fns';
+
+import { computeAssetValue } from './compute-asset-value';
 
 /**
  * Sets the account balance of an asset valued by its log alone to what the log says today: the
@@ -32,13 +32,14 @@ const refreshLogValuedAssetImpl = async ({
   if (await isBaseCurrencyChangeLocked({ userId: asset.userId })) return account.currentBalance;
 
   const now = asOf ?? new Date();
-  const valuation = latestValuationOnOrBefore({
-    valuations: await AccountValuations.findAll({ where: { accountId } }),
-    asOf: format(now, 'yyyy-MM-dd'),
-  });
-
   const value = await roundToCurrency({
-    money: valuation ? valuation.value : asset.purchasePrice,
+    money: computeAssetValue({
+      purchasePrice: asset.purchasePrice,
+      purchaseDate: asset.purchaseDate,
+      valuations: await AccountValuations.findAll({ where: { accountId } }),
+      curve: null,
+      asOf: now,
+    }),
     userId: asset.userId,
     currencyCode: account.currencyCode,
     mode: 'half-up',

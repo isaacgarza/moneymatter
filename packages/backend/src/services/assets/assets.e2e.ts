@@ -172,6 +172,14 @@ describe('Real estate assets', () => {
       expect(await balanceOf(asset.accountId)).toBe(300_000);
     });
 
+    it('ignores a valuation dated before the purchase, as its history does', async () => {
+      const asset = await createHouse();
+
+      await helpers.setAssetValue({ accountId: asset.accountId, value: 250_000, time: subYears(new Date(), 6) });
+
+      expect(await balanceOf(asset.accountId)).toBe(300_000);
+    });
+
     it('lets a later entry replace an earlier one, and ignores an entry dated after today', async () => {
       const asset = await createHouse();
 
