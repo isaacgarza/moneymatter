@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { type SubscriptionDetail, updateSubscription } from '@/api/subscriptions';
-import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import { isBankAccount } from '@/common/utils/bank-row-permissions';
+import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import AccountSelectField from '@/components/fields/account-select-field.vue';
 import Button from '@/components/lib/ui/button/Button.vue';
 import { Callout } from '@/components/lib/ui/callout';
@@ -11,8 +11,8 @@ import { ApiErrorResponseError } from '@/js/errors';
 import { cn } from '@/lib/utils';
 import { useAccountsStore } from '@/stores';
 import { isAssetCategory, isLoanCategory, type AccountModel, type SubscriptionMatchingRule } from '@bt/shared/types';
-import { useMutation } from '@tanstack/vue-query';
 import { HandCoinsIcon, SearchCheckIcon, ZapIcon } from '@lucide/vue';
+import { useMutation } from '@tanstack/vue-query';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -209,7 +209,7 @@ const handleSubmit = () => {
 
       <div v-if="mode === AUTOMATION_MODES.match" class="grid gap-2">
         <p class="text-muted-foreground text-xs">{{ $t('planned.subscriptions.form.matchingRulesDescription') }}</p>
-        <MatchingRulesBuilder v-model="rules" />
+        <MatchingRulesBuilder v-model="rules" :account-id="accountId" />
         <p v-if="isMatchWithoutRules" class="text-muted-foreground text-xs">
           {{ $t('planned.subscriptions.editors.automation.matchNeedsRule') }}
         </p>

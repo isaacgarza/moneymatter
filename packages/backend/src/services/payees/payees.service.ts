@@ -102,6 +102,12 @@ interface ListPayeesParams {
    * returns 404 to keep the param from leaking other users' resources.
    */
   accountId?: string;
+  /**
+   * With `accountId`: list only the payees that appear on that account's
+   * transactions, with stats scoped to it. A subscription's payee rule offers
+   * these, so the choices are what the account actually saw.
+   */
+  usedOnAccountOnly?: boolean;
 }
 
 interface PayeeListRow {
@@ -145,6 +151,7 @@ export const listPayees = withTransaction(
     sortBy = 'transactionCount',
     sortDir = 'desc',
     accountId,
+    usedOnAccountOnly = false,
   }: ListPayeesParams): Promise<PayeeListRow[]> => {
     let scopedUserId = userId;
     // Only set for a NON-owner recipient scoping to a shared account: their stats
@@ -163,7 +170,7 @@ export const listPayees = withTransaction(
         throw new NotFoundError({ message: t({ key: 'accounts.accountNotFoundForTransaction' }) });
       }
       scopedUserId = access.isOwner ? userId : access.ownerUserId!;
-      if (!access.isOwner) {
+      if (!access.isOwner || usedOnAccountOnly) {
         statsAccountId = accountId;
       }
     }
@@ -199,7 +206,7 @@ export const listPayees = withTransaction(
       `
       SELECT p.id
         FROM "Payees" p
-        LEFT JOIN (
+        ${usedOnAccountOnly ? 'INNER' : 'LEFT'} JOIN (
           SELECT t."payeeId",
                  COUNT(*) AS "transactionCount",
                  SUM(

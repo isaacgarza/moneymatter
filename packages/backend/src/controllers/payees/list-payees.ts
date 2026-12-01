@@ -21,6 +21,12 @@ const schema = z.object({
       // on shared accounts so it resolves to the same namespace that the
       // backend write paths validate against.
       accountId: recordId().optional(),
+      // Only the payees seen on `accountId`'s transactions. Meaningless without an account.
+      usedOnAccount: z.enum(['true']).optional(),
+    })
+    .refine((query) => query.usedOnAccount === undefined || query.accountId !== undefined, {
+      message: 'usedOnAccount needs accountId',
+      path: ['usedOnAccount'],
     })
     .optional(),
 });
@@ -34,6 +40,7 @@ export default createController(schema, async ({ user, query }) => {
     sortBy: query?.sortBy,
     sortDir: query?.sortDir,
     accountId: query?.accountId,
+    usedOnAccountOnly: query?.usedOnAccount === 'true',
   });
   return { data: rows.map((row) => serializePayeeWithStats(row)) };
 });

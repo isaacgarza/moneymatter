@@ -34,6 +34,12 @@ const accountRule = ({ value }: { value: string | number }): SubscriptionMatchin
   value,
 });
 
+const payeeRule = ({ value }: { value: string }): SubscriptionMatchingRule => ({
+  field: 'payeeId',
+  operator: 'equals',
+  value,
+});
+
 describe('deriveAutomationMode', () => {
   it('returns manual when nothing is configured', () => {
     expect(deriveAutomationMode({ autoRecord: false, rules: [] })).toBe(AUTOMATION_MODES.manual);
@@ -99,6 +105,13 @@ describe('filterEmptyMatchingRules', () => {
   it('keeps filled scalar rules', () => {
     const rules = [transactionTypeRule({ value: TRANSACTION_TYPES.expense }), accountRule({ value: ACCOUNT_ID })];
     expect(filterEmptyMatchingRules({ rules })).toEqual(rules);
+  });
+
+  it('drops a payee rule that has no payee yet and keeps one that has', () => {
+    const chosen = payeeRule({ value: '00000000-0000-0000-0000-0000000000bb' });
+
+    expect(filterEmptyMatchingRules({ rules: [payeeRule({ value: '' })] })).toEqual([]);
+    expect(filterEmptyMatchingRules({ rules: [payeeRule({ value: '' }), chosen] })).toEqual([chosen]);
   });
 
   it('preserves order and only removes the empty entries', () => {

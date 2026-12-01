@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AccountSelectField from '@/components/fields/account-select-field.vue';
 import InputField from '@/components/fields/input-field.vue';
+import PayeeSelectField from '@/components/fields/payee-select-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import Button from '@/components/lib/ui/button/Button.vue';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
@@ -17,6 +18,8 @@ const { t } = useI18n();
 
 const props = defineProps<{
   modelValue: SubscriptionMatchingRule[];
+  /** The subscription's own account: the payee rule suggests the payees seen on it. */
+  accountId?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -35,9 +38,20 @@ const getSelectedCurrency = ({ rule }: { rule: SubscriptionMatchingRule }) => {
 const FIELD_OPTIONS = computed(() => [
   { label: t('planned.subscriptions.rules.fieldOptions.note'), value: 'note' },
   { label: t('planned.subscriptions.rules.fieldOptions.amount'), value: 'amount' },
+  { label: t('planned.subscriptions.rules.fieldOptions.payee'), value: 'payeeId' },
+]);
+
+// The subscription's own type and account already limit what it matches, so new rules do not offer
+// them. A rule saved earlier with one keeps its field in its own list so it stays visible and editable.
+const LEGACY_FIELD_OPTIONS = computed(() => [
   { label: t('planned.subscriptions.rules.fieldOptions.transactionType'), value: 'transactionType' },
   { label: t('planned.subscriptions.rules.fieldOptions.account'), value: 'accountId' },
 ]);
+
+const fieldOptionsFor = ({ rule }: { rule: SubscriptionMatchingRule }) => {
+  const legacy = LEGACY_FIELD_OPTIONS.value.find((option) => option.value === rule.field);
+  return legacy ? [...FIELD_OPTIONS.value, legacy] : FIELD_OPTIONS.value;
+};
 
 const TRANSACTION_TYPE_OPTIONS = computed(() => [
   { label: t('planned.subscriptions.rules.transactionTypeOptions.income'), value: TRANSACTION_TYPES.income },
@@ -163,8 +177,8 @@ const updateAmountMax = ({ index, rule, v }: { index: number; rule: Subscription
     <div v-for="(rule, index) in modelValue" :key="index" class="border-border grid gap-2 rounded-lg border p-2.5">
       <div class="flex items-start gap-2">
         <SelectField
-          :model-value="FIELD_OPTIONS.find((o) => o.value === rule.field) ?? null"
-          :values="FIELD_OPTIONS"
+          :model-value="fieldOptionsFor({ rule }).find((o) => o.value === rule.field) ?? null"
+          :values="fieldOptionsFor({ rule })"
           label-key="label"
           value-key="value"
           class="min-w-0 flex-1"
@@ -263,6 +277,16 @@ const updateAmountMax = ({ index, rule, v }: { index: number; rule: Subscription
           :placeholder="$t('planned.subscriptions.editors.automation.selectTransactionType')"
           @update:model-value="(v: any) => v && updateRuleValue({ index, value: v.value })"
         />
+      </template>
+
+      <template v-else-if="rule.field === 'payeeId'">
+        <PayeeSelectField
+          :model-value="typeof rule.value === 'string' && rule.value ? rule.value : null"
+          :label="$t('planned.subscriptions.rules.fieldOptions.payee')"
+          :suggest-for-account-id="accountId"
+          @update:model-value="(payeeId: string | null) => updateRuleValue({ index, value: payeeId ?? '' })"
+        />
+        <p class="text-muted-foreground text-xs">{{ $t('planned.subscriptions.rules.payeeDescription') }}</p>
       </template>
 
       <template v-else-if="rule.field === 'accountId'">

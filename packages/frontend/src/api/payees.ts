@@ -37,6 +37,8 @@ interface ListPayeesParams {
   sortBy?: PayeeSortBy;
   sortDir?: PayeeSortDir;
   accountId?: string;
+  /** With accountId: only the payees seen on that account's transactions. */
+  usedOnAccount?: boolean;
 }
 
 export const loadPayees = async (params: ListPayeesParams = {}): Promise<PayeeWithStats[]> => {
@@ -47,6 +49,7 @@ export const loadPayees = async (params: ListPayeesParams = {}): Promise<PayeeWi
   if (params.sortBy !== undefined) search.set('sortBy', params.sortBy);
   if (params.sortDir !== undefined) search.set('sortDir', params.sortDir);
   if (params.accountId !== undefined) search.set('accountId', params.accountId);
+  if (params.usedOnAccount) search.set('usedOnAccount', 'true');
   const qs = search.toString();
   return api.get(`/payees${qs ? `?${qs}` : ''}`);
 };
@@ -61,12 +64,14 @@ export const loadPayeesByAccount = async ({
   q,
   sortBy,
   sortDir,
+  usedOnAccount,
 }: {
   accountId: string;
   q?: string;
   sortBy?: PayeeSortBy;
   sortDir?: PayeeSortDir;
-}): Promise<PayeeWithStats[]> => loadPayees({ accountId, q, sortBy, sortDir });
+  usedOnAccount?: boolean;
+}): Promise<PayeeWithStats[]> => loadPayees({ accountId, q, sortBy, sortDir, usedOnAccount });
 
 export const loadPayeeById = async ({ id }: { id: string }): Promise<PayeeWithStats> => {
   return api.get(`/payees/${id}`);
