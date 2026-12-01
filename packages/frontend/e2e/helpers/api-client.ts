@@ -278,6 +278,32 @@ export async function createVehicle({
   });
 }
 
+// ─── Real estate ─────────────────────────────────────────────────────
+
+/** POST /assets for a house; returns the new property's account id (the id its page and links use). */
+export async function createProperty({
+  request,
+  name,
+  currencyCode,
+  purchasePrice,
+}: {
+  request: APIRequestContext;
+  name: string;
+  currencyCode: string;
+  purchasePrice: number;
+}): Promise<string> {
+  const result = await apiPost({
+    request,
+    path: '/api/v1/assets',
+    data: { category: 'house', name, currencyCode, purchasePrice, purchaseDate: '2020-12-20' },
+  });
+  const asset = result.response ?? result;
+  if (typeof asset?.accountId !== 'string') {
+    throw new Error(`createProperty: no accountId in ${JSON.stringify(result).slice(0, 200)}`);
+  }
+  return asset.accountId;
+}
+
 // ─── Portfolios ──────────────────────────────────────────────────────
 
 export async function createPortfolio({ request, name }: { request: APIRequestContext; name: string }) {
@@ -646,6 +672,8 @@ export async function createSubscription({
     maxOccurrences?: number | null;
     endDate?: string | null;
     accountId?: string | null;
+    /** The property (real estate account) the subscription is a cost or rent of. */
+    assetAccountId?: string | null;
     categoryId?: string | null;
     notes?: string | null;
   };

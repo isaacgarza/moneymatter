@@ -341,6 +341,104 @@ jobs:
           TEST_RUNNER_IMAGE: bt-e2e-test-runner:ci
         run: npm run test:e2e -w packages/backend -- --shard=${{ matrix.shardIndex }}/${{ env.BACKEND_E2E_SHARD_TOTAL }}
 
+  # Browser tests against the real stack: the self-hosting compose builds both images from this
+  # checkout and serves the app and API on one origin, as a homelab deploy does. Only the specs listed
+  # in PLAYWRIGHT_SPECS run; the rest of packages/frontend/e2e is written for upstream's preview
+  # environments and joins the list once it is known to pass here.
+  frontend-e2e:
+    name: Frontend e2e tests (Playwright)
+    needs: [prepare-dependencies, detect-changes]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HTTP_PORT: 8080
+      PLAYWRIGHT_SPECS: smoke assets
+    steps:
+      - name: Free Disk Space (Ubuntu)
+        uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: prepare-env
+        uses: ./.github/actions/prepare-local-env
+      - name: Install dependencies
+        if: steps.prepare-env.outputs.cache-hit != 'true'
+        run: npm ci --ignore-scripts
+
+      - name: Make stack env file
+        run: |
+          {
+            echo "NODE_ENV=production"
+            echo "BETTER_AUTH_URL=http://localhost:${HTTP_PORT}"
+            echo "AUTH_ORIGIN=http://localhost:${HTTP_PORT}"
+            echo "APPLICATION_JWT_SECRET=$(openssl rand -hex 32)"
+            echo "APP_SESSION_ID_SECRET=$(openssl rand -hex 32)"
+            echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)"
+            echo "APPLICATION_DB_HOST=db"
+            echo "APPLICATION_DB_PORT=5432"
+            echo "APPLICATION_DB_USERNAME=budget_tracker"
+            echo "APPLICATION_DB_PASSWORD=$(openssl rand -hex 16)"
+            echo "APPLICATION_DB_DATABASE=budget_tracker"
+            echo "APPLICATION_DB_DIALECT=postgres"
+            echo "APPLICATION_REDIS_HOST=redis"
+            echo "APPLICATION_HOST=0.0.0.0"
+            echo "APPLICATION_PORT=8081"
+            echo "SKIP_LANDING=true"
+          } > self-hosting/.env
+
+      - name: Build and start the stack
+        run: >-
+          docker compose
+          -f self-hosting/docker-compose.yml
+          -f self-hosting/docker-compose.build.yml
+          up -d --build --wait --wait-timeout 900
+
+      - name: Resolve Playwright version
+        id: playwright-version
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}
+
+      - name: Install Playwright browsers
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+        working-directory: packages/frontend
+
+      - name: Install Playwright OS deps (cache hit)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+        working-directory: packages/frontend
+
+      - name: Run Playwright tests
+        env:
+          CI: true
+          PLAYWRIGHT_BASE_URL: http://localhost:${{ env.HTTP_PORT }}
+          PLAYWRIGHT_API_BASE_URL: http://localhost:${{ env.HTTP_PORT }}
+        run: npm run test:e2e -w packages/frontend -- ${{ env.PLAYWRIGHT_SPECS }}
+
+      - name: Stack logs
+        if: failure()
+        run: docker compose -f self-hosting/docker-compose.yml -f self-hosting/docker-compose.build.yml logs --no-color --tail 300
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: playwright-report
+          path: packages/frontend/playwright-report
+          retention-days: 7
+
   backend-docker-build:
     name: Build backend Docker image
     runs-on: ubuntu-latest
