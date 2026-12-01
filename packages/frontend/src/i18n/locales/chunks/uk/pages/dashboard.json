@@ -15,7 +15,7 @@
       "balanceTrend": {
         "title": "Тренд балансу",
         "balanceTypes": {
-          "total": "Загалом",
+          "netWorth": "Чистий капітал",
           "accounts": "Рахунки",
           "portfolios": "Портфелі",
           "ventures": "Венчури",
@@ -25,7 +25,7 @@
         "tooltip": {
           "accounts": "Рахунки:",
           "portfolios": "Портфелі:",
-          "total": "Загалом:",
+          "netWorth": "Чистий капітал:",
           "ventures": "Венчури:",
           "vehicles": "Нерухомість і транспорт:",
           "loans": "Кредити:"

@@ -21,10 +21,9 @@
       "createManual": "Create manual account"
     },
     "overview": {
-      "totalBalance": "Total balance",
+      "netWorth": "Net worth",
       "assets": "Assets",
       "liabilities": "Liabilities",
-      "vehicles": "Property & vehicles",
       "projected": "Projected {amount} · {count} planned entry through {date} | Projected {amount} · {count} planned entries through {date}"
     },
     "sharedBy": "Shared by {handle}",

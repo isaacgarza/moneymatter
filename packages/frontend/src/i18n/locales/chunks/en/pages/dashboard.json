@@ -15,7 +15,7 @@
       "balanceTrend": {
         "title": "Balance trend",
         "balanceTypes": {
-          "total": "Total",
+          "netWorth": "Net worth",
           "accounts": "Accounts",
           "portfolios": "Portfolios",
           "ventures": "Ventures",
@@ -25,7 +25,7 @@
         "tooltip": {
           "accounts": "Accounts:",
           "portfolios": "Portfolios:",
-          "total": "Total:",
+          "netWorth": "Net worth:",
           "ventures": "Ventures:",
           "vehicles": "Property & vehicles:",
           "loans": "Loans:"

@@ -113,7 +113,7 @@
 
               <ChartTooltipRow
                 total
-                :label="$t('dashboard.widgets.balanceTrend.tooltip.total')"
+                :label="$t('dashboard.widgets.balanceTrend.tooltip.netWorth')"
                 :value="formatTooltipMoney(tooltip.totalBalance)"
               />
 
@@ -248,7 +248,7 @@ type BalanceTypeOption = { value: BalanceTypeValue; label: string };
 
 const selectedBalanceType = ref<BalanceTypeOption>({
   value: 'total',
-  label: t('dashboard.widgets.balanceTrend.balanceTypes.total'),
+  label: t('dashboard.widgets.balanceTrend.balanceTypes.netWorth'),
 });
 const { formatBaseCurrency, getCurrencySymbol } = useFormatCurrency();
 const { baseCurrency } = storeToRefs(useCurrenciesStore());
@@ -482,7 +482,7 @@ const tooltipComponentRows = computed(() =>
 
 const balanceTypeOptions = computed<BalanceTypeOption[]>(() => {
   const options: BalanceTypeOption[] = [
-    { value: 'total', label: t('dashboard.widgets.balanceTrend.balanceTypes.total') },
+    { value: 'total', label: t('dashboard.widgets.balanceTrend.balanceTypes.netWorth') },
     { value: 'accounts', label: t('dashboard.widgets.balanceTrend.balanceTypes.accounts') },
     { value: 'portfolios', label: t('dashboard.widgets.balanceTrend.balanceTypes.portfolios') },
   ];
