@@ -162,6 +162,8 @@ export interface SubscriptionModel extends EntityLogoFields {
   startDate: string;
   endDate: string | null;
   accountId: RecordId | null;
+  /** The property or other asset this subscription is a cost of, or income from; null when none. */
+  assetAccountId: RecordId | null;
   categoryId: RecordId | null;
   /** Payee stamped onto transactions matched or booked by this subscription,
    *  unless the transaction already carries a payee or the user locked it. */

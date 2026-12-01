@@ -26,6 +26,7 @@ import {
   assertRecurrenceConsistent,
   findSubscriptionOrThrow,
   validateAccountOwnership,
+  validateAssetAccountOwnership,
   validateCategoryOwnership,
   validatePayeeOwnership,
   validateTagsOwnership,
@@ -50,6 +51,7 @@ interface UpdateSubscriptionParams extends EntityLogoPayload {
   startDate?: string;
   endDate?: string | null;
   accountId?: string | null;
+  assetAccountId?: string | null;
   categoryId?: string | null;
   payeeId?: string | null;
   /** Full replacement of the subscription's tag set. Omitted key leaves it untouched. */
@@ -79,6 +81,10 @@ export const updateSubscription = withTransaction(
 
     if (fields.accountId !== undefined && fields.accountId !== null) {
       await validateAccountOwnership({ accountId: fields.accountId, userId });
+    }
+
+    if (fields.assetAccountId !== undefined && fields.assetAccountId !== null) {
+      await validateAssetAccountOwnership({ assetAccountId: fields.assetAccountId, userId });
     }
 
     if (fields.categoryId !== undefined && fields.categoryId !== null) {

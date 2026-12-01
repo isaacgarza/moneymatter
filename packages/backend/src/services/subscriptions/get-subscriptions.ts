@@ -50,6 +50,7 @@ interface SubscriptionBase extends Pick<
   | 'endDate'
   | 'dueDate'
   | 'accountId'
+  | 'assetAccountId'
   | 'categoryId'
   | 'payeeId'
   | 'matchingRules'

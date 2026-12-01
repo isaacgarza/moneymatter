@@ -1,0 +1,122 @@
+import {
+  ACCOUNT_CATEGORIES,
+  ACCOUNT_STATUSES,
+  SUBSCRIPTION_FREQUENCIES,
+  SUBSCRIPTION_TYPES,
+  TRANSACTION_TYPES,
+} from '@bt/shared/types';
+import { generateRandomRecordId } from '@common/lib/record-id-helpers';
+import { describe, expect, it } from '@jest/globals';
+import * as helpers from '@tests/helpers';
+import { format, subYears } from 'date-fns';
+
+const createHouse = () =>
+  helpers.createAsset({
+    category: ACCOUNT_CATEGORIES.house,
+    name: 'Maple Street',
+    currencyCode: 'USD',
+    purchasePrice: 300_000,
+    purchaseDate: format(subYears(new Date(), 4), 'yyyy-MM-dd'),
+    raw: true,
+  });
+
+type SubscriptionBody = Omit<Parameters<typeof helpers.createSubscription>[0], 'raw'>;
+
+const propertyTaxBody = (overrides: Partial<SubscriptionBody> = {}): SubscriptionBody => ({
+  name: 'Property tax',
+  type: SUBSCRIPTION_TYPES.bill,
+  expectedAmount: 3_600,
+  expectedCurrencyCode: 'USD',
+  frequency: SUBSCRIPTION_FREQUENCIES.annual,
+  startDate: '2025-01-01',
+  ...overrides,
+});
+
+describe('Subscriptions attached to an asset', () => {
+  it('creates a cost and a rent attached to a property, and lists the link', async () => {
+    const house = await createHouse();
+
+    const tax = await helpers.createSubscription({
+      ...propertyTaxBody({ assetAccountId: house.accountId }),
+      raw: true,
+    });
+    const rent = await helpers.createSubscription({
+      ...propertyTaxBody({
+        name: 'Rent',
+        transactionType: TRANSACTION_TYPES.income,
+        type: SUBSCRIPTION_TYPES.subscription,
+        expectedAmount: 2_000,
+        frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+        assetAccountId: house.accountId,
+      }),
+      raw: true,
+    });
+
+    expect(tax.assetAccountId).toBe(house.accountId);
+    expect(rent.assetAccountId).toBe(house.accountId);
+    // Where the money moves is a separate fact from which asset the subscription belongs to.
+    expect(tax.accountId).toBeNull();
+
+    const list = await helpers.getSubscriptions({ raw: true });
+    expect(list.filter((item) => item.assetAccountId === house.accountId).map((item) => item.name)).toEqual(
+      expect.arrayContaining(['Property tax', 'Rent']),
+    );
+  });
+
+  it('attaches and detaches an existing subscription through an update', async () => {
+    const house = await createHouse();
+    const sub = await helpers.createSubscription({ ...propertyTaxBody(), raw: true });
+    expect(sub.assetAccountId).toBeNull();
+
+    const attached = await helpers.updateSubscription({ id: sub.id, assetAccountId: house.accountId, raw: true });
+    expect(attached.assetAccountId).toBe(house.accountId);
+
+    const detached = await helpers.updateSubscription({ id: sub.id, assetAccountId: null, raw: true });
+    expect(detached.assetAccountId).toBeNull();
+  });
+
+  it('refuses an account that is not an asset, and one that does not exist', async () => {
+    const bank = await helpers.createAccount({ payload: helpers.buildAccountPayload(), raw: true });
+
+    const notAnAsset = await helpers.createSubscription({
+      ...propertyTaxBody({ assetAccountId: bank.id }),
+      raw: false,
+    });
+    expect(notAnAsset.statusCode).toBe(422);
+
+    const unknown = await helpers.createSubscription({
+      ...propertyTaxBody({ assetAccountId: generateRandomRecordId() }),
+      raw: false,
+    });
+    expect(unknown.statusCode).toBe(404);
+
+    expect(await helpers.getSubscriptions({ raw: true })).toHaveLength(0);
+  });
+
+  it('detaches the subscriptions of an asset that is archived, and keeps them', async () => {
+    const house = await createHouse();
+    const sub = await helpers.createSubscription({
+      ...propertyTaxBody({ assetAccountId: house.accountId }),
+      raw: true,
+    });
+
+    await helpers.updateAccount({ id: house.accountId, payload: { status: ACCOUNT_STATUSES.archived } });
+
+    const after = await helpers.getSubscriptionById({ id: sub.id, raw: true });
+    expect(after.assetAccountId).toBeNull();
+    expect(after.name).toBe('Property tax');
+  });
+
+  it('keeps the subscription when the asset is deleted', async () => {
+    const house = await createHouse();
+    const sub = await helpers.createSubscription({
+      ...propertyTaxBody({ assetAccountId: house.accountId }),
+      raw: true,
+    });
+
+    await helpers.deleteAccount({ id: house.accountId, raw: true });
+
+    const after = await helpers.getSubscriptionById({ id: sub.id, raw: true });
+    expect(after.assetAccountId).toBeNull();
+  });
+});

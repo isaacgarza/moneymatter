@@ -3,6 +3,7 @@ import {
   SUBSCRIPTION_FREQUENCIES,
   SUBSCRIPTION_INTERVAL_LIMITS,
   SubscriptionMatchingRules,
+  isAssetCategory,
   type SubscriptionRecurrence,
 } from '@bt/shared/types';
 import { Money } from '@common/types/money';
@@ -102,6 +103,23 @@ export const validateAccountOwnership = async ({ accountId, userId }: { accountI
     query: Accounts.getAccountById({ userId, id: accountId }),
     message: 'Account not found or does not belong to user.',
   });
+};
+
+/** The asset a subscription is attached to must be the user's own and an asset account (a property, a vehicle). */
+export const validateAssetAccountOwnership = async ({
+  assetAccountId,
+  userId,
+}: {
+  assetAccountId: string;
+  userId: number;
+}) => {
+  const account = await findOrThrowNotFound({
+    query: Accounts.getAccountById({ userId, id: assetAccountId }),
+    message: 'Account not found or does not belong to user.',
+  });
+  if (!isAssetCategory(account.accountCategory)) {
+    throw new ValidationError({ message: t({ key: 'subscriptions.assetAccountNotAsset' }) });
+  }
 };
 
 export const validateCategoryOwnership = async ({ categoryId, userId }: { categoryId: string; userId: number }) => {

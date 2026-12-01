@@ -368,6 +368,11 @@
         "deleteSuccess": "Valuation removed",
         "deleteError": "Failed to remove valuation"
       },
+      "costsAndRent": {
+        "title": "Costs and rent",
+        "empty": "No recurring costs or rent are attached to this property. Attach a subscription or bill, such as property tax, insurance or rent.",
+        "linkPlaceholder": "Attach a recurring payment"
+      },
       "valueDialog": {
         "title": "Update property value",
         "setToBalance": "Set value",
