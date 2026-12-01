@@ -1,0 +1,60 @@
+name: Homelab PR guard
+
+# Fork-only checks that a PR's shape is right for this repository. Kept out of
+# check-source-code.yml so upstream syncs never conflict with it.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  base-branch:
+    name: Base is main
+    runs-on: ubuntu-latest
+    steps:
+      # GitHub defaults new PRs to dev, which shows upstream's release commits as the diff.
+      - name: Require base main
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [[ "$BASE_REF" != "main" ]]; then
+            echo "::error::This PR targets '$BASE_REF'. Retarget it to main."
+            exit 1
+          fi
+
+  format:
+    name: Format check
+    runs-on: ubuntu-latest
+    # Base-branch edits cannot change formatting.
+    if: ${{ github.event.action != 'edited' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: prepare-env
+        uses: ./.github/actions/prepare-local-env
+      - name: Install dependencies
+        if: steps.prepare-env.outputs.cache-hit != 'true'
+        run: npm ci
+      - name: Run format:check
+        run: npm run format:check
+
+  shipped-migrations:
+    name: No shipped migration changed
+    runs-on: ubuntu-latest
+    # The weekly upstream sync merges upstream's own migration changes; those are upstream's call.
+    # The exemption needs the sync workflow's author as well as its branch name, so a hand-named
+    # `sync/...` branch is still checked. A description edit cannot change the result, so it
+    # does not pay for a full-history checkout.
+    if: >-
+      ${{ github.event.action != 'edited' &&
+      !(startsWith(github.head_ref, 'sync/') &&
+      github.event.pull_request.user.login == 'github-actions[bot]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history and tags
+      - name: Check migrations
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: .github/scripts/homelab-shipped-migrations.sh "$BASE_SHA"

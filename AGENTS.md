@@ -134,7 +134,7 @@ Other instructions:
     - Check the current branch's unmerged migrations first (`git log dev..HEAD` or git status for new files). If the change logically belongs in an existing unmerged migration, update that migration instead of adding a new one.
     - Only create a separate migration when the existing one is already on `dev` or when the changes are genuinely unrelated.
     - `dev`, not `main`, is the line: once a migration is on `dev` it has run against other developers' and previews' databases, so amending it leaves those databases silently diverged from the file.
-    - In this fork, a migration that has shipped in a `-hl.N` image has run on the homelab database: treat it as merged and never amend it, whatever `dev` says.
+    - In this fork, a migration that has shipped in a `-hl.N` image has run on the homelab database: treat it as merged and never amend it, whatever `dev` says. The `Homelab PR guard` workflow fails a PR that edits, deletes or renames one (`.github/scripts/homelab-shipped-migrations.sh`).
     - **A migration that rewrites, converts, renames or drops existing data gets scenarios.** The e2e template applies migrations to empty tables, so they only prove the schema. Add a file under `packages/backend/scripts/migration-scenarios/scenarios/`, list it in its `index.ts`, and describe the data shapes that matter (each its own named scenario: seed rows, assert after `up`, and after `down` when the migration has one). CI runs them in "Migration scenarios" whenever a migration or the harness changes; locally `npm run check:migration-scenarios` against a throwaway Postgres.
 12. **VERY IMPORTANT: Stop Early When Stuck**
     - If something doesn't work as expected during implementation, you are allowed **1–2 attempts** to fix it.

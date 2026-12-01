@@ -519,7 +519,6 @@
           "dismiss": "Закрити",
           "preparing": "Готуємо все необхідне…",
           "finishing": "Завершуємо…",
-          "stepCounter": "Крок {current} з {total}",
           "steps": {
             "transactions": "Оновлення транзакцій",
             "accounts": "Оновлення рахунків",
