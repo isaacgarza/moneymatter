@@ -196,6 +196,8 @@
 
       <SecuredLoansCard :asset-account-id="asset.accountId" />
 
+      <AssetSubscriptionsCard :asset-account-id="asset.accountId" :is-owner="isOwner" />
+
       <OverrideHistoryCard
         :account-id="asset.accountId"
         :currency-code="currencyCode"
@@ -241,6 +243,7 @@ import { useBreadcrumbTitle } from '@/composable/use-breadcrumbs';
 import { captureException } from '@/lib/sentry';
 import AccountLogoPicker from '@/pages/account/components/account-logo-picker.vue';
 import BalanceAdjustmentDialog from '@/pages/account/components/balance-adjustment-dialog.vue';
+import AssetSubscriptionsCard from '@/pages/accounts/components/asset-subscriptions-card.vue';
 import DetailRow from '@/pages/accounts/components/vehicle-details/detail-row.vue';
 import DetailsCard from '@/pages/accounts/components/vehicle-details/details-card.vue';
 import OverrideHistoryCard from '@/pages/accounts/components/vehicle-details/override-history-card.vue';

@@ -111,6 +111,16 @@ export default class Subscriptions extends Model {
   })
   accountId!: RecordId | null;
 
+  /**
+   * The asset account (a property) this subscription is a cost of or income from. Separate from
+   * `accountId`, which is where the money moves: matching and auto-record read only `accountId`.
+   */
+  @Column({
+    type: DataType.UUID,
+    allowNull: true,
+  })
+  assetAccountId!: RecordId | null;
+
   @ForeignKey(() => Categories)
   @Column({
     type: DataType.UUID,

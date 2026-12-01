@@ -42,6 +42,7 @@ interface CreateSubscriptionPayload extends EntityLogoPayload {
   startDate: string;
   endDate?: string | null;
   accountId?: string | null;
+  assetAccountId?: string | null;
   categoryId?: string | null;
   payeeId?: string | null;
   tagIds?: string[];
@@ -66,6 +67,7 @@ interface UpdateSubscriptionPayload extends EntityLogoPayload {
   startDate?: string;
   endDate?: string | null;
   accountId?: string | null;
+  assetAccountId?: string | null;
   categoryId?: string | null;
   payeeId?: string | null;
   tagIds?: string[];

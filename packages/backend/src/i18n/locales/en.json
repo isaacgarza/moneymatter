@@ -821,6 +821,7 @@
     "summaryCurrencyNotConnected": "Subscriptions summary can't be calculated: currency {{currencyCodes}} is not connected to your account. Connect it in Settings → Currencies.",
     "summaryBaseCurrencyNotSet": "Base currency is not set. Set a default currency in your settings to view the subscriptions summary.",
     "payeeNotFoundOrNotBelongToUser": "Payee not found or does not belong to user.",
+    "assetAccountNotAsset": "A subscription can only be attached to an asset account, such as a property or a vehicle.",
     "tagsNotFoundOrNotBelongToUser": "One or more tags were not found or do not belong to user.",
     "validation": {
       "autoRecord": {

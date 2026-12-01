@@ -15,6 +15,7 @@ const BASE_SUBSCRIPTION: SubscriptionListItem = {
   startDate: '2025-01-01',
   endDate: null,
   accountId: null,
+  assetAccountId: null,
   categoryId: null,
   payeeId: null,
   matchingRules: { rules: [] },

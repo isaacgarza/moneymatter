@@ -23,6 +23,7 @@ import {
   assertAutoRecordConsistent,
   assertRecurrenceConsistent,
   validateAccountOwnership,
+  validateAssetAccountOwnership,
   validateCategoryOwnership,
   validatePayeeOwnership,
   validateTagsOwnership,
@@ -43,6 +44,7 @@ interface CreateSubscriptionParams extends EntityLogoPayload {
   startDate: string;
   endDate?: string | null;
   accountId?: string | null;
+  assetAccountId?: string | null;
   categoryId?: string | null;
   payeeId?: string | null;
   tagIds?: string[];
@@ -59,6 +61,7 @@ export const createSubscription = withTransaction(
   async ({
     userId,
     accountId = null,
+    assetAccountId = null,
     categoryId = null,
     payeeId = null,
     tagIds = [],
@@ -84,6 +87,10 @@ export const createSubscription = withTransaction(
 
     if (accountId) {
       await validateAccountOwnership({ accountId, userId });
+    }
+
+    if (assetAccountId) {
+      await validateAssetAccountOwnership({ assetAccountId, userId });
     }
 
     if (categoryId) {
@@ -154,6 +161,7 @@ export const createSubscription = withTransaction(
     const subscription = await Subscriptions.create({
       userId,
       accountId,
+      assetAccountId,
       categoryId,
       payeeId,
       matchingRules,
