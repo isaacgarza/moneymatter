@@ -89,6 +89,7 @@
       "securedBy": "Забезпечено",
       "securedByEmpty": "Не забезпечено активом.",
       "linkAsset": "Пов'язати актив",
+      "linkLoan": "Пов'язати кредит",
       "chooseAsset": "Оберіть актив",
       "removeLink": "Видалити зв'язок",
       "securedLoans": "Забезпечені кредити",
