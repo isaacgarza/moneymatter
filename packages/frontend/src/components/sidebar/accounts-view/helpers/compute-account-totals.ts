@@ -2,39 +2,25 @@ import { type AccountModel, type AccountSectionId, type NetWorthFilter, getAccou
 
 import { type GroupBaseTotal, accountBaseBalance, isConvertedAccount, isCountedAccount } from './account-totals';
 
-export interface NetWorthTotals extends GroupBaseTotal {
-  /** Positive banking balances. Vehicles are reported by their own section. */
-  assets: number;
-  /** Negative banking balances plus, when loans count, loan balances (<= 0). */
-  liabilities: number;
-}
-
 export interface AccountTotals {
   /** Base-currency total of every counted account in each section the accounts carry. */
   sections: Record<Exclude<AccountSectionId, 'investing'>, GroupBaseTotal>;
-  /**
-   * Net worth of accounts: banking always counts; the vehicles (assets) and loans sections count
-   * per the shared net worth filter. Portfolios and ventures are not accounts and are added by
-   * their own totals.
-   */
-  netWorth: NetWorthTotals;
 }
 
 const emptyTotal = (): GroupBaseTotal => ({ total: 0, isApprox: false });
 
 /**
- * The one account roll-up. Every surface that shows a per-section total or a net worth reads this,
- * so they cannot disagree: sections come from the account-category registry, the include toggles
- * from the shared net worth filter.
+ * The one per-section account roll-up. Every surface that shows a section total reads this, so they
+ * cannot disagree: sections come from the account-category registry and the counted accounts from
+ * `isCountedAccount`. Net worth is not computed here: the server owns it (`useCurrentNetWorth`), and
+ * these section totals are components, not a second net worth.
  */
 export const computeAccountTotals = ({
   accounts,
-  filter,
   baseCurrencyCode,
   includeCreditLimit,
 }: {
   accounts: AccountModel[];
-  filter: NetWorthFilter;
   baseCurrencyCode: string | undefined;
   includeCreditLimit: boolean;
 }): AccountTotals => {
@@ -43,7 +29,6 @@ export const computeAccountTotals = ({
     assets: emptyTotal(),
     loans: emptyTotal(),
   };
-  const netWorth: NetWorthTotals = { total: 0, isApprox: false, assets: 0, liabilities: 0 };
 
   for (const account of accounts) {
     if (!isCountedAccount({ account })) continue;
@@ -51,26 +36,18 @@ export const computeAccountTotals = ({
     const section = getAccountSection(account.accountCategory);
     if (section === 'investing') continue;
 
-    const balance = accountBaseBalance({ account, includeCreditLimit });
-    const isConverted = isConvertedAccount({ account, baseCurrencyCode });
-
-    sections[section].total += balance;
-    if (isConverted) sections[section].isApprox = true;
-
-    const isCounted =
-      section === 'banking' ||
-      (section === 'assets' && filter.includeVehicles) ||
-      (section === 'loans' && filter.includeLoans);
-    if (!isCounted) continue;
-
-    netWorth.total += balance;
-    if (isConverted) netWorth.isApprox = true;
-    if (section === 'loans') netWorth.liabilities += balance;
-    else if (section === 'banking') {
-      if (balance > 0) netWorth.assets += balance;
-      else netWorth.liabilities += balance;
-    }
+    sections[section].total += accountBaseBalance({ account, includeCreditLimit });
+    if (isConvertedAccount({ account, baseCurrencyCode })) sections[section].isApprox = true;
   }
 
-  return { sections, netWorth };
+  return { sections };
 };
+
+/**
+ * True when the net worth rolls up a converted account: banking always counts, the assets and loans
+ * sections only when the net worth filter keeps them.
+ */
+export const isNetWorthApprox = ({ totals, filter }: { totals: AccountTotals; filter: NetWorthFilter }): boolean =>
+  totals.sections.banking.isApprox ||
+  (filter.includeVehicles && totals.sections.assets.isApprox) ||
+  (filter.includeLoans && totals.sections.loans.isApprox);

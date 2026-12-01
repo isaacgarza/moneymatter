@@ -1,8 +1,6 @@
-import type { CombinedBalanceHistoryEntity } from '@/api/stats';
-import { computeAccountDisplayBalances } from '@/common/utils/account-balance';
-import { type AccountModel, type ResourceShareInfo } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
 
-import { isCashAccount } from '../cash-accounts-widget/helpers';
+import type { FilteredNetWorth } from '../net-worth-composition';
 
 export type BucketKey = 'investments' | 'cash' | 'vehicles' | 'ventures' | 'loans' | 'creditAndOverdrafts';
 
@@ -11,11 +9,6 @@ export interface Bucket {
   amount: number;
 }
 
-type CreditDebtAccount = Pick<
-  AccountModel,
-  'excludeFromStats' | 'accountCategory' | 'currentBalance' | 'refCurrentBalance' | 'creditLimit' | 'refCreditLimit'
-> & { share?: Pick<ResourceShareInfo, 'isOwner'> };
-
 const positiveDesc = ({ buckets }: { buckets: Bucket[] }): Bucket[] =>
   buckets.filter((bucket) => bucket.amount > 0).sort((a, b) => b.amount - a.amount);
 
@@ -23,52 +16,34 @@ const sumBuckets = ({ buckets }: { buckets: Bucket[] }): number =>
   buckets.reduce((total, bucket) => total + bucket.amount, 0);
 
 /**
- * `accountsBalance` nets negative account balances against positive ones, so the debt part is
- * taken from the same accounts the server sums and moved into liabilities, leaving net worth unchanged.
+ * Display buckets for the server's net worth. The server already splits every account by sign into
+ * assets and liabilities (an owing card or overdrawn account is a liability, a loan always is), and
+ * the include toggles are already applied, so this only orders and relabels: nothing is re-derived
+ * from accounts, and the net worth is the server's own.
  */
-export const computeAssetsLiabilities = ({
-  point,
-  accounts,
-  includeCreditLimit,
-}: {
-  point: Pick<
-    CombinedBalanceHistoryEntity,
-    'accountsBalance' | 'portfoliosBalance' | 'venturesBalance' | 'vehiclesBalance' | 'loansBalance'
-  >;
-  accounts: CreditDebtAccount[];
-  includeCreditLimit: boolean;
-}) => {
-  const creditDebt = accounts.reduce((total, account) => {
-    if ((account.share && !account.share.isOwner) || !isCashAccount({ account })) return total;
-
-    const { displayRefBalance } = computeAccountDisplayBalances({
-      currentBalance: account.currentBalance,
-      refCurrentBalance: account.refCurrentBalance,
-      creditLimit: account.creditLimit,
-      refCreditLimit: account.refCreditLimit,
-      includeCreditLimit,
-    });
-    return displayRefBalance < 0 ? total - displayRefBalance : total;
-  }, 0);
-
+export const computeAssetsLiabilities = ({ netWorth }: { netWorth: FilteredNetWorth }) => {
   const assets = positiveDesc({
     buckets: [
-      { key: 'investments', amount: point.portfoliosBalance },
-      { key: 'cash', amount: point.accountsBalance + creditDebt },
-      { key: 'vehicles', amount: point.vehiclesBalance },
-      { key: 'ventures', amount: point.venturesBalance },
+      { key: 'investments', amount: netWorth.assets.investments },
+      { key: 'cash', amount: netWorth.assets.cash },
+      { key: 'vehicles', amount: netWorth.assets.vehicles },
+      { key: 'ventures', amount: netWorth.assets.ventures },
     ],
   });
   const liabilities = positiveDesc({
     buckets: [
-      { key: 'loans', amount: -point.loansBalance },
-      { key: 'creditAndOverdrafts', amount: creditDebt },
+      { key: 'loans', amount: -netWorth.liabilities[ACCOUNT_CATEGORIES.loan] },
+      { key: 'creditAndOverdrafts', amount: -netWorth.liabilities[ACCOUNT_CATEGORIES.creditCard] },
     ],
   });
-  const assetsTotal = sumBuckets({ buckets: assets });
-  const liabilitiesTotal = sumBuckets({ buckets: liabilities });
 
-  return { assets, liabilities, assetsTotal, liabilitiesTotal, netWorth: assetsTotal - liabilitiesTotal };
+  return {
+    assets,
+    liabilities,
+    assetsTotal: sumBuckets({ buckets: assets }),
+    liabilitiesTotal: sumBuckets({ buckets: liabilities }),
+    netWorth: netWorth.netWorth,
+  };
 };
 
 export const formatShareLabel = ({ part, total }: { part: number; total: number }): string => {

@@ -1,7 +1,7 @@
 import { ACCOUNT_CATEGORIES, ACCOUNT_STATUSES, type AccountModel, NET_WORTH_FILTER_DEFAULTS } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 
-import { computeAccountTotals } from './compute-account-totals';
+import { computeAccountTotals, isNetWorthApprox } from './compute-account-totals';
 
 const makeAccount = (partial: Partial<AccountModel> & { refCurrentBalance?: number }) =>
   ({
@@ -17,131 +17,106 @@ const makeAccount = (partial: Partial<AccountModel> & { refCurrentBalance?: numb
 
 const compute = ({
   accounts,
-  filter = {},
   baseCurrencyCode = 'USD',
   includeCreditLimit = false,
 }: {
   accounts: AccountModel[];
-  filter?: Partial<typeof NET_WORTH_FILTER_DEFAULTS>;
   baseCurrencyCode?: string;
   includeCreditLimit?: boolean;
-}) =>
-  computeAccountTotals({
-    accounts,
-    filter: { ...NET_WORTH_FILTER_DEFAULTS, ...filter },
-    baseCurrencyCode,
-    includeCreditLimit,
-  });
+}) => computeAccountTotals({ accounts, baseCurrencyCode, includeCreditLimit });
+
+const approx = ({
+  accounts,
+  filter = {},
+}: {
+  accounts: AccountModel[];
+  filter?: Partial<typeof NET_WORTH_FILTER_DEFAULTS>;
+}) => isNetWorthApprox({ totals: compute({ accounts }), filter: { ...NET_WORTH_FILTER_DEFAULTS, ...filter } });
 
 const vehicle = (refCurrentBalance: number) =>
   makeAccount({ accountCategory: ACCOUNT_CATEGORIES.vehicle, refCurrentBalance });
 const house = (refCurrentBalance: number) =>
   makeAccount({ accountCategory: ACCOUNT_CATEGORIES.house, refCurrentBalance });
-const loan = (refCurrentBalance: number) =>
-  makeAccount({ accountCategory: ACCOUNT_CATEGORIES.loan, refCurrentBalance });
+const loan = (refCurrentBalance: number, partial: Partial<AccountModel> = {}) =>
+  makeAccount({ accountCategory: ACCOUNT_CATEGORIES.loan, refCurrentBalance, ...partial });
 const bank = (refCurrentBalance: number, partial: Partial<AccountModel> = {}) =>
   makeAccount({ refCurrentBalance, ...partial });
+const inEur = (account: AccountModel): AccountModel => ({ ...account, currencyCode: 'EUR' });
 
 describe('computeAccountTotals', () => {
-  it('returns zeros and non-approximate for no accounts', () => {
+  it('returns zero, non-approximate sections for no accounts', () => {
     const result = compute({ accounts: [] });
 
-    expect(result.netWorth).toEqual({ total: 0, isApprox: false, assets: 0, liabilities: 0 });
     expect(result.sections.banking).toEqual({ total: 0, isApprox: false });
+    expect(result.sections.assets).toEqual({ total: 0, isApprox: false });
+    expect(result.sections.loans).toEqual({ total: 0, isApprox: false });
   });
 
-  it('splits banking into assets and liabilities and nets them', () => {
-    const result = compute({ accounts: [bank(300), bank(-120)] });
+  it('sums each section from the account category registry', () => {
+    const result = compute({ accounts: [bank(200), bank(-50), vehicle(15_000), house(250_000), loan(-9000)] });
 
-    expect(result.netWorth).toMatchObject({ assets: 300, liabilities: -120, total: 180 });
-  });
-
-  it('counts vehicles and loans in net worth, so total is assets minus debt', () => {
-    const result = compute({ accounts: [bank(200), vehicle(15000), loan(-9000)] });
-
-    expect(result.sections.assets.total).toBe(15000);
-    expect(result.sections.loans.total).toBe(-9000);
-    expect(result.netWorth.total).toBe(6200);
-    // Loans are debt; vehicles are reported by their own section.
-    expect(result.netWorth.liabilities).toBe(-9000);
-    expect(result.netWorth.assets).toBe(200);
-  });
-
-  it('counts real estate with vehicles in the assets section, and leaves it out with them', () => {
-    const accounts = [bank(200), vehicle(15000), house(250000)];
-
-    const included = compute({ accounts });
-    expect(included.sections.assets.total).toBe(265000);
-    expect(included.netWorth.total).toBe(265200);
-
-    const excluded = compute({ accounts, filter: { includeVehicles: false } });
-    expect(excluded.sections.assets.total).toBe(265000);
-    expect(excluded.netWorth.total).toBe(200);
-  });
-
-  it('leaves vehicles out of net worth, not out of their section, when the filter excludes them', () => {
-    const result = compute({ accounts: [bank(200), vehicle(15000)], filter: { includeVehicles: false } });
-
-    expect(result.netWorth.total).toBe(200);
-    expect(result.sections.assets.total).toBe(15000);
-  });
-
-  it('leaves loans out of net worth and liabilities when the filter excludes them', () => {
-    const result = compute({ accounts: [bank(200), loan(-9000)], filter: { includeLoans: false } });
-
-    expect(result.netWorth).toMatchObject({ total: 200, liabilities: 0 });
+    expect(result.sections.banking.total).toBe(150);
+    expect(result.sections.assets.total).toBe(265_000);
     expect(result.sections.loans.total).toBe(-9000);
   });
 
-  it('skips archived and shared-in accounts everywhere', () => {
+  it('skips archived, shared-in and excluded-from-stats accounts in every section', () => {
     const result = compute({
       accounts: [
         bank(100),
         bank(5000, { status: ACCOUNT_STATUSES.archived }),
         bank(7000, { share: { isOwner: false } as AccountModel['share'] }),
+        bank(277_000, { excludeFromStats: true }),
+        loan(-9000),
+        loan(-1000, { excludeFromStats: true }),
       ],
     });
 
     expect(result.sections.banking.total).toBe(100);
-    expect(result.netWorth.total).toBe(100);
+    expect(result.sections.loans.total).toBe(-9000);
   });
 
-  it('flags approximate for a counted account in another currency, per section and for net worth', () => {
-    const result = compute({
-      accounts: [bank(100), vehicle(5000)].map((a, i) => (i ? { ...a, currencyCode: 'EUR' } : a)),
-    });
+  it('flags a section approximate for a counted account in another currency', () => {
+    const result = compute({ accounts: [bank(100), inEur(vehicle(5000))] });
 
     expect(result.sections.banking.isApprox).toBe(false);
     expect(result.sections.assets.isApprox).toBe(true);
-    expect(result.netWorth.isApprox).toBe(true);
-  });
-
-  it('does not flag net worth approximate for a foreign vehicle the filter excludes', () => {
-    const foreignVehicle = { ...vehicle(5000), currencyCode: 'EUR' };
-    const result = compute({ accounts: [bank(100), foreignVehicle], filter: { includeVehicles: false } });
-
-    expect(result.netWorth.isApprox).toBe(false);
   });
 
   it('never flags approximate when the base currency is unknown', () => {
     const result = computeAccountTotals({
-      accounts: [{ ...bank(5), currencyCode: 'EUR' }],
-      filter: NET_WORTH_FILTER_DEFAULTS,
+      accounts: [inEur(bank(5))],
       baseCurrencyCode: undefined,
       includeCreditLimit: false,
     });
 
-    expect(result.netWorth.isApprox).toBe(false);
+    expect(result.sections.banking.isApprox).toBe(false);
   });
 
   it('threads the credit-limit setting so a limited account can flip into a liability', () => {
-    const account = bank(400, { currentBalance: 200, creditLimit: 500, refCreditLimit: 1000, currencyCode: 'EUR' });
+    const account = inEur(bank(400, { currentBalance: 200, creditLimit: 500, refCreditLimit: 1000 }));
 
-    expect(compute({ accounts: [account], includeCreditLimit: false }).netWorth.total).toBe(400);
-    expect(compute({ accounts: [account], includeCreditLimit: true }).netWorth).toMatchObject({
-      assets: 0,
-      liabilities: -600,
-      total: -600,
-    });
+    expect(compute({ accounts: [account], includeCreditLimit: false }).sections.banking.total).toBe(400);
+    expect(compute({ accounts: [account], includeCreditLimit: true }).sections.banking.total).toBe(-600);
+  });
+});
+
+describe('isNetWorthApprox', () => {
+  it('is false when every counted account is in the base currency', () => {
+    expect(approx({ accounts: [bank(100), vehicle(5000), loan(-900)] })).toBe(false);
+  });
+
+  it('is true for a converted banking account, whatever the filter keeps', () => {
+    const accounts = [inEur(bank(100))];
+
+    expect(approx({ accounts })).toBe(true);
+    expect(approx({ accounts, filter: { includeVehicles: false, includeLoans: false } })).toBe(true);
+  });
+
+  it('counts a converted vehicle or loan only while the filter keeps that section', () => {
+    expect(approx({ accounts: [bank(100), inEur(vehicle(5000))] })).toBe(true);
+    expect(approx({ accounts: [bank(100), inEur(vehicle(5000))], filter: { includeVehicles: false } })).toBe(false);
+    expect(approx({ accounts: [bank(100), inEur(loan(-900))] })).toBe(true);
+    expect(approx({ accounts: [bank(100), inEur(loan(-900))], filter: { includeLoans: false } })).toBe(false);
   });
 });

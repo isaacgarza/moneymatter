@@ -1,16 +1,13 @@
 <script setup lang="ts">
-import { getCombinedBalanceHistory } from '@/api/stats';
-import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
 import { useFormatCurrency } from '@/composable/formatters';
 import { useBaseBalanceTotals } from '@/composable/use-base-balance-totals';
+import { useCurrentNetWorth } from '@/composable/use-current-net-worth';
 import { captureException } from '@/lib/sentry';
 import { cn } from '@/lib/utils';
-import { useAccountsStore, useRootStore } from '@/stores';
+import { useRootStore } from '@/stores';
 import { ScaleIcon } from '@lucide/vue';
-import { useQuery } from '@tanstack/vue-query';
 import { useScroll } from '@vueuse/core';
-import { format } from 'date-fns';
 import { storeToRefs } from 'pinia';
 import { computed, ref, useTemplateRef, watch } from 'vue';
 
@@ -33,33 +30,20 @@ const BUCKETS: Record<BucketKey, { colorClass: string; labelKey: string }> = {
 };
 
 const { isAppInitialized } = storeToRefs(useRootStore());
-const accountsStore = useAccountsStore();
-const { accounts, isAccountsFetched, isAccountsError } = storeToRefs(accountsStore);
-const { baseCurrencyCode, includeCreditLimit } = useBaseBalanceTotals();
+const { baseCurrencyCode } = useBaseBalanceTotals();
 const { formatBaseCurrency } = useFormatCurrency();
 
-const today = new Date();
-const { data, isFetching, isError, error, refetch } = useQuery({
-  queryKey: [...VUE_QUERY_CACHE_KEYS.widgetAssetsLiabilities, format(today, 'yyyy-MM-dd'), includeCreditLimit],
-  queryFn: () => getCombinedBalanceHistory({ from: today, to: today }),
-  staleTime: Infinity,
-  enabled: isAppInitialized,
-});
+// The server's net worth, with the user's include toggles applied: the same figure the Accounts
+// overview shows, so the two cannot disagree.
+const { netWorth: currentNetWorth, isFetching, isError, error, refetch } = useCurrentNetWorth();
 
 watch(error, (value) => {
   if (value) captureException({ error: value, context: { scope: 'assets-liabilities-widget:load' } });
 });
 
-// Archived accounts stay in: the server's accountsBalance counts them too.
-const summary = computed(() => {
-  const point = data.value?.at(-1);
-  if (!point) return null;
-  return computeAssetsLiabilities({
-    point,
-    accounts: accounts.value ?? [],
-    includeCreditLimit: includeCreditLimit.value,
-  });
-});
+const summary = computed(() =>
+  currentNetWorth.value ? computeAssetsLiabilities({ netWorth: currentNetWorth.value }) : null,
+);
 
 const assetsTotal = computed(() => summary.value?.assetsTotal ?? 0);
 const liabilitiesTotal = computed(() => summary.value?.liabilitiesTotal ?? 0);
@@ -107,10 +91,7 @@ const legendRows = computed(() => {
 const hoveredKey = ref<BucketKey | null>(null);
 
 const isInitialLoading = computed(
-  () =>
-    (!data.value && (isFetching.value || !isAppInitialized.value)) ||
-    !isAccountsFetched.value ||
-    !baseCurrencyCode.value,
+  () => (!currentNetWorth.value && (isFetching.value || !isAppInitialized.value)) || !baseCurrencyCode.value,
 );
 const isEmpty = computed(() => assetsTotal.value === 0 && liabilitiesTotal.value === 0);
 
@@ -129,14 +110,8 @@ watch([scrollRef, legendRows], () => measure(), { flush: 'post' });
       <LoadingState />
     </template>
 
-    <template v-else-if="isError || isAccountsError">
-      <ErrorState
-        :message="$t('dashboard.widgets.assetsLiabilities.loadFailed')"
-        @retry="
-          refetch();
-          accountsStore.refetchAccounts();
-        "
-      />
+    <template v-else-if="isError">
+      <ErrorState :message="$t('dashboard.widgets.assetsLiabilities.loadFailed')" @retry="refetch()" />
     </template>
 
     <template v-else-if="isEmpty">

@@ -7,9 +7,13 @@
         <div class="text-muted-foreground text-[10px] font-semibold tracking-[0.16em] uppercase">
           {{ $t('accounts.overview.totalBalance') }}
         </div>
-        <div class="mt-1 text-2xl font-semibold tracking-tight tabular-nums @[40rem]/accounts-page:text-4xl">
+        <div
+          v-if="netWorth"
+          class="mt-1 text-2xl font-semibold tracking-tight tabular-nums @[40rem]/accounts-page:text-4xl"
+        >
           {{ totalDisplay }}
         </div>
+        <div v-else class="bg-muted mt-1 h-8 w-48 animate-pulse rounded @[40rem]/accounts-page:h-10" />
 
         <i18n-t
           v-if="hasPendingPlans"
@@ -31,9 +35,13 @@
           <div class="text-muted-foreground text-[10px] font-semibold tracking-[0.16em] uppercase">
             {{ $t('accounts.overview.assets') }}
           </div>
-          <div class="mt-1 truncate text-base font-semibold tabular-nums @[40rem]/accounts-page:text-lg">
-            {{ formatBaseCurrency(netWorth.assets) }}
+          <div
+            v-if="netWorth"
+            class="mt-1 truncate text-base font-semibold tabular-nums @[40rem]/accounts-page:text-lg"
+          >
+            {{ formatBaseCurrency(netWorth.assetsTotal) }}
           </div>
+          <div v-else class="bg-muted mt-1 h-6 w-24 animate-pulse rounded" />
         </div>
 
         <div class="min-w-0 flex-1 @[40rem]/accounts-page:flex-none">
@@ -41,21 +49,12 @@
             {{ $t('accounts.overview.liabilities') }}
           </div>
           <div
+            v-if="netWorth"
             class="text-destructive-text mt-1 truncate text-base font-semibold tabular-nums @[40rem]/accounts-page:text-lg"
           >
-            {{ formatBaseCurrency(netWorth.liabilities) }}
+            {{ formatBaseCurrency(netWorth.liabilitiesTotal) }}
           </div>
-        </div>
-
-        <div v-if="vehiclesTotal !== null" class="min-w-0 flex-1 @[40rem]/accounts-page:flex-none">
-          <div class="text-muted-foreground text-[10px] font-semibold tracking-[0.16em] uppercase">
-            {{ $t('accounts.overview.vehicles') }}
-          </div>
-          <div
-            class="text-muted-foreground mt-1 truncate text-base font-semibold tabular-nums @[40rem]/accounts-page:text-lg"
-          >
-            {{ formatBaseCurrency(vehiclesTotal) }}
-          </div>
+          <div v-else class="bg-muted mt-1 h-6 w-24 animate-pulse rounded" />
         </div>
       </div>
     </div>
@@ -66,28 +65,27 @@
 import { Card } from '@/components/lib/ui/card';
 import { useFormatCurrency } from '@/composable';
 import { type PlannedAggregate, usePlannedDateLabel } from '@/composable/use-projected-balance';
-import type { NetWorthTotals } from '@/components/sidebar/accounts-view/helpers/compute-account-totals';
+import type { FilteredNetWorth } from '@/components/widgets/net-worth-composition';
 import { computed } from 'vue';
 
 const props = defineProps<{
-  netWorth: NetWorthTotals;
-  baseCurrencyCode: string;
-  /** Base-currency vehicle total; null hides the column (no vehicles, or excluded from net worth). */
-  vehiclesTotal: number | null;
+  /** The server's current net worth with the user's include toggles applied; null while it loads. */
+  netWorth: FilteredNetWorth | null;
+  /** True when the figure rolls up an account converted from another currency. */
+  isApprox: boolean;
   planned: PlannedAggregate;
-  projectedTotal: number;
+  /** Net worth plus pending planned changes; null while net worth loads. */
+  projectedTotal: number | null;
 }>();
 
 const { formatBaseCurrency } = useFormatCurrency();
 const { formatPlannedDate } = usePlannedDateLabel();
 
-const totalDisplay = computed(
-  () => `${props.netWorth.isApprox ? '≈ ' : ''}${formatBaseCurrency(props.netWorth.total)}`,
-);
+const approxPrefix = computed(() => (props.isApprox ? '≈ ' : ''));
 
-const hasPendingPlans = computed(() => props.planned.count > 0);
-const projectedDisplay = computed(
-  () => `${props.netWorth.isApprox ? '≈ ' : ''}${formatBaseCurrency(props.projectedTotal)}`,
-);
+const totalDisplay = computed(() => `${approxPrefix.value}${formatBaseCurrency(props.netWorth?.netWorth ?? 0)}`);
+
+const hasPendingPlans = computed(() => props.planned.count > 0 && props.projectedTotal !== null);
+const projectedDisplay = computed(() => `${approxPrefix.value}${formatBaseCurrency(props.projectedTotal ?? 0)}`);
 const latestPlannedDisplay = computed(() => formatPlannedDate({ time: props.planned.latestTime }));
 </script>

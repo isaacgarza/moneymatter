@@ -96,14 +96,12 @@ export const VUE_QUERY_CACHE_KEYS = Object.freeze({
   widgetCashFlowTrend: [transactionChange, 'widget-cash-flow-trend'] as const,
   widgetTaxes: [transactionChange, 'widget-taxes'] as const,
 
+  // today's net worth with assets and liabilities by kind, read by every surface that shows the
+  // current figure; append the yyyy-MM-dd day when using
+  currentNetWorth: [transactionChange, securityPriceChange, ventureChange, 'current-net-worth'] as const,
+
   // widget net worth
   widgetNetWorth: [transactionChange, securityPriceChange, ventureChange, 'widget-net-worth'] as const,
-  widgetAssetsLiabilities: [
-    transactionChange,
-    securityPriceChange,
-    ventureChange,
-    'widget-assets-liabilities',
-  ] as const,
 
   // widget cash & accounts
   widgetCashAccountsPrevBalances: [transactionChange, 'widget-cash-accounts-prev-balances'] as const,

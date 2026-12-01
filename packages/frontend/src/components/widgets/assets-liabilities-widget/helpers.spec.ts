@@ -1,52 +1,67 @@
-import { ACCOUNT_CATEGORIES } from '@bt/shared/types';
+import { ACCOUNT_CATEGORIES, NET_WORTH_FILTER_DEFAULTS, type NetWorthHistoryPoint } from '@bt/shared/types';
 import { describe, expect, it } from 'vitest';
 
+import { filterNetWorthPoint } from '../net-worth-composition';
 import { computeAssetsLiabilities, formatShareLabel } from './helpers';
 
-const point = {
-  accountsBalance: 1_500,
-  portfoliosBalance: 3_000,
-  venturesBalance: 0,
-  vehiclesBalance: 0,
-  loansBalance: -2_000,
+const makePoint = ({
+  assets = {},
+  liabilities = {},
+}: {
+  assets?: Partial<NetWorthHistoryPoint['assets']>;
+  liabilities?: Partial<NetWorthHistoryPoint['liabilities']>;
+}): NetWorthHistoryPoint => {
+  const fullAssets = { cash: 0, investments: 0, vehicles: 0, ventures: 0, ...assets };
+  const fullLiabilities = { [ACCOUNT_CATEGORIES.creditCard]: 0, [ACCOUNT_CATEGORIES.loan]: 0, ...liabilities };
+  const assetsTotal = Object.values(fullAssets).reduce((sum, value) => sum + value, 0);
+  const liabilitiesTotal = Object.values(fullLiabilities).reduce((sum, value) => sum + value, 0);
+
+  return {
+    date: '2026-12-01',
+    assets: fullAssets,
+    assetsTotal,
+    liabilities: fullLiabilities,
+    liabilitiesTotal,
+    netWorth: assetsTotal + liabilitiesTotal,
+  };
 };
 
-type Account = Parameters<typeof computeAssetsLiabilities>[0]['accounts'][number];
-
-const account = ({ balance, ...rest }: { balance: number } & Partial<Account>): Account => ({
-  excludeFromStats: false,
-  accountCategory: ACCOUNT_CATEGORIES.general,
-  currentBalance: balance,
-  refCurrentBalance: balance,
-  creditLimit: 0,
-  refCreditLimit: 0,
-  ...rest,
-});
+const compute = ({
+  point,
+  filter = {},
+}: {
+  point: NetWorthHistoryPoint;
+  filter?: Partial<typeof NET_WORTH_FILTER_DEFAULTS>;
+}) =>
+  computeAssetsLiabilities({
+    netWorth: filterNetWorthPoint({ point, settings: { ...NET_WORTH_FILTER_DEFAULTS, ...filter } }),
+  });
 
 describe('computeAssetsLiabilities', () => {
-  it('moves negative account balances from cash into credit without changing net worth', () => {
-    const result = computeAssetsLiabilities({
-      point,
-      accounts: [account({ balance: 2_000 }), account({ balance: -500 })],
-      includeCreditLimit: false,
+  it('lists each non-zero kind largest first and flips liability signs to amounts owed', () => {
+    const result = compute({
+      point: makePoint({
+        assets: { cash: 2_000, investments: 3_000, vehicles: 500, ventures: 100 },
+        liabilities: { [ACCOUNT_CATEGORIES.creditCard]: -500, [ACCOUNT_CATEGORIES.loan]: -2_000 },
+      }),
     });
 
     expect(result.assets).toEqual([
       { key: 'investments', amount: 3_000 },
       { key: 'cash', amount: 2_000 },
+      { key: 'vehicles', amount: 500 },
+      { key: 'ventures', amount: 100 },
     ]);
     expect(result.liabilities).toEqual([
       { key: 'loans', amount: 2_000 },
       { key: 'creditAndOverdrafts', amount: 500 },
     ]);
-    expect(result.netWorth).toBe(2_500);
+    expect(result).toMatchObject({ assetsTotal: 5_600, liabilitiesTotal: 2_500, netWorth: 3_100 });
   });
 
-  it('drops zero buckets and flips the loan sign', () => {
-    const result = computeAssetsLiabilities({
-      point: { ...point, portfoliosBalance: 0 },
-      accounts: [account({ balance: 1_500 })],
-      includeCreditLimit: false,
+  it('drops zero buckets', () => {
+    const result = compute({
+      point: makePoint({ assets: { cash: 1_500 }, liabilities: { [ACCOUNT_CATEGORIES.loan]: -2_000 } }),
     });
 
     expect(result.assets).toEqual([{ key: 'cash', amount: 1_500 }]);
@@ -54,40 +69,20 @@ describe('computeAssetsLiabilities', () => {
     expect(result).toMatchObject({ assetsTotal: 1_500, liabilitiesTotal: 2_000, netWorth: -500 });
   });
 
-  it('ignores shared-not-owned, stats-excluded, loan and vehicle accounts for credit debt', () => {
-    const result = computeAssetsLiabilities({
+  it('leaves out what the net worth filter excludes, so it agrees with every other net worth', () => {
+    const point = makePoint({
+      assets: { cash: 1_000, vehicles: 25_000, ventures: 10_000 },
+      liabilities: { [ACCOUNT_CATEGORIES.loan]: -20_000 },
+    });
+
+    const result = compute({
       point,
-      accounts: [
-        account({ balance: -100, share: { isOwner: false } }),
-        account({ balance: -200, excludeFromStats: true }),
-        account({ balance: -300, accountCategory: ACCOUNT_CATEGORIES.loan }),
-        account({ balance: -400, accountCategory: ACCOUNT_CATEGORIES.vehicle }),
-        account({ balance: -50, share: { isOwner: true } }),
-      ],
-      includeCreditLimit: false,
+      filter: { includeVehicles: false, includeVentures: false, includeLoans: false },
     });
 
-    expect(result.liabilities).toContainEqual({ key: 'creditAndOverdrafts', amount: 50 });
-  });
-
-  it('counts card debt net of the credit limit when the setting is on', () => {
-    const card = account({
-      balance: 800,
-      accountCategory: ACCOUNT_CATEGORIES.creditCard,
-      creditLimit: 1_000,
-      refCreditLimit: 1_000,
-    });
-
-    const result = computeAssetsLiabilities({ point, accounts: [card], includeCreditLimit: true });
-
-    expect(result.liabilities).toContainEqual({ key: 'creditAndOverdrafts', amount: 200 });
-    expect(result.netWorth).toBe(
-      point.accountsBalance +
-        point.portfoliosBalance +
-        point.venturesBalance +
-        point.vehiclesBalance +
-        point.loansBalance,
-    );
+    expect(result.assets).toEqual([{ key: 'cash', amount: 1_000 }]);
+    expect(result.liabilities).toEqual([]);
+    expect(result.netWorth).toBe(1_000);
   });
 });
 

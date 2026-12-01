@@ -105,5 +105,12 @@ describe('[Stats] Net worth agreement between the combined and net worth histori
     expect(netWorthToday.liabilities[ACCOUNT_CATEGORIES.loan]).toBeLessThan(0);
     expect(netWorthToday.assets.vehicles).toBe(25_000);
     expect(netWorthToday.assets.ventures).toBe(10_000);
+
+    // The current-net-worth read the clients make: a one-day range is one bucket ending today, and
+    // its snapshot is the same figure the multi-day range ends on.
+    const oneDay = await helpers.getNetWorthHistory({ from: to, to, granularity: 'weekly', raw: true });
+
+    expect(oneDay.points).toHaveLength(1);
+    expect(oneDay.points[0]).toEqual(netWorthToday);
   }, 60_000);
 });
