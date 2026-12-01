@@ -199,8 +199,11 @@ import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Card } from '@/components/lib/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/lib/ui/collapsible';
 import GroupTotal from '@/components/sidebar/accounts-view/group-total.vue';
-import { collectGroupAccounts, flattenAccounts } from '@/components/sidebar/accounts-view/helpers/account-totals';
-import { isCountedAccount } from '@/components/sidebar/accounts-view/helpers/compute-account-totals';
+import {
+  collectGroupAccounts,
+  flattenAccounts,
+  isCountedAccount,
+} from '@/components/sidebar/accounts-view/helpers/account-totals';
 import { useFormatCurrency } from '@/composable';
 import { useAccountGroupsQuery } from '@/composable/data-queries/account-groups';
 import { useAccountLinks } from '@/composable/data-queries/account-links';

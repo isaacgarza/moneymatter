@@ -1,18 +1,26 @@
 import type { AccountGroups } from '@/common/types/models';
 import { computeAccountDisplayBalances } from '@/common/utils/account-balance';
-import { AccountModel } from '@bt/shared/types';
+import { ACCOUNT_STATUSES, AccountModel } from '@bt/shared/types';
 
 /**
  * The only fields a base-currency roll-up reads. Kept minimal so both `AccountModel`
  * and the API's `LoanApi`/`AccountApiResponse` shapes satisfy it.
  */
-export interface BalanceAccount {
+export interface BalanceAccount extends Pick<AccountModel, 'status' | 'share'> {
   currentBalance: number;
   refCurrentBalance: number;
   creditLimit: number;
   refCreditLimit: number;
   currencyCode: string;
 }
+
+/**
+ * Accounts a roll-up counts: active and owned by the user. Shared-in accounts are someone else's.
+ * The one definition every total reads, so a group, a connection, a section and net worth sum the
+ * same accounts.
+ */
+export const isCountedAccount = ({ account }: { account: Pick<BalanceAccount, 'status' | 'share'> }): boolean =>
+  account.status === ACCOUNT_STATUSES.active && account.share?.isOwner !== false;
 
 export interface GroupBaseTotal {
   /** Summed balance in the user's base currency. */
@@ -29,7 +37,7 @@ export const accountBaseBalance = ({
   account,
   includeCreditLimit,
 }: {
-  account: Omit<BalanceAccount, 'currencyCode'>;
+  account: Pick<BalanceAccount, 'currentBalance' | 'refCurrentBalance' | 'creditLimit' | 'refCreditLimit'>;
   includeCreditLimit: boolean;
 }): number =>
   computeAccountDisplayBalances({
@@ -52,6 +60,8 @@ export const isConvertedAccount = ({
 /**
  * Sum a set of accounts into a single base-currency total, flagging whether any
  * member was converted from another currency (drives the "≈" prefix on the total).
+ * Accounts that are not counted (archived, shared in) contribute nothing and never mark the
+ * total approximate.
  */
 export const sumAccountsBaseBalance = ({
   accounts,
@@ -66,6 +76,8 @@ export const sumAccountsBaseBalance = ({
   let isApprox = false;
 
   for (const account of accounts) {
+    if (!isCountedAccount({ account })) continue;
+
     total += accountBaseBalance({ account, includeCreditLimit });
     if (isConvertedAccount({ account, baseCurrencyCode })) isApprox = true;
   }
