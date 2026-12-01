@@ -10,15 +10,29 @@
 
       <template v-else>
         <ul class="grid gap-1">
-          <li v-for="loan in securedLoans" :key="loan.id" class="flex items-center justify-between gap-2 text-sm">
+          <li v-for="item in securedLoans" :key="item.loan.id" class="flex items-center justify-between gap-2 text-sm">
             <router-link
-              :to="{ name: ROUTES_NAMES.loanDetail, params: { id: loan.id } }"
+              :to="{ name: ROUTES_NAMES.loanDetail, params: { id: item.loan.id } }"
               class="min-w-0 truncate font-medium hover:underline"
             >
-              {{ loan.name }}
+              {{ item.loan.name }}
             </router-link>
-            <span class="tabular-nums">
-              {{ formatAmountByCurrencyCode({ amount: loan.currentBalance, currencyCode: loan.currencyCode }) }}
+            <span class="flex items-center gap-1">
+              <span class="tabular-nums">
+                {{
+                  formatAmountByCurrencyCode({ amount: item.loan.currentBalance, currencyCode: item.loan.currencyCode })
+                }}
+              </span>
+              <UiButton
+                v-if="isOwner"
+                variant="ghost"
+                size="icon-sm"
+                :aria-label="$t('common.accountLinks.removeLink')"
+                :disabled="deleteMutation.isPending.value"
+                @click="unlink(item.link.id)"
+              >
+                <XIcon class="size-4" />
+              </UiButton>
             </span>
           </li>
         </ul>
@@ -33,44 +47,112 @@
           </span>
         </div>
       </template>
+
+      <Select.Select v-if="isOwner && candidates.length" :model-value="''" @update:model-value="link($event as string)">
+        <Select.SelectTrigger>
+          <Select.SelectValue :placeholder="$t('common.accountLinks.linkLoan')" />
+        </Select.SelectTrigger>
+        <Select.SelectContent>
+          <Select.SelectItem v-for="loan in candidates" :key="loan.id" :value="loan.id">
+            {{ loan.name }}
+          </Select.SelectItem>
+        </Select.SelectContent>
+      </Select.Select>
     </CardContent>
   </Card>
 </template>
 
 <script setup lang="ts">
 import HintIcon from '@/components/common/hint-icon.vue';
+import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
+import * as Select from '@/components/lib/ui/select';
+import { NotificationType, useNotificationCenter } from '@/components/notification-center';
 import { useFormatCurrency } from '@/composable';
-import { useAccountLinks } from '@/composable/data-queries/account-links';
-import { computeEquity } from '@/pages/accounts/utils/account-equity';
+import { useAccountLinks, useCreateAccountLink, useDeleteAccountLink } from '@/composable/data-queries/account-links';
+import { useAccountAccess } from '@/composable/use-account-access';
+import { captureException } from '@/lib/sentry';
+import { getAssetEquity, getSecuredLoans } from '@/pages/accounts/utils/account-equity';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useAccountsStore, useCurrenciesStore } from '@/stores';
-import { ACCOUNT_LINK_RELATIONS } from '@bt/shared/types';
+import { ACCOUNT_LINK_RELATIONS, type RecordId, isAccountLinkAllowed } from '@bt/shared/types';
+import { XIcon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{ assetAccountId: string }>();
 
+const { t } = useI18n();
+const { addNotification } = useNotificationCenter();
 const { formatAmountByCurrencyCode } = useFormatCurrency();
-const { accountsRecord } = storeToRefs(useAccountsStore());
+const { accountsRecord, activeAccounts } = storeToRefs(useAccountsStore());
 const { baseCurrency } = storeToRefs(useCurrenciesStore());
 const baseCurrencyCode = computed(() => baseCurrency.value?.currency?.code ?? '');
 
+const assetAccount = computed(() => accountsRecord.value[props.assetAccountId]);
+const access = useAccountAccess(assetAccount);
+const isOwner = computed(() => !!assetAccount.value && access.isOwner.value);
+
 const { data: links } = useAccountLinks();
+const createMutation = useCreateAccountLink();
+const deleteMutation = useDeleteAccountLink();
 
 const securedLoans = computed(() =>
-  (links.value ?? [])
-    .filter((item) => item.toAccountId === props.assetAccountId && item.relation === ACCOUNT_LINK_RELATIONS.securedBy)
-    .flatMap((item) => {
-      const loan = accountsRecord.value[item.fromAccountId];
-      return loan ? [loan] : [];
-    }),
-);
-
-const equity = computed(() =>
-  computeEquity({
-    assetValue: accountsRecord.value[props.assetAccountId]?.refCurrentBalance ?? 0,
-    loanBalances: securedLoans.value.map((loan) => loan.refCurrentBalance),
+  getSecuredLoans({
+    assetAccountId: props.assetAccountId,
+    links: links.value ?? [],
+    accountsRecord: accountsRecord.value,
   }),
 );
+
+const equity = computed(
+  () =>
+    getAssetEquity({
+      assetAccountId: props.assetAccountId,
+      links: links.value ?? [],
+      accountsRecord: accountsRecord.value,
+    }) ?? 0,
+);
+
+// The registry decides which accounts may be secured by this asset; already-linked loans are not offered again.
+const candidates = computed(() => {
+  const assetCategory = assetAccount.value?.accountCategory;
+  if (!assetCategory) return [];
+
+  const linkedIds = new Set(securedLoans.value.map(({ loan }) => loan.id));
+  return activeAccounts.value.filter(
+    (account) =>
+      !linkedIds.has(account.id) &&
+      account.share?.isOwner !== false &&
+      isAccountLinkAllowed({
+        relation: ACCOUNT_LINK_RELATIONS.securedBy,
+        fromCategory: account.accountCategory,
+        toCategory: assetCategory,
+      }),
+  );
+});
+
+const link = async (loanId: string) => {
+  if (!loanId) return;
+  try {
+    await createMutation.mutateAsync({
+      fromAccountId: loanId as RecordId,
+      toAccountId: props.assetAccountId as RecordId,
+      relation: ACCOUNT_LINK_RELATIONS.securedBy,
+    });
+  } catch (error) {
+    addNotification({ text: t('common.accountLinks.linkFailed'), type: NotificationType.error });
+    captureException({ error, context: { source: 'accountLinkCreate', assetAccountId: props.assetAccountId } });
+  }
+};
+
+const unlink = async (id: string) => {
+  try {
+    await deleteMutation.mutateAsync({ id });
+  } catch (error) {
+    addNotification({ text: t('common.accountLinks.unlinkFailed'), type: NotificationType.error });
+    captureException({ error, context: { source: 'accountLinkDelete', linkId: id } });
+  }
+};
 </script>

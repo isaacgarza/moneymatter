@@ -89,6 +89,7 @@
       "securedBy": "Secured by",
       "securedByEmpty": "Not secured by an asset.",
       "linkAsset": "Link an asset",
+      "linkLoan": "Link a loan",
       "chooseAsset": "Choose an asset",
       "removeLink": "Remove link",
       "securedLoans": "Secured loans",

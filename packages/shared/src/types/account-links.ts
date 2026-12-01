@@ -43,6 +43,22 @@ export const isAccountLinkAllowed = ({
   );
 };
 
+/**
+ * Equity is computed on read, never stored: the asset's value (times the owner's share) plus its loans'
+ * signed balances, all in one currency. A loan that is overpaid (positive balance) is not equity, so each
+ * loan counts at most as zero debt. The share is a fraction of the asset (1 = wholly owned); the loans
+ * are not scaled by it.
+ */
+export const computeEquity = ({
+  assetValue,
+  loanBalances,
+  share = 1,
+}: {
+  assetValue: number;
+  loanBalances: number[];
+  share?: number;
+}): number => assetValue * share + loanBalances.reduce((debt, balance) => debt + Math.min(balance, 0), 0);
+
 export interface AccountLinkApiResponse {
   id: RecordId;
   fromAccountId: RecordId;
