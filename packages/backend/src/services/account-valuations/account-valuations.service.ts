@@ -1,4 +1,9 @@
-import { type AccountValuationApiResponse, RESOURCE_TYPES, SHARE_PERMISSIONS } from '@bt/shared/types';
+import {
+  ACCOUNT_VALUATION_SOURCES,
+  type AccountValuationApiResponse,
+  RESOURCE_TYPES,
+  SHARE_PERMISSIONS,
+} from '@bt/shared/types';
 import { moneyToApiDecimal, type Money } from '@common/types/money';
 import { findOrThrowNotFound } from '@common/utils/find-or-throw-not-found';
 import { t } from '@i18n/index';
@@ -18,6 +23,7 @@ const serializeAccountValuation = (valuation: AccountValuations): AccountValuati
   date: valuation.date,
   value: moneyToApiDecimal(valuation.value),
   note: valuation.note,
+  source: valuation.source,
 });
 
 /**
@@ -60,23 +66,25 @@ export const getAccountValuations = async ({
   return valuations.map(serializeAccountValuation);
 };
 
-/** Sets what the account is worth on `date`; a second entry for the same date replaces the first. */
+/** Sets what the account is worth on `date`; a second entry for the same date replaces the first, source included. */
 export const setAccountValuation = withTransaction(
   async ({
     account,
     date,
     value,
     note,
+    source = ACCOUNT_VALUATION_SOURCES.manual,
   }: {
     account: Pick<Accounts, 'id' | 'userId'>;
     date: string;
     value: Money;
     note?: string | null;
+    source?: ACCOUNT_VALUATION_SOURCES;
   }): Promise<{ valuation: AccountValuations; derivedValue: Money | null }> => {
     const existing = await AccountValuations.findOne({ where: { accountId: account.id, date } });
     const valuation = existing
-      ? await existing.update({ value, note: note ?? null })
-      : await AccountValuations.create({ userId: account.userId, accountId: account.id, date, value, note });
+      ? await existing.update({ value, note: note ?? null, source })
+      : await AccountValuations.create({ userId: account.userId, accountId: account.id, date, value, note, source });
 
     return { valuation, derivedValue: await refreshDerivedValue({ accountId: account.id }) };
   },

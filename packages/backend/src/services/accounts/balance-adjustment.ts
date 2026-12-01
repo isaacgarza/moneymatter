@@ -1,5 +1,6 @@
 import {
   ACCOUNT_TYPES,
+  type ACCOUNT_VALUATION_SOURCES,
   isAssetCategory,
   PAYMENT_TYPES,
   TRANSACTION_TRANSFER_NATURE,
@@ -25,6 +26,8 @@ interface AdjustAccountBalanceParams {
   note?: string;
   /** Effective date of the adjustment. Defaults to now when omitted — pass a past date to backdate. */
   time?: Date;
+  /** Where an asset's new value came from; read only for asset accounts, which keep a valuation log. */
+  source?: ACCOUNT_VALUATION_SOURCES;
 }
 
 interface AdjustAccountBalanceResult {
@@ -75,6 +78,7 @@ export const adjustAccountBalance = withTransaction(
     targetBalance: requestedTargetBalance,
     note,
     time,
+    source,
   }: AdjustAccountBalanceParams): Promise<AdjustAccountBalanceResult> => {
     const account = await getAccountById({ id: accountId, userId });
 
@@ -114,6 +118,7 @@ export const adjustAccountBalance = withTransaction(
         date: format(time ?? new Date(), 'yyyy-MM-dd'),
         value: targetBalance,
         note,
+        source,
       });
       return { transaction: null, previousBalance, newBalance: derivedValue ?? targetBalance };
     }

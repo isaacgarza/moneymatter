@@ -1,6 +1,7 @@
 import { api } from '@/api/_api';
 import {
   ACCOUNT_CATEGORIES,
+  type ACCOUNT_VALUATION_SOURCES,
   AccountModel,
   AccountWithRelinkStatus,
   type LinkResidualTarget,
@@ -48,16 +49,18 @@ export const balanceAdjustment = async ({
   targetBalance,
   note,
   time,
+  source,
 }: {
   id: string;
   targetBalance: number;
   note?: string;
   time?: Date;
+  source?: ACCOUNT_VALUATION_SOURCES;
 }): Promise<{
   transaction: TransactionModel | null;
   previousBalance: number;
   newBalance: number;
-}> => api.post(`/accounts/${id}/balance-adjustment`, { targetBalance, note, time });
+}> => api.post(`/accounts/${id}/balance-adjustment`, { targetBalance, note, time, source });
 
 export const unlinkAccountFromBankConnection = async ({
   id,

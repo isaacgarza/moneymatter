@@ -8,6 +8,7 @@ import { NotificationType, useNotificationCenter } from '@/components/notificati
 import { useFormatCurrency } from '@/composable';
 import { maskAmountText } from '@/js/helpers/formatters';
 import { captureException } from '@/lib/sentry';
+import { ACCOUNT_VALUATION_SOURCES } from '@bt/shared/types';
 import { HistoryIcon, Trash2Icon } from '@lucide/vue';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { format, parseISO } from 'date-fns';
@@ -91,6 +92,9 @@ const confirmDelete = async () => {
           </div>
           <div class="text-muted-foreground truncate text-xs">
             {{ format(parseISO(valuation.date), 'MMM d, yyyy') }}
+            <span v-if="valuation.source !== ACCOUNT_VALUATION_SOURCES.manual">
+              · {{ $t(`common.valuationSources.${valuation.source}`) }}
+            </span>
             <span v-if="valuation.note">· {{ valuation.note }}</span>
           </div>
         </div>

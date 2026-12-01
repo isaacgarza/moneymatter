@@ -341,6 +341,7 @@
       "valueChangeExplain": "Latest valuation against the purchase price",
       "latestValuation": "Latest valuation",
       "noValuationYet": "No valuation yet. The value is the purchase price until you add one.",
+      "valueStale": "Not valued in over a year. Update the value to keep your net worth current.",
       "sections": {
         "property": "Property"
       },

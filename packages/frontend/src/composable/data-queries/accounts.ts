@@ -1,5 +1,6 @@
 import { balanceAdjustment as apiBalanceAdjustment } from '@/api/accounts';
 import { VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
+import type { ACCOUNT_VALUATION_SOURCES } from '@bt/shared/types';
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
 
 export const useAdjustAccountBalance = () => {
@@ -11,12 +12,14 @@ export const useAdjustAccountBalance = () => {
       targetBalance,
       note,
       time,
+      source,
     }: {
       id: string;
       targetBalance: number;
       note?: string;
       time?: Date;
-    }) => apiBalanceAdjustment({ id, targetBalance, note, time }),
+      source?: ACCOUNT_VALUATION_SOURCES;
+    }) => apiBalanceAdjustment({ id, targetBalance, note, time, source }),
     onSuccess: () => {
       queryClient.invalidateQueries({
         predicate: (query) => {

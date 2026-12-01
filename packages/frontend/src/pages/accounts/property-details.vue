@@ -145,6 +145,10 @@
           <div v-else class="text-muted-foreground mt-2 text-sm">
             {{ $t('pages.propertyDetails.noValuationYet') }}
           </div>
+          <div v-if="isValueStale" class="text-warning-text mt-2 flex items-center gap-1 text-xs">
+            <TriangleAlertIcon class="size-3.5 shrink-0" />
+            {{ $t('pages.propertyDetails.valueStale') }}
+          </div>
         </div>
       </section>
 
@@ -207,9 +211,10 @@ import BalanceAdjustmentDialog from '@/pages/account/components/balance-adjustme
 import DetailRow from '@/pages/accounts/components/vehicle-details/detail-row.vue';
 import DetailsCard from '@/pages/accounts/components/vehicle-details/details-card.vue';
 import OverrideHistoryCard from '@/pages/accounts/components/vehicle-details/override-history-card.vue';
+import { isValuationStale } from '@/pages/accounts/utils/valuation-staleness';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useAccountsStore, useCurrenciesStore } from '@/stores';
-import { ArrowDownRightIcon, ArrowUpRightIcon, HouseIcon, Trash2Icon } from '@lucide/vue';
+import { ArrowDownRightIcon, ArrowUpRightIcon, HouseIcon, Trash2Icon, TriangleAlertIcon } from '@lucide/vue';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { format, parseISO } from 'date-fns';
 import { storeToRefs } from 'pinia';
@@ -264,6 +269,11 @@ const changePercent = computed(() =>
   asset.value && asset.value.purchasePrice !== 0 ? (changeAmount.value / asset.value.purchasePrice) * 100 : 0,
 );
 const changeDirection = computed<'up' | 'down'>(() => (changeAmount.value >= 0 ? 'up' : 'down'));
+
+// The value is as old as its latest valuation, or the purchase when none was ever entered.
+const isValueStale = computed(() =>
+  asset.value ? isValuationStale({ lastValuedOn: asset.value.valueAnchorDate ?? asset.value.purchaseDate }) : false,
+);
 
 const formatDisplayDate = (iso: string) => format(parseISO(iso), 'MMM d, yyyy');
 

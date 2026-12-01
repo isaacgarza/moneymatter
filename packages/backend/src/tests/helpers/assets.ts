@@ -1,4 +1,4 @@
-import { asDecimal, type RealEstateCategory } from '@bt/shared/types';
+import { type ACCOUNT_VALUATION_SOURCES, asDecimal, type RealEstateCategory } from '@bt/shared/types';
 import type { AssetApiResponse } from '@root/serializers/assets.serializer';
 
 import { balanceAdjustment } from './account';
@@ -52,15 +52,17 @@ export async function setAssetValue({
   value,
   time,
   note,
+  source,
 }: {
   accountId: string;
   value: number;
   time?: Date;
   note?: string;
+  source?: ACCOUNT_VALUATION_SOURCES;
 }) {
   return balanceAdjustment({
     id: accountId,
-    payload: { targetBalance: asDecimal(value), note, time: time?.toISOString() },
+    payload: { targetBalance: asDecimal(value), note, time: time?.toISOString(), source },
     raw: true,
   });
 }

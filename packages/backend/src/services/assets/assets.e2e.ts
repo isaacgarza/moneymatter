@@ -1,4 +1,10 @@
-import { ACCOUNT_CATEGORIES, asDecimal, TRANSACTION_TYPES, VEHICLE_CLASS } from '@bt/shared/types';
+import {
+  ACCOUNT_CATEGORIES,
+  ACCOUNT_VALUATION_SOURCES,
+  asDecimal,
+  TRANSACTION_TYPES,
+  VEHICLE_CLASS,
+} from '@bt/shared/types';
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { describe, expect, it } from '@jest/globals';
 import * as helpers from '@tests/helpers';
@@ -180,6 +186,53 @@ describe('Real estate assets', () => {
       const fetched = await helpers.getAsset({ accountId: asset.accountId, raw: true });
       expect(fetched.valueAnchor).toBe(350_000);
       expect(fetched.valueAnchorDate).toBe(day(subDays(new Date(), 10)));
+    });
+
+    it('records where each valuation came from, defaulting to manual, and a same-day entry replaces it', async () => {
+      const asset = await createHouse();
+      const date = subDays(new Date(), 20);
+
+      await helpers.setAssetValue({ accountId: asset.accountId, value: 320_000, time: subDays(new Date(), 40) });
+      await helpers.setAssetValue({
+        accountId: asset.accountId,
+        value: 340_000,
+        time: date,
+        source: ACCOUNT_VALUATION_SOURCES.appraisal,
+      });
+
+      const log = await helpers.getAccountValuations({ accountId: asset.accountId, raw: true });
+      expect(log.map((entry) => [entry.value, entry.source])).toEqual([
+        [340_000, ACCOUNT_VALUATION_SOURCES.appraisal],
+        [320_000, ACCOUNT_VALUATION_SOURCES.manual],
+      ]);
+
+      await helpers.setAssetValue({
+        accountId: asset.accountId,
+        value: 345_000,
+        time: date,
+        source: ACCOUNT_VALUATION_SOURCES.estimate,
+      });
+      const replaced = await helpers.getAccountValuations({ accountId: asset.accountId, raw: true });
+      expect(replaced).toHaveLength(2);
+      expect(replaced[0]).toMatchObject({ value: 345_000, source: ACCOUNT_VALUATION_SOURCES.estimate });
+
+      // Re-entering the same day without a source is a manual figure again, not a silent keep of the old source.
+      await helpers.setAssetValue({ accountId: asset.accountId, value: 350_000, time: date });
+      const reset = await helpers.getAccountValuations({ accountId: asset.accountId, raw: true });
+      expect(reset[0]).toMatchObject({ value: 350_000, source: ACCOUNT_VALUATION_SOURCES.manual });
+    });
+
+    it('rejects an unknown valuation source', async () => {
+      const asset = await createHouse();
+
+      const response = await helpers.balanceAdjustment({
+        id: asset.accountId,
+        payload: { targetBalance: asDecimal(330_000), source: 'guess' },
+        raw: false,
+      });
+
+      expect(response.statusCode).toBe(422);
+      expect(await helpers.getAccountValuations({ accountId: asset.accountId, raw: true })).toHaveLength(0);
     });
 
     it('cannot be set below zero', async () => {

@@ -1,3 +1,4 @@
+import { ACCOUNT_VALUATION_SOURCES } from '@bt/shared/types';
 import { decimalMoney, recordId } from '@common/lib/zod/custom-types';
 import { createController } from '@controllers/helpers/controller-factory';
 import { serializeTransaction } from '@root/serializers';
@@ -18,12 +19,14 @@ export default createController(
       // ISO date string ("2025-04-12" or full ISO). Effective date the user
       // wants the adjustment recorded against — defaults to "now" server-side.
       time: z.coerce.date().optional(),
+      // Only an asset account keeps a valuation log, so only it reads this; other accounts ignore it.
+      source: z.nativeEnum(ACCOUNT_VALUATION_SOURCES).optional(),
     }),
   }),
   async ({ user, params, body }) => {
     const { id: accountId } = params;
     const { id: userId } = user;
-    const { targetBalance, note, time } = body;
+    const { targetBalance, note, time, source } = body;
 
     const result = await adjustAccountBalance({
       userId,
@@ -31,6 +34,7 @@ export default createController(
       targetBalance,
       note,
       time,
+      source,
     });
 
     const account = await getAccountById({ id: accountId, userId });
