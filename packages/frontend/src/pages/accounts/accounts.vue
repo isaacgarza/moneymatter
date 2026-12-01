@@ -118,7 +118,12 @@
                 :subtitle="`${vehicle.year} ${vehicle.make} ${vehicle.model}`"
                 :category-override="ACCOUNT_CATEGORIES.vehicle"
               />
-              <AccountListRow v-for="property in sortedProperty" :key="property.id" :account="property" />
+              <AccountListRow
+                v-for="property in sortedProperty"
+                :key="property.id"
+                :account="property"
+                :subtitle="propertySubtitle({ account: property })"
+              />
             </div>
           </AccountsSection>
 
@@ -187,6 +192,7 @@
 import { type BankConnection, type BankProvider, listConnections, listProviders } from '@/api/bank-data-providers';
 import { getVehicles } from '@/api/vehicles';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
+import { ACCOUNT_CATEGORIES_TRANSLATION_KEYS } from '@/common/const/account-categories-verbose';
 import PageWrapper from '@/components/common/page-wrapper.vue';
 import CreateAccountDialog from '@/components/dialogs/create-account-dialog.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
@@ -195,10 +201,13 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import GroupTotal from '@/components/sidebar/accounts-view/group-total.vue';
 import { collectGroupAccounts, flattenAccounts } from '@/components/sidebar/accounts-view/helpers/account-totals';
 import { isCountedAccount } from '@/components/sidebar/accounts-view/helpers/compute-account-totals';
+import { useFormatCurrency } from '@/composable';
 import { useAccountGroupsQuery } from '@/composable/data-queries/account-groups';
+import { useAccountLinks } from '@/composable/data-queries/account-links';
 import { useAccountTotals } from '@/composable/use-account-totals';
 import { useProjectedBalance } from '@/composable/use-projected-balance';
 import AddIntegrationDialog from '@/pages/accounts/integrations/components/add-integration-dialog.vue';
+import { getAssetEquity } from '@/pages/accounts/utils/account-equity';
 import { useAccountsStore } from '@/stores';
 import {
   ACCOUNT_CATEGORIES,
@@ -231,7 +240,9 @@ const { t } = useI18n();
 
 const { sortConnectionRows, sortLeafAccounts, sortVehicles, sortManual } = useAccountsSort();
 
-const { accounts, activeAccounts, isAccountsFetched } = storeToRefs(useAccountsStore());
+const { accounts, accountsRecord, activeAccounts, isAccountsFetched } = storeToRefs(useAccountsStore());
+const { formatBaseCurrency } = useFormatCurrency();
+const { data: accountLinks } = useAccountLinks();
 
 const { data: accountGroups, isFetched: isGroupsFetched } = useAccountGroupsQuery({ placeholderData: [] });
 
@@ -318,6 +329,20 @@ const propertyAccounts = computed(() =>
     (account) => isRealEstateCategory(account.accountCategory) && account.share?.isOwner !== false,
   ),
 );
+
+// A property with a secured loan shows its equity under the name, in the base currency; one without keeps
+// the row's default category and currency line.
+const propertySubtitle = ({ account }: { account: AccountModel }) => {
+  const equity = getAssetEquity({
+    assetAccountId: account.id,
+    links: accountLinks.value ?? [],
+    accountsRecord: accountsRecord.value,
+  });
+  if (equity === null) return undefined;
+
+  const category = t(ACCOUNT_CATEGORIES_TRANSLATION_KEYS[account.accountCategory]);
+  return `${category} · ${t('common.accountLinks.equity')} ${formatBaseCurrency(equity)}`;
+};
 
 const archivedAccounts = computed(() =>
   (accounts.value ?? []).filter(
