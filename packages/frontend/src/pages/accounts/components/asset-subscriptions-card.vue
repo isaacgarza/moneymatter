@@ -52,6 +52,31 @@
         </li>
       </ul>
 
+      <div v-if="summary && attached.length" class="grid gap-1 border-t pt-3 text-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-muted-foreground">{{ $t('pages.propertyDetails.costsAndRent.yearlyCost') }}</span>
+          <span class="tabular-nums">
+            {{ formatAmountByCurrencyCode({ amount: summary.yearlyCost, currencyCode: summary.currencyCode }) }}
+          </span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-muted-foreground">{{ $t('pages.propertyDetails.costsAndRent.yearlyRent') }}</span>
+          <span class="tabular-nums">
+            {{ formatAmountByCurrencyCode({ amount: summary.yearlyRent, currencyCode: summary.currencyCode }) }}
+          </span>
+        </div>
+        <div class="flex items-center justify-between font-medium">
+          <span>{{ $t('pages.propertyDetails.costsAndRent.netPerYear') }}</span>
+          <span class="tabular-nums">
+            {{ formatAmountByCurrencyCode({ amount: summary.netPerYear, currencyCode: summary.currencyCode }) }}
+          </span>
+        </div>
+        <div v-if="summary.netYieldPct !== null" class="flex items-center justify-between">
+          <span class="text-muted-foreground">{{ $t('pages.propertyDetails.costsAndRent.netYield') }}</span>
+          <span class="tabular-nums">{{ summary.netYieldPct }}%</span>
+        </div>
+      </div>
+
       <Select.Select
         v-if="isOwner && candidates.length"
         :model-value="''"
@@ -71,7 +96,9 @@
 </template>
 
 <script setup lang="ts">
+import { getAssetOwnershipSummary } from '@/api/assets';
 import { updateSubscription } from '@/api/subscriptions';
+import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
 import * as Select from '@/components/lib/ui/select';
@@ -83,7 +110,7 @@ import { formatFrequency } from '@/pages/planned/subscriptions/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { type RecordId, TRANSACTION_TYPES } from '@bt/shared/types';
 import { XIcon } from '@lucide/vue';
-import { useMutation } from '@tanstack/vue-query';
+import { useMutation, useQuery } from '@tanstack/vue-query';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -99,6 +126,12 @@ const { list } = useSubscriptionsList();
 const attached = computed(() => list.value.filter((item) => item.assetAccountId === props.assetAccountId));
 // Only a subscription with no asset yet is offered; moving one between assets is done by removing it first.
 const candidates = computed(() => list.value.filter((item) => item.assetAccountId === null));
+
+// Keyed under the subscriptions summary so attaching, detaching or editing a subscription refreshes it.
+const { data: summary } = useQuery({
+  queryKey: computed(() => [...VUE_QUERY_CACHE_KEYS.subscriptionsSummary, 'asset', props.assetAccountId]),
+  queryFn: () => getAssetOwnershipSummary({ accountId: props.assetAccountId }),
+});
 
 const updateMutation = useMutation({ mutationFn: updateSubscription });
 

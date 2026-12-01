@@ -8,7 +8,7 @@ import {
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { describe, expect, it } from '@jest/globals';
 import * as helpers from '@tests/helpers';
-import { format, subYears } from 'date-fns';
+import { format, subDays, subYears } from 'date-fns';
 
 const createHouse = () =>
   helpers.createAsset({
@@ -118,5 +118,74 @@ describe('Subscriptions attached to an asset', () => {
 
     const after = await helpers.getSubscriptionById({ id: sub.id, raw: true });
     expect(after.assetAccountId).toBeNull();
+  });
+});
+
+describe('Ownership summary of a property', () => {
+  const attach = (overrides: Partial<SubscriptionBody>) =>
+    helpers.createSubscription({ ...propertyTaxBody(overrides), raw: true });
+
+  it('adds up the yearly cost and rent of what is attached, and the yields against the value', async () => {
+    const house = await createHouse();
+    await helpers.setAssetValue({ accountId: house.accountId, value: 400_000, time: subDays(new Date(), 10) });
+
+    await attach({ assetAccountId: house.accountId });
+    await attach({
+      name: 'Insurance',
+      expectedAmount: 300,
+      frequency: SUBSCRIPTION_FREQUENCIES.quarterly,
+      assetAccountId: house.accountId,
+    });
+    await attach({
+      name: 'Rent',
+      type: SUBSCRIPTION_TYPES.subscription,
+      transactionType: TRANSACTION_TYPES.income,
+      expectedAmount: 2_000,
+      frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+      assetAccountId: house.accountId,
+    });
+
+    const summary = await helpers.getAssetOwnershipSummary({ accountId: house.accountId, raw: true });
+
+    // Tax 3,600 a year plus insurance 300 a quarter; rent 2,000 a month.
+    expect(summary).toEqual({
+      currencyCode: 'USD',
+      yearlyCost: 4_800,
+      yearlyRent: 24_000,
+      netPerYear: 19_200,
+      grossYieldPct: 6,
+      costPct: 1.2,
+      netYieldPct: 4.8,
+    });
+  });
+
+  it('leaves out an inactive subscription and one attached to another property', async () => {
+    const house = await createHouse();
+    const other = await createHouse();
+    const paused = await attach({ assetAccountId: house.accountId });
+    await helpers.updateSubscription({ id: paused.id, isActive: false, raw: true });
+    await attach({ name: 'Other tax', assetAccountId: other.accountId });
+
+    const summary = await helpers.getAssetOwnershipSummary({ accountId: house.accountId, raw: true });
+
+    expect(summary).toMatchObject({ yearlyCost: 0, yearlyRent: 0, netPerYear: 0, grossYieldPct: 0 });
+  });
+
+  it('has no yield once the property is sold and refuses an account that is not a property', async () => {
+    const house = await createHouse();
+    await attach({ assetAccountId: house.accountId });
+    await helpers.sellAsset({
+      accountId: house.accountId,
+      soldDate: format(new Date(), 'yyyy-MM-dd'),
+      salePrice: 350_000,
+      raw: true,
+    });
+
+    const sold = await helpers.getAssetOwnershipSummary({ accountId: house.accountId, raw: true });
+    expect(sold).toMatchObject({ grossYieldPct: null, costPct: null, netYieldPct: null });
+
+    const bank = await helpers.createAccount({ payload: helpers.buildAccountPayload(), raw: true });
+    const response = await helpers.getAssetOwnershipSummary({ accountId: bank.id, raw: false });
+    expect(response.statusCode).toBe(404);
   });
 });
