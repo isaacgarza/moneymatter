@@ -5,6 +5,7 @@ import InputField from '@/components/fields/input-field.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
 import { useFormValidation } from '@/composable/form-validator';
+import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import { captureException } from '@/lib/sentry';
 import { ASSET_CATEGORY_RULES } from '@bt/shared/types';
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
@@ -22,7 +23,10 @@ const { addNotification } = useNotificationCenter();
 const form = reactive({
   name: props.asset.account?.name ?? '',
   address: props.asset.address ?? '',
+  costBasis: props.asset.costBasis,
 });
+
+const currencyCode = computed(() => props.asset.account?.currencyCode ?? '');
 
 // What the category carries comes from the account category registry, not from this form.
 const categoryFields = computed(() => ASSET_CATEGORY_RULES[props.asset.category].fields as Record<string, string>);
@@ -42,6 +46,7 @@ const submit = async () => {
       payload: {
         name: form.name,
         ...(categoryFields.value.address ? { address: form.address.trim() || null } : {}),
+        costBasis: form.costBasis,
       },
     });
 
@@ -80,6 +85,14 @@ const submit = async () => {
       v-model="form.address"
       :label="$t('forms.createProperty.addressLabel')"
       :placeholder="$t('forms.createProperty.addressPlaceholder')"
+    />
+
+    <input-field
+      v-model="form.costBasis"
+      type="number"
+      :decimals="getCurrencyDecimals({ code: currencyCode })"
+      :label="$t('forms.editProperty.costBasisLabel')"
+      :placeholder="$t('forms.editProperty.costBasisPlaceholder')"
     />
 
     <div class="flex">

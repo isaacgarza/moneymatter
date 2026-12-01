@@ -337,6 +337,8 @@
       "currentValue": "Поточна вартість",
       "sincePurchased": "З моменту придбання {date}",
       "purchasePrice": "Ціна придбання",
+      "costBasis": "Базова вартість",
+      "gainOnCost": "Прибуток від базової вартості",
       "valueChange": "Зміна вартості",
       "valueChangeExplain": "Остання оцінка порівняно з ціною придбання",
       "latestValuation": "Остання оцінка",

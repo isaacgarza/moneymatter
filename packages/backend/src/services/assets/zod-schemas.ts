@@ -61,10 +61,14 @@ export const createAssetBodySchema = z
   })
   .transform((body) => ({ ...body, purchasePrice: Money.fromDecimal(body.purchasePrice) }));
 
-/** Patch body of `PATCH /assets/:accountId`: the name and the descriptive fields; the price and date anchor the log. */
+/**
+ * Patch body of `PATCH /assets/:accountId`: the name, the descriptive fields and the cost basis (null
+ * puts it back to the purchase price); the price and date anchor the log, so they are not editable.
+ */
 export const updateAssetBodySchema = z
   .object({
     name: z.string().min(1).max(200).trim().optional(),
+    costBasis: z.number().min(0).nullable().optional(),
     ...ASSET_FIELD_SCHEMAS,
   })
   .strict();

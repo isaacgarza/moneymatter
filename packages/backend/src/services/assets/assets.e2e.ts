@@ -139,6 +139,26 @@ describe('Real estate assets', () => {
       expect(cleared.account!.name).toBe('Home');
     });
 
+    it('sets, rounds and clears the cost basis without touching the value', async () => {
+      const created = await createHouse();
+      expect(created.costBasis).toBeNull();
+
+      const set = await helpers.updateAsset({ accountId: created.accountId, costBasis: 180_000.456, raw: true });
+      expect(set.costBasis).toBe(180_000.46);
+      expect(set.account!.currentBalance).toBe(300_000);
+
+      const zero = await helpers.updateAsset({ accountId: created.accountId, costBasis: 0, raw: true });
+      expect(zero.costBasis).toBe(0);
+
+      const negative = await helpers.updateAsset({ accountId: created.accountId, costBasis: -1, raw: false });
+      expect(negative.statusCode).toBe(422);
+      expect((await helpers.getAsset({ accountId: created.accountId, raw: true })).costBasis).toBe(0);
+
+      const cleared = await helpers.updateAsset({ accountId: created.accountId, costBasis: null, raw: true });
+      expect(cleared.costBasis).toBeNull();
+      expect(await balanceOf(created.accountId)).toBe(300_000);
+    });
+
     it('refuses a field a house does not have, and a change of the purchase price', async () => {
       const created = await createHouse();
 
