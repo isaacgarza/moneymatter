@@ -66,7 +66,8 @@ const routes: RouteRecordRaw[] = [
           navSection: 'assets',
           parent: ROUTES_NAMES.assets,
           crumb: 'breadcrumbs.property',
-          i18nChunks: ['pages/accounts', 'pages/account', 'pages/transactions'],
+          // pages/planned: the Costs and rent card opens the subscription dialogs, whose strings live there.
+          i18nChunks: ['pages/accounts', 'pages/account', 'pages/transactions', 'pages/planned'],
         },
       },
       {
