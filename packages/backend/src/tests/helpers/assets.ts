@@ -42,6 +42,7 @@ export interface AssetOwnershipSummary {
   currencyCode: string;
   yearlyCost: number;
   yearlyRent: number;
+  receivedThisYear: number;
   netPerYear: number;
   grossYieldPct: number | null;
   costPct: number | null;

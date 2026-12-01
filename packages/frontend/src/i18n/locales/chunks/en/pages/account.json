@@ -375,7 +375,12 @@
         "yearlyCost": "Costs per year",
         "yearlyRent": "Rent per year",
         "netPerYear": "Net per year",
-        "netYield": "Net yield"
+        "netYield": "Net yield",
+        "linkPayments": "Link transactions",
+        "linkedPayments": "No linked payments | {count} linked payment | {count} linked payments",
+        "receivedThisYear": "Received this year",
+        "noMatchingRules": "No matching rules yet, so similar payments will not link on their own.",
+        "setMatchingRules": "Set matching rules"
       },
       "valueDialog": {
         "title": "Update property value",

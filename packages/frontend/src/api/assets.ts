@@ -68,6 +68,8 @@ export interface AssetOwnershipSummary {
   currencyCode: string;
   yearlyCost: number;
   yearlyRent: number;
+  /** Rent actually linked to the property's income subscriptions so far this calendar year. */
+  receivedThisYear: number;
   netPerYear: number;
   /** Percent of the current value; null while the property has none (sold). */
   grossYieldPct: number | null;
