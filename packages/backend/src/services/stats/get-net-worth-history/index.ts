@@ -7,7 +7,6 @@ import {
   type NetWorthHistoryUnpricedSecurity,
   asMinorUnits,
   getAccountCategoriesOfKind,
-  isLoanCategory,
 } from '@bt/shared/types';
 import { t } from '@i18n/index';
 import { UnexpectedError, ValidationError } from '@js/errors';
@@ -15,11 +14,11 @@ import { logger } from '@js/utils';
 import Accounts from '@models/accounts.model';
 import UsersCurrencies from '@models/users-currencies.model';
 import { withTransaction } from '@services/common/with-transaction';
-import { getSelfOwnedLoanIds } from '@services/loans/is-managed-loan';
 import { calculateVehiclesBalanceHistory } from '@services/stats/calculate-vehicles-balance-history';
 import { calculateVentureBalanceHistory } from '@services/stats/calculate-venture-balance-history';
 import { getPerAccountBalanceHistory, toBalanceDateKey } from '@services/stats/get-balance-history';
 import { getCreditLimitMinorByAccount } from '@services/stats/get-credit-limit-adjustment';
+import { getLoanOpeningMinorByAccount } from '@services/stats/loan-opening-balances';
 import { generatePeriodBuckets } from '@services/stats/utils';
 import { format } from 'date-fns';
 import { Op } from 'sequelize';
@@ -264,14 +263,7 @@ export const getNetWorthHistory = async ({
         // Back-fill each loan's pre-anchor days from its opening balance
         // (`refInitialBalance`, immutable on payment) so a payoff dated on the
         // anchor day can't retroactively rewrite the loan balance on earlier days.
-        // A loan a bank reports has no anchor: its `refInitialBalance` is the balance at
-        // connect time, so back-filling from it would flatten the earlier days.
-        const selfOwnedLoanIds = await getSelfOwnedLoanIds({ userId });
-        const openingMinorByAccount = new Map(
-          accounts
-            .filter((a) => isLoanCategory(a.accountCategory) && !selfOwnedLoanIds.has(a.id))
-            .map((a) => [a.id, a.refInitialBalance.toMinorUnits({ decimals })]),
-        );
+        const openingMinorByAccount = await getLoanOpeningMinorByAccount({ userId, accounts, decimals });
 
         const series = await getPerAccountBalanceHistory({
           userId,
