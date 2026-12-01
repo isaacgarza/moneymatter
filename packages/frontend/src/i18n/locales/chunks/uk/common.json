@@ -140,6 +140,12 @@
       "fast": "Швидка",
       "custom": "Власна ставка"
     },
+    "valuationSources": {
+      "label": "Джерело",
+      "manual": "Моя цифра",
+      "appraisal": "Оцінка експерта",
+      "estimate": "Орієнтовна оцінка"
+    },
     "aiFeatures": {
       "categorization": {
         "name": "Категоризація транзакцій",

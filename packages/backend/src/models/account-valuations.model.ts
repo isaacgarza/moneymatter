@@ -1,4 +1,4 @@
-import { RecordId } from '@bt/shared/types';
+import { ACCOUNT_VALUATION_SOURCES, RecordId } from '@bt/shared/types';
 import { IdColumn } from '@common/types/id-column';
 import { Money } from '@common/types/money';
 import { MoneyField } from '@common/types/money-column';
@@ -38,6 +38,14 @@ export default class AccountValuations extends Model {
 
   @Column({ type: DataType.TEXT, allowNull: true })
   note!: string | null;
+
+  @Column({
+    type: DataType.STRING(20),
+    allowNull: false,
+    defaultValue: ACCOUNT_VALUATION_SOURCES.manual,
+    validate: { isIn: [Object.values(ACCOUNT_VALUATION_SOURCES)] },
+  })
+  source!: ACCOUNT_VALUATION_SOURCES;
 
   declare createdAt: Date;
   declare updatedAt: Date;

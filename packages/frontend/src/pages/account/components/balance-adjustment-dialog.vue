@@ -2,6 +2,7 @@
 import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
+import SelectField from '@/components/fields/select-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import { useNotificationCenter } from '@/components/notification-center';
 import { useFormValidation } from '@/composable';
@@ -12,7 +13,13 @@ import { getCurrencyDecimals, toLocalCurrencyNumber, trimAmountNoise } from '@/j
 import * as validators from '@/js/helpers/validators';
 import { captureException } from '@/lib/sentry';
 import { cn } from '@/lib/utils';
-import { ACCOUNT_CATEGORIES, AccountModel, isRealEstateCategory } from '@bt/shared/types';
+import {
+  ACCOUNT_CATEGORIES,
+  ACCOUNT_VALUATION_SOURCES,
+  AccountModel,
+  isAssetCategory,
+  isRealEstateCategory,
+} from '@bt/shared/types';
 import { computed, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -52,6 +59,14 @@ const isOpen = ref(true);
 const mode = ref<'set-to' | 'adjust-by'>('set-to');
 const form = ref({ amount: null as number | null, note: '', time: new Date() });
 const direction = ref<'income' | 'expense'>('income');
+
+// A property's value comes from its valuation log, so the entry says where the figure came from.
+const hasSource = computed(() => isRealEstateCategory(props.account.accountCategory));
+const source = ref(ACCOUNT_VALUATION_SOURCES.manual);
+const sourceOptions = computed(() =>
+  Object.values(ACCOUNT_VALUATION_SOURCES).map((value) => ({ value, label: t(`common.valuationSources.${value}`) })),
+);
+const selectedSource = computed(() => sourceOptions.value.find((option) => option.value === source.value) ?? null);
 
 const currencyCode = useAccountCurrencyCode({ account: toRef(() => props.account) });
 const decimals = computed(() => getCurrencyDecimals({ code: currencyCode.value, meta: props.account.currencyMeta }));
@@ -106,7 +121,13 @@ const previewType = computed<'income' | 'expense' | null>(() => {
   return diff.value > 0 ? 'income' : 'expense';
 });
 
-const isValid = computed(() => diff.value !== null && diff.value !== 0);
+// An asset's entry is a statement of value on a date, so it is valid even when it equals the current balance
+// (re-dating an entry or changing its source).
+const isValid = computed(() =>
+  isAssetCategory(props.account.accountCategory)
+    ? computedTarget.value !== null
+    : diff.value !== null && diff.value !== 0,
+);
 
 const submit = async () => {
   if (!isFormValid('form') || !isValid.value || computedTarget.value === null) return;
@@ -117,6 +138,7 @@ const submit = async () => {
       targetBalance: computedTarget.value,
       note: form.value.note || undefined,
       time: form.value.time,
+      source: hasSource.value ? source.value : undefined,
     });
     addSuccessNotification(label('successNotification'));
     isOpen.value = false;
@@ -135,6 +157,7 @@ watch(mode, () => {
   form.value.amount = null;
   form.value.note = '';
   form.value.time = new Date();
+  source.value = ACCOUNT_VALUATION_SOURCES.manual;
   resetValidation();
 });
 </script>
@@ -282,6 +305,16 @@ watch(mode, () => {
       </div>
 
       <DateField v-model="form.time" :label="label('effectiveDate')" />
+
+      <SelectField
+        v-if="hasSource"
+        :model-value="selectedSource"
+        :values="sourceOptions"
+        label-key="label"
+        value-key="value"
+        :label="$t('common.valuationSources.label')"
+        @update:model-value="(option) => option && (source = option.value)"
+      />
 
       <InputField v-model="form.note" :label="label('transactionNote')" :placeholder="label('optionalNote')" />
     </div>

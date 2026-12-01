@@ -140,6 +140,12 @@
       "fast": "Fast",
       "custom": "Custom rate"
     },
+    "valuationSources": {
+      "label": "Source",
+      "manual": "My figure",
+      "appraisal": "Appraisal",
+      "estimate": "Estimate"
+    },
     "aiFeatures": {
       "categorization": {
         "name": "Transaction categorization",

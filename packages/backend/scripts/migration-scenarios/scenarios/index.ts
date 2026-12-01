@@ -1,4 +1,5 @@
 import type { MigrationScenarioFile } from '../types';
+import addAccountValuationSource from './add-account-valuation-source';
 import addLoanPaymentFrequency from './add-loan-payment-frequency';
 import addPortfolioAccounts from './add-portfolio-accounts';
 import foldOverdraftIntoCreditCard from './fold-overdraft-into-credit-card';
@@ -11,6 +12,7 @@ import splitVehicleDetailsFromAssetDetails from './split-vehicle-details-from-as
  * migration name, so the order of this list does not matter.
  */
 export const SCENARIO_FILES: MigrationScenarioFile[] = [
+  addAccountValuationSource,
   addLoanPaymentFrequency,
   addPortfolioAccounts,
   foldOverdraftIntoCreditCard,
