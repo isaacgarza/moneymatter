@@ -55,7 +55,7 @@
       <Select.Select
         v-if="isOwner && candidates.length"
         :model-value="''"
-        @update:model-value="setAsset({ id: $event as string, assetAccountId })"
+        @update:model-value="setAsset({ id: $event as string, assetAccountId: assetAccountId as RecordId })"
       >
         <Select.SelectTrigger>
           <Select.SelectValue :placeholder="$t('pages.propertyDetails.costsAndRent.linkPlaceholder')" />
@@ -81,7 +81,7 @@ import { useInvalidateSubscriptionQueries, useSubscriptionsList } from '@/compos
 import { captureException } from '@/lib/sentry';
 import { formatFrequency } from '@/pages/planned/subscriptions/utils';
 import { ROUTES_NAMES } from '@/routes/constants';
-import { TRANSACTION_TYPES } from '@bt/shared/types';
+import { type RecordId, TRANSACTION_TYPES } from '@bt/shared/types';
 import { XIcon } from '@lucide/vue';
 import { useMutation } from '@tanstack/vue-query';
 import { computed } from 'vue';
@@ -102,7 +102,7 @@ const candidates = computed(() => list.value.filter((item) => item.assetAccountI
 
 const updateMutation = useMutation({ mutationFn: updateSubscription });
 
-const setAsset = async ({ id, assetAccountId }: { id: string; assetAccountId: string | null }) => {
+const setAsset = async ({ id, assetAccountId }: { id: string; assetAccountId: RecordId | null }) => {
   if (!id) return;
   try {
     await updateMutation.mutateAsync({ id, payload: { assetAccountId } });
