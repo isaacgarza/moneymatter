@@ -337,6 +337,8 @@
       "currentValue": "Current value",
       "sincePurchased": "Since purchase on {date}",
       "purchasePrice": "Purchase price",
+      "costBasis": "Cost basis",
+      "gainOnCost": "Gain on cost basis",
       "valueChange": "Change in value",
       "valueChangeExplain": "Latest valuation against the purchase price",
       "latestValuation": "Latest valuation",

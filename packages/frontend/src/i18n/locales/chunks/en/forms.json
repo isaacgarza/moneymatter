@@ -271,6 +271,8 @@
       }
     },
     "editProperty": {
+      "costBasisLabel": "Cost basis",
+      "costBasisPlaceholder": "Same as the purchase price",
       "submitButton": "Save changes",
       "submitButtonLoading": "Saving...",
       "notifications": {

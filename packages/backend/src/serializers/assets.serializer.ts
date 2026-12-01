@@ -6,7 +6,7 @@
  * price); they are read from the log the asset was loaded with, never stored.
  */
 import { type RealEstateCategory, type RecordId } from '@bt/shared/types';
-import { moneyToApiDecimal } from '@common/types/money';
+import { moneyToApiDecimal, moneyToApiDecimalOrNull } from '@common/types/money';
 import type AssetDetails from '@models/asset-details.model';
 import { serializeAccount, type AccountApiResponse } from '@root/serializers/accounts.serializer';
 import { latestValuationOnOrBefore } from '@services/account-valuations/latest-valuation';
@@ -19,6 +19,8 @@ export interface AssetApiResponse {
   address: string | null;
   purchasePrice: number;
   purchaseDate: string;
+  /** Null: the cost basis is the purchase price. */
+  costBasis: number | null;
   valueAnchor: number | null;
   valueAnchorDate: string | null;
   createdAt: string;
@@ -37,6 +39,7 @@ export function serializeAsset(asset: AssetDetails): AssetApiResponse {
     address: asset.address,
     purchasePrice: moneyToApiDecimal(asset.purchasePrice),
     purchaseDate: asset.purchaseDate,
+    costBasis: moneyToApiDecimalOrNull(asset.costBasis),
     valueAnchor: anchor ? moneyToApiDecimal(anchor.value) : null,
     valueAnchorDate: anchor ? anchor.date : null,
     createdAt: asset.createdAt.toISOString(),

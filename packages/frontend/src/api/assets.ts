@@ -10,6 +10,8 @@ export interface AssetModel {
   /** Decimal amount in the asset's currency. */
   purchasePrice: number;
   purchaseDate: string;
+  /** Decimal amount in the asset's currency; null while the cost basis is the purchase price. */
+  costBasis: number | null;
   /** Decimal amount of the latest valuation; null while the value is still the purchase price. */
   valueAnchor: number | null;
   valueAnchorDate: string | null;
@@ -30,6 +32,8 @@ interface CreateAssetPayload {
 interface UpdateAssetPayload {
   name?: string;
   address?: string | null;
+  /** Null puts the cost basis back to the purchase price. */
+  costBasis?: number | null;
 }
 
 export const getAssetByAccountId = async ({ accountId }: { accountId: string }): Promise<AssetModel> => {

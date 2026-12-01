@@ -161,6 +161,15 @@
           <DetailRow :label="$t('pages.propertyDetails.purchased')">
             {{ formatDisplayDate(asset.purchaseDate) }}
           </DetailRow>
+          <template v-if="asset.costBasis !== null">
+            <DetailRow :label="$t('pages.propertyDetails.costBasis')">
+              {{ formatAmountByCurrencyCode({ amount: asset.costBasis, currencyCode }) }}
+            </DetailRow>
+            <DetailRow :label="$t('pages.propertyDetails.gainOnCost')">
+              {{ gainOnCost >= 0 ? '+' : '-'
+              }}{{ formatAmountByCurrencyCode({ amount: Math.abs(gainOnCost), currencyCode }) }}
+            </DetailRow>
+          </template>
         </DetailsCard>
       </section>
 
@@ -267,6 +276,10 @@ const showRefValue = computed(() => {
 const changeAmount = computed(() => (asset.value?.account?.currentBalance ?? 0) - (asset.value?.purchasePrice ?? 0));
 const changePercent = computed(() =>
   asset.value && asset.value.purchasePrice !== 0 ? (changeAmount.value / asset.value.purchasePrice) * 100 : 0,
+);
+// Against the cost basis the owner set, which differs from the purchase price for an inherited or improved asset.
+const gainOnCost = computed(
+  () => (asset.value?.account?.currentBalance ?? 0) - (asset.value?.costBasis ?? asset.value?.purchasePrice ?? 0),
 );
 const changeDirection = computed<'up' | 'down'>(() => (changeAmount.value >= 0 ? 'up' : 'down'));
 

@@ -106,6 +106,7 @@ const COLUMN_CURRENCIES: Record<string, CurrencySource> = {
   'transactions.originalAmount': { currency: own('originalCurrencyCode') },
   'transactions.paymentAmount': { currency: transaction({ key: 'paymentParentId', attrName: 'currencyCode' }) },
   'vehicles.purchasePrice': ACCOUNT,
+  'vehicles.costBasis': ACCOUNT,
 };
 
 const JSON_KEY_CURRENCIES: Record<string, Record<string, CurrencySource>> = {

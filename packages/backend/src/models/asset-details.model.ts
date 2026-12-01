@@ -10,7 +10,7 @@ import { BelongsTo, Column, HasMany, HasOne, DataType, ForeignKey, Model, Table 
 
 /**
  * 1:1 detail row of an asset account, keyed by the account; the account's subtype lives only on the
- * account (`accountCategory`). It holds what every asset has: owner, purchase price and date, and
+ * account (`accountCategory`). It holds what every asset has: owner, purchase price and date, cost basis, and
  * the address of real estate. A vehicle's own columns are in its `VehicleDetails` row (`vehicle`),
  * which other subtypes do not have.
  */
@@ -46,6 +46,14 @@ export default class AssetDetails extends Model {
     allowNull: false,
   })
   purchaseDate!: string;
+
+  /**
+   * What the asset cost the owner for gain purposes, when that differs from the purchase price
+   * (an inherited or gifted asset, or one the owner has improved). Null means the purchase price.
+   * Never changes the asset's value, which the valuation log owns.
+   */
+  @MoneyField({ allowNull: true })
+  declare costBasis: Money | null;
 
   /** Street address of a real estate asset; null for every other subtype. */
   @Column({
