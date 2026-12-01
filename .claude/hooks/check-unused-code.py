@@ -3,8 +3,12 @@
 If unused exports/files are found, blocks Claude from stopping and asks it to clean up.
 
 Skipped while a background Workflow/Agent is running: the tree is mid-edit,
-and findings would be noise the agent can't act on yet."""
+and findings would be noise the agent can't act on yet.
 
+Skipped when the working tree is byte-identical to the last run that passed, so
+turns that change no code (questions, reviews) don't pay for a knip run."""
+
+import hashlib
 import json
 import os
 import subprocess
@@ -25,12 +29,56 @@ except (json.JSONDecodeError, ValueError):
 if has_running_background_work(payload.get("transcript_path")):
     exit(0)
 
+
+def git_output(*args):
+    return subprocess.run(
+        ["git", "-C", project_dir, *args], capture_output=True
+    ).stdout
+
+
+def read_bytes(path):
+    try:
+        with open(path, "rb") as handle:
+            return handle.read()
+    except OSError:
+        return b""
+
+
+def tree_fingerprint():
+    """Hash of HEAD, tracked changes and untracked file contents. None if git fails."""
+    head = subprocess.run(
+        ["git", "-C", project_dir, "rev-parse", "HEAD"], capture_output=True
+    )
+    if head.returncode != 0:
+        return None
+    digest = hashlib.sha256()
+    digest.update(head.stdout)
+    digest.update(git_output("diff", "HEAD"))
+    untracked = git_output("ls-files", "-o", "--exclude-standard", "-z")
+    for name in sorted(filter(None, untracked.split(b"\0"))):
+        digest.update(name)
+        digest.update(read_bytes(os.path.join(project_dir, os.fsdecode(name))))
+    return digest.hexdigest()
+
+
+# Per-worktree stamp inside the git dir, so it is never tracked or shared.
+git_dir = os.fsdecode(git_output("rev-parse", "--absolute-git-dir").strip())
+stamp_path = os.path.join(git_dir, "knip-last-pass") if git_dir else None
+fingerprint = tree_fingerprint() if stamp_path else None
+
+if fingerprint and read_bytes(stamp_path).decode().strip() == fingerprint:
+    exit(0)
+
 result = subprocess.run(
     ["npm", "run", "knip"],
     cwd=project_dir,
     capture_output=True,
     text=True,
 )
+
+if result.returncode == 0 and fingerprint:
+    with open(stamp_path, "w") as handle:
+        handle.write(fingerprint)
 
 if result.returncode != 0:
     output = result.stdout + result.stderr
