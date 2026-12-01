@@ -8,7 +8,7 @@ import {
 import { generateRandomRecordId } from '@common/lib/record-id-helpers';
 import { describe, expect, it } from '@jest/globals';
 import * as helpers from '@tests/helpers';
-import { format, subDays, subYears } from 'date-fns';
+import { format, startOfDay, subDays, subYears } from 'date-fns';
 
 const createHouse = () =>
   helpers.createAsset({
@@ -152,11 +152,110 @@ describe('Ownership summary of a property', () => {
       currencyCode: 'USD',
       yearlyCost: 4_800,
       yearlyRent: 24_000,
+      receivedThisYear: 0,
       netPerYear: 19_200,
       grossYieldPct: 6,
       costPct: 1.2,
       netYieldPct: 4.8,
     });
+  });
+
+  it('counts the rent linked this year, not last year and not what an expense subscription has linked', async () => {
+    const house = await createHouse();
+    const bank = await helpers.createAccount({ raw: true });
+    const rent = await attach({
+      name: 'Rent',
+      type: SUBSCRIPTION_TYPES.subscription,
+      transactionType: TRANSACTION_TYPES.income,
+      expectedAmount: 2_000,
+      frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+      assetAccountId: house.accountId,
+    });
+    const tax = await attach({ assetAccountId: house.accountId });
+
+    const pay = async ({
+      amount,
+      time,
+      transactionType,
+    }: {
+      amount: number;
+      time: Date;
+      transactionType: TRANSACTION_TYPES;
+    }) => {
+      const [payment] = await helpers.createTransaction({
+        payload: helpers.buildTransactionPayload({
+          accountId: bank.id,
+          amount,
+          transactionType,
+          time: time.toISOString(),
+        }),
+        raw: true,
+      });
+      return payment;
+    };
+    const thisMonth = await pay({
+      amount: 2_000,
+      time: startOfDay(new Date()),
+      transactionType: TRANSACTION_TYPES.income,
+    });
+    const earlier = await pay({
+      amount: 1_500,
+      time: startOfDay(new Date()),
+      transactionType: TRANSACTION_TYPES.income,
+    });
+    const lastYear = await pay({
+      amount: 900,
+      time: subYears(new Date(), 1),
+      transactionType: TRANSACTION_TYPES.income,
+    });
+    const taxPaid = await pay({
+      amount: 400,
+      time: startOfDay(new Date()),
+      transactionType: TRANSACTION_TYPES.expense,
+    });
+
+    await helpers.linkTransactionsToSubscription({
+      id: rent.id,
+      transactionIds: [thisMonth.id, earlier.id, lastYear.id],
+      raw: true,
+    });
+    await helpers.linkTransactionsToSubscription({ id: tax.id, transactionIds: [taxPaid.id], raw: true });
+
+    const summary = await helpers.getAssetOwnershipSummary({ accountId: house.accountId, raw: true });
+
+    expect(summary.receivedThisYear).toBe(3_500);
+  });
+
+  it('stops counting a payment once it is unlinked from the rent', async () => {
+    const house = await createHouse();
+    const bank = await helpers.createAccount({ raw: true });
+    const rent = await attach({
+      name: 'Rent',
+      type: SUBSCRIPTION_TYPES.subscription,
+      transactionType: TRANSACTION_TYPES.income,
+      expectedAmount: 2_000,
+      frequency: SUBSCRIPTION_FREQUENCIES.monthly,
+      assetAccountId: house.accountId,
+    });
+    const [payment] = await helpers.createTransaction({
+      payload: helpers.buildTransactionPayload({
+        accountId: bank.id,
+        amount: 2_000,
+        transactionType: TRANSACTION_TYPES.income,
+        time: startOfDay(new Date()).toISOString(),
+      }),
+      raw: true,
+    });
+    await helpers.linkTransactionsToSubscription({ id: rent.id, transactionIds: [payment.id], raw: true });
+    expect((await helpers.getAssetOwnershipSummary({ accountId: house.accountId, raw: true })).receivedThisYear).toBe(
+      2_000,
+    );
+
+    await helpers.unlinkTransactionsFromSubscription({ id: rent.id, transactionIds: [payment.id], raw: true });
+
+    expect((await helpers.getAssetOwnershipSummary({ accountId: house.accountId, raw: true })).receivedThisYear).toBe(
+      0,
+    );
   });
 
   it('leaves out an inactive subscription and one attached to another property', async () => {
