@@ -10,10 +10,7 @@ import SecurityPricing from '@models/investments/security-pricing.model';
 import UserExchangeRates from '@models/user-exchange-rates.model';
 import UsersCurrencies from '@models/users-currencies.model';
 import { API_LAYER_BASE_CURRENCY_CODE } from '@services/exchange-rates/constants';
-import {
-  createFindLatestUsdRate,
-  createGetExchangeRate,
-} from '@services/stats/get-combined-balance-history/exchange-rate-lookup';
+import { createFindLatestUsdRate, createGetExchangeRate } from '@services/stats/portfolio-replay/exchange-rate-lookup';
 import { differenceInDays, endOfDay, format, parseISO, startOfDay, subDays } from 'date-fns';
 import { Op } from 'sequelize';
 
@@ -79,7 +76,7 @@ interface HoldingState {
  * so a trade contributes ~0 to its own day's return.
  *
  * FX — all exchange rates are bulk-loaded once and converted in memory (mirrors
- * `get-combined-balance-history`). Valuing each boundary with a per-date
+ * `portfolio-replay`). Valuing each boundary with a per-date
  * `calculateRefAmount` round-trip instead would issue dozens of serial DB
  * queries per request; keep the two cross-rate implementations in sync.
  */
@@ -297,7 +294,7 @@ export const getPortfoliosAnnualizedReturns = async ({
         // precedes the security's price history). Fall back to cost basis —
         // already in base currency — so the position is valued consistently at
         // both ends of a sub-period instead of jumping 0 → market value and
-        // injecting a phantom return. Mirrors `get-combined-balance-history`.
+        // injecting a phantom return. Mirrors `portfolio-replay`.
         total += holding.costBasis;
         continue;
       }
@@ -393,7 +390,7 @@ export const getPortfoliosAnnualizedReturns = async ({
       }
 
       // Apply this date's trades to the running holdings. Cost-basis tracking
-      // mirrors `recalculateHolding` / `get-combined-balance-history` so an
+      // mirrors `recalculateHolding` / `portfolio-replay` so an
       // oversell (allowed for crypto) doesn't corrupt the basis used as the
       // no-price valuation fallback.
       for (const tx of tradesByDate.get(boundaryDate) ?? []) {

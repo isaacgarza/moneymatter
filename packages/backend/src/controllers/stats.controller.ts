@@ -3,7 +3,7 @@ import {
   CUMULATIVE_METRICS,
   INVESTMENT_CONTRIBUTIONS_GRANULARITIES,
   NET_WORTH_DRIVERS_GRANULARITIES,
-  NET_WORTH_HISTORY_GRANULARITIES,
+  NET_WORTH_SERIES_GRANULARITIES,
   PIVOT_GRANULARITIES,
   PIVOT_MEASURES,
   PIVOT_ROW_DIMENSIONS,
@@ -18,7 +18,6 @@ import {
 } from '@common/lib/zod/custom-types';
 import { getBalanceHistoryReport } from '@services/stats/reports/balance-history.report';
 import { getCashFlowReport } from '@services/stats/reports/cash-flow.report';
-import { getCombinedBalanceHistoryReport } from '@services/stats/reports/combined-balance-history.report';
 import { getCumulativeDataReport } from '@services/stats/reports/cumulative-data.report';
 import { getEarliestTransactionDateReport } from '@services/stats/reports/earliest-transaction-date.report';
 import { getExpensesAmountForPeriodReport } from '@services/stats/reports/expenses-amount-for-period.report';
@@ -126,14 +125,6 @@ export const getExpensesAmountForPeriod = createController(expensesAmountSchema,
   data: await getExpensesAmountForPeriodReport({ userId: user.id, ...query }),
 }));
 
-const combinedBalanceHistorySchema = z.object({
-  query: withDateOrder(z.object({ ...dateRange() })),
-});
-
-export const getCombinedBalanceHistory = createController(combinedBalanceHistorySchema, async ({ user, query }) => ({
-  data: await getCombinedBalanceHistoryReport({ userId: user.id, ...query }),
-}));
-
 const cashFlowSchema = z.object({
   query: withDateOrder(
     z.object({
@@ -173,7 +164,7 @@ const netWorthHistorySchema = z.object({
   query: withDateOrder(
     z.object({
       ...dateRange({ required: true }),
-      granularity: z.enum(NET_WORTH_HISTORY_GRANULARITIES),
+      granularity: z.enum(NET_WORTH_SERIES_GRANULARITIES),
     }),
   ),
 });

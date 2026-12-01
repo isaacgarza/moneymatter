@@ -9,7 +9,7 @@ import type {
   GetCashFlowResponse,
   NetWorthDriversGranularity,
   GetNetWorthDriversResponse,
-  NetWorthHistoryGranularity,
+  NetWorthSeriesGranularity,
   GetNetWorthHistoryResponse,
   InvestmentContributionsGranularity,
   GetInvestmentContributionsResponse,
@@ -170,27 +170,6 @@ export const getMonthlySpendingsByCategoriesByType = async ({
   return api.get('/stats/spendings-by-categories/monthly', params);
 };
 
-export interface CombinedBalanceHistoryEntity {
-  date: string;
-  accountsBalance: number;
-  portfoliosBalance: number;
-  venturesBalance: number;
-  vehiclesBalance: number;
-  loansBalance: number;
-  totalBalance: number;
-}
-
-export const getCombinedBalanceHistory = async ({ from, to }: { from?: Date; to?: Date } = {}): Promise<
-  CombinedBalanceHistoryEntity[]
-> => {
-  const params: { from?: string; to?: string } = {};
-
-  if (from) params.from = formatDate(from);
-  if (to) params.to = formatDate(to);
-
-  return api.get('/stats/combined-balance-history', params);
-};
-
 export const getBalanceHistory = async ({ from, to }: { from: Date; to: Date }): Promise<BalanceHistoryEntity[]> => {
   return api.get('/stats/balance-history', { from: formatDate(from), to: formatDate(to) });
 };
@@ -285,7 +264,7 @@ export const getNetWorthDrivers = async ({
 interface GetNetWorthHistoryParams {
   from: Date;
   to: Date;
-  granularity: NetWorthHistoryGranularity;
+  granularity: NetWorthSeriesGranularity;
 }
 
 /** Assets/liabilities/net-worth snapshots per bucket — signed decimals in base currency. */

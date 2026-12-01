@@ -1,6 +1,6 @@
 import { connection } from '@models/connection';
 import { buildUsdRateLookup } from '@services/stats/build-usd-rate-lookup';
-import { createFindLatestUsdRate } from '@services/stats/get-combined-balance-history/exchange-rate-lookup';
+import { createFindLatestUsdRate } from '@services/stats/portfolio-replay/exchange-rate-lookup';
 import { QueryTypes, Transaction as SequelizeTransaction } from 'sequelize';
 
 import { API_LAYER_BASE_CURRENCY_CODE } from './constants';

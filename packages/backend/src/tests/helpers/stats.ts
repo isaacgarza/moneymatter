@@ -1,5 +1,6 @@
 import {
   BalanceModel,
+  type BalanceTrendPoint,
   type CashFlowGranularity,
   type CumulativeMetric,
   type GetCashFlowResponse,
@@ -12,16 +13,15 @@ import {
   type InvestmentContributionsGranularity,
   type MonthlySpendingsByCategoriesByType,
   type NetWorthDriversGranularity,
-  type NetWorthHistoryGranularity,
+  type NetWorthSeriesGranularity,
   type PivotGranularity,
   type PivotMeasure,
   type PivotRowDimension,
   TRANSACTION_TYPES,
+  pickNetWorthSeriesGranularity,
+  toBalanceTrendPoint,
 } from '@bt/shared/types';
-import {
-  getCombinedBalanceHistory as _getCombinedBalanceHistory,
-  getEarliestTransactionDate as _getEarliestTransactionDate,
-} from '@root/services/stats';
+import { getEarliestTransactionDate as _getEarliestTransactionDate } from '@root/services/stats';
 import * as helpers from '@tests/helpers';
 import { format } from 'date-fns';
 
@@ -282,7 +282,7 @@ export async function getNetWorthHistory<R extends boolean | undefined = undefin
 }: {
   from: string;
   to: string;
-  granularity: NetWorthHistoryGranularity;
+  granularity: NetWorthSeriesGranularity;
   raw?: R;
 }) {
   const params = new URLSearchParams();
@@ -452,24 +452,25 @@ export async function getTotalBalance<R extends boolean | undefined = undefined>
   return result;
 }
 
-export async function getCombinedBalanceHistory<R extends boolean | undefined = undefined>({
+/**
+ * The balance trend over `from`..`to`: the net-worth history at the finest spacing the range
+ * allows, regrouped by `toBalanceTrendPoint`, so a test reads the same series the app charts.
+ */
+export async function getBalanceTrend({
   from,
   to,
-  raw,
 }: {
-  from?: string;
-  to?: string;
-  raw?: R;
-}) {
-  const params = new URLSearchParams();
-  if (from) params.append('from', from);
-  if (to) params.append('to', to);
-
-  const result = await helpers.makeRequest<Awaited<ReturnType<typeof _getCombinedBalanceHistory>>, R>({
-    method: 'get',
-    url: `/stats/combined-balance-history${params.toString() ? `?${params.toString()}` : ''}`,
-    raw,
+  from: string;
+  to: string;
+  /** Kept for call sites written against the response wrapper; the data is always returned. */
+  raw?: true;
+}): Promise<BalanceTrendPoint[]> {
+  const { points } = await getNetWorthHistory({
+    from,
+    to,
+    granularity: pickNetWorthSeriesGranularity({ from, to }),
+    raw: true,
   });
 
-  return result;
+  return points.map((point) => toBalanceTrendPoint({ point }));
 }

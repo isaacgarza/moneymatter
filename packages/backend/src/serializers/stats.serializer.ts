@@ -20,7 +20,6 @@ import type {
 } from '@bt/shared/types';
 import { minorUnitsToApiDecimal, moneyToApiDecimal } from '@common/types/money';
 import type Balances from '@models/balances.model';
-import type { CombinedBalanceHistoryItem } from '@services/stats/get-combined-balance-history';
 import type { InvestmentContributionsResultMinor } from '@services/stats/get-investment-contributions';
 import type { NetWorthDriversResultMinor } from '@services/stats/get-net-worth-drivers';
 import type { NetWorthHistoryResultMinor } from '@services/stats/get-net-worth-history';
@@ -317,43 +316,6 @@ export function serializeCumulativeData({
     previousPeriod: serializeCumulativePeriod({ period: cumulative.previousPeriod, decimals }),
     percentChange: cumulative.percentChange,
   };
-}
-
-// ============================================================================
-// Combined Balance History Serializers
-// ============================================================================
-
-interface CombinedBalanceHistoryItemApiResponse {
-  date: string;
-  accountsBalance: number;
-  portfoliosBalance: number;
-  venturesBalance: number;
-  vehiclesBalance: number;
-  loansBalance: number;
-  totalBalance: number;
-}
-
-/**
- * Serialize combined balance history (from getCombinedBalanceHistory)
- */
-export function serializeCombinedBalanceHistory({
-  items,
-  decimals,
-}: {
-  items: CombinedBalanceHistoryItem[];
-  decimals: number;
-}): CombinedBalanceHistoryItemApiResponse[] {
-  const toDecimal = (value: number) => minorUnitsToApiDecimal({ value, decimals });
-
-  return items.map((item) => ({
-    date: item.date,
-    accountsBalance: toDecimal(item.accountsBalance),
-    portfoliosBalance: toDecimal(item.portfoliosBalance),
-    venturesBalance: toDecimal(item.venturesBalance),
-    vehiclesBalance: toDecimal(item.vehiclesBalance),
-    loansBalance: toDecimal(item.loansBalance),
-    totalBalance: toDecimal(item.totalBalance),
-  }));
 }
 
 // ============================================================================

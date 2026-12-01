@@ -1,6 +1,6 @@
 import type { MinorUnits, NetWorthDriversDegraded, NetWorthDriversPortfolioMeta } from '@bt/shared/types';
 
-import type { TransactionRow } from '../get-combined-balance-history/types';
+import type { TransactionRow } from '../portfolio-replay/types';
 
 /**
  * Raw (`raw: true`) investment-transaction row this report queries: the shared

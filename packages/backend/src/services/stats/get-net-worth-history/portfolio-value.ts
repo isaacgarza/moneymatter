@@ -15,30 +15,22 @@ import { endOfDay, format, parseISO, startOfDay, subDays } from 'date-fns';
 import { Op } from 'sequelize';
 
 // The holdings/cash replays and their price + FX lookups are shared with
-// `get-combined-balance-history`, deliberately: the net-worth history's portfolio
+// `portfolio-replay`, deliberately: the net-worth history's portfolio
 // values must agree with the combined balance chart, and forking the replay would
 // let the two drift apart on every future fix.
 import {
   buildUserRatesMap,
   createFindLatestUsdRate,
   createGetExchangeRate,
-} from '../get-combined-balance-history/exchange-rate-lookup';
-import { computeHoldingsValueByDate } from '../get-combined-balance-history/holdings-replay';
-import {
-  accumulateCashDeltas,
-  computePortfolioCashByDate,
-} from '../get-combined-balance-history/portfolio-cash-replay';
+} from '../portfolio-replay/exchange-rate-lookup';
+import { computeHoldingsValueByDate } from '../portfolio-replay/holdings-replay';
+import { accumulateCashDeltas, computePortfolioCashByDate } from '../portfolio-replay/portfolio-cash-replay';
 import {
   buildPriceLookupWithPreWindowAnchors,
   loadDailySecurityPrices,
-} from '../get-combined-balance-history/security-price-anchors';
-import { createFindPriceForDate } from '../get-combined-balance-history/security-price-lookup';
-import type {
-  CurrentBalanceRow,
-  SecurityRow,
-  TransactionRow,
-  TransferRow,
-} from '../get-combined-balance-history/types';
+} from '../portfolio-replay/security-price-anchors';
+import { createFindPriceForDate } from '../portfolio-replay/security-price-lookup';
+import type { CurrentBalanceRow, SecurityRow, TransactionRow, TransferRow } from '../portfolio-replay/types';
 
 /**
  * Portfolio valuation for the net-worth history report: a per-snapshot-date map of

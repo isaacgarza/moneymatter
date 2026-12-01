@@ -8,6 +8,7 @@ import {
   TRANSACTION_TYPES,
   VEHICLE_CLASS,
 } from '@bt/shared/types';
+import type { BalanceTrendPoint } from '@bt/shared/types';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
 import Balances from '@models/balances.model';
 import ExchangeRates from '@models/exchange-rates.model';
@@ -19,9 +20,7 @@ import * as helpers from '@tests/helpers';
 import { format, subDays } from 'date-fns';
 import { Op } from 'sequelize';
 
-import { CombinedBalanceHistoryItem } from './get-combined-balance-history';
-
-describe('[Stats] Combined balance history', () => {
+describe('[Stats] Balance trend (net worth history, daily)', () => {
   // `ExchangeRates` / `UserExchangeRates` survive test truncation (they are seed
   // data — see `SEED_DATA_TABLES`). Blocks below delete AED/EUR rows to force a
   // known conversion (or a 1:1 fallback). Those deletions would otherwise leak
@@ -94,7 +93,7 @@ describe('[Stats] Combined balance history', () => {
     await UserExchangeRates.destroy({ where: { userId: 1 } });
   };
 
-  it('Returns combined balance data for multiple accounts, with and without a date range', async () => {
+  it('Returns balance data for multiple accounts, over a wide and a narrow date range', async () => {
     const accountA = await helpers.createAccount({
       payload: helpers.buildAccountPayload({ initialBalance: 1000 }),
       raw: true,
@@ -123,7 +122,11 @@ describe('[Stats] Combined balance history', () => {
       raw: true,
     });
 
-    const data = await helpers.getCombinedBalanceHistory({ raw: true });
+    const data = await helpers.getBalanceTrend({
+      from: format(subDays(new Date(), 10), 'yyyy-MM-dd'),
+      to: format(new Date(), 'yyyy-MM-dd'),
+      raw: true,
+    });
 
     expect(data.length).toBeGreaterThan(0);
 
@@ -149,7 +152,7 @@ describe('[Stats] Combined balance history', () => {
       expect(entry.loansBalance).toBe(0);
     }
 
-    const ranged = await helpers.getCombinedBalanceHistory({
+    const ranged = await helpers.getBalanceTrend({
       from: format(subDays(new Date(), 4), 'yyyy-MM-dd'),
       to: format(subDays(new Date(), 2), 'yyyy-MM-dd'),
       raw: true,
@@ -161,18 +164,44 @@ describe('[Stats] Combined balance history', () => {
     expect(ranged[0]).toHaveProperty('totalBalance');
   }, 60_000);
 
-  it('Returns empty array when no data exists', async () => {
-    const data = await helpers.getCombinedBalanceHistory({ raw: true });
-    expect(data).toEqual([]);
+  it('Returns a flat zero series when no data exists', async () => {
+    const data = await helpers.getBalanceTrend({
+      from: format(subDays(new Date(), 2), 'yyyy-MM-dd'),
+      to: format(new Date(), 'yyyy-MM-dd'),
+      raw: true,
+    });
+
+    expect(data).toHaveLength(3);
+    for (const entry of data) {
+      expect(entry).toMatchObject({
+        accountsBalance: 0,
+        portfoliosBalance: 0,
+        venturesBalance: 0,
+        vehiclesBalance: 0,
+        loansBalance: 0,
+        totalBalance: 0,
+      });
+    }
   });
 
   it('Validates date parameters', async () => {
     const response = await helpers.makeRequest({
       method: 'get',
-      url: '/stats/combined-balance-history?from=invalid-date',
+      url: '/stats/net-worth-history?from=invalid-date&to=2026-01-01&granularity=daily',
     });
 
     expect(response.statusCode).toBe(422);
+  });
+
+  it('Rejects a daily range longer than the bucket cap, and serves the same range weekly', async () => {
+    const from = format(subDays(new Date(), 600), 'yyyy-MM-dd');
+    const to = format(new Date(), 'yyyy-MM-dd');
+
+    const daily = await helpers.getNetWorthHistory({ from, to, granularity: 'daily' });
+    expect(daily.statusCode).toBe(422);
+
+    const weekly = await helpers.getNetWorthHistory({ from, to, granularity: 'weekly' });
+    expect(weekly.statusCode).toBe(200);
   });
 
   it('Returns correct balance for today even when no Balance record exists for today', async () => {
@@ -195,7 +224,7 @@ describe('[Stats] Combined balance history', () => {
     const fromDate = format(subDays(new Date(), 7), 'yyyy-MM-dd');
     const toDate = format(new Date(), 'yyyy-MM-dd');
 
-    const data = await helpers.getCombinedBalanceHistory({
+    const data = await helpers.getBalanceTrend({
       from: fromDate,
       to: toDate,
       raw: true,
@@ -207,12 +236,12 @@ describe('[Stats] Combined balance history', () => {
     const yesterdayDate = format(yesterday, 'yyyy-MM-dd');
 
     // Verify yesterday's entry exists with balance 1000
-    const yesterdayEntry = data.find((item: CombinedBalanceHistoryItem) => item.date === yesterdayDate)!;
+    const yesterdayEntry = data.find((item: BalanceTrendPoint) => item.date === yesterdayDate)!;
     expect(yesterdayEntry).toBeDefined();
     expect(yesterdayEntry.accountsBalance).toBe(1000);
 
     // Find today's entry - this is the key test
-    const todayEntry = data.find((item: CombinedBalanceHistoryItem) => item.date === todayDate)!;
+    const todayEntry = data.find((item: BalanceTrendPoint) => item.date === todayDate)!;
 
     // Today should have a balance entry (this is what's failing in production)
     expect(todayEntry).toBeDefined();
@@ -269,7 +298,7 @@ describe('[Stats] Combined balance history', () => {
     const fromDate = format(subDays(new Date(), 7), 'yyyy-MM-dd');
     const toDate = format(new Date(), 'yyyy-MM-dd');
 
-    const data = await helpers.getCombinedBalanceHistory({
+    const data = await helpers.getBalanceTrend({
       from: fromDate,
       to: toDate,
       raw: true,
@@ -303,7 +332,7 @@ describe('[Stats] Combined balance history', () => {
     const fromDate = format(subDays(new Date(), 7), 'yyyy-MM-dd');
     const toDate = format(new Date(), 'yyyy-MM-dd');
 
-    const data = await helpers.getCombinedBalanceHistory({
+    const data = await helpers.getBalanceTrend({
       from: fromDate,
       to: toDate,
       raw: true,
@@ -380,8 +409,8 @@ describe('[Stats] Combined balance history', () => {
       const toDate = format(new Date(), 'yyyy-MM-dd');
 
       // No price row yet: the holding is valued at cost basis.
-      const costBasisData = await helpers.getCombinedBalanceHistory({ from: fromDate, to: toDate, raw: true });
-      const costBasisPortfolio = (costBasisData as CombinedBalanceHistoryItem[]).find(
+      const costBasisData = await helpers.getBalanceTrend({ from: fromDate, to: toDate, raw: true });
+      const costBasisPortfolio = (costBasisData as BalanceTrendPoint[]).find(
         (e) => e.date === dayKey,
       )!.portfoliosBalance;
 
@@ -393,12 +422,12 @@ describe('[Stats] Combined balance history', () => {
         source: SECURITY_PROVIDER.coingecko,
       });
 
-      const baselineData = await helpers.getCombinedBalanceHistory({
+      const baselineData = await helpers.getBalanceTrend({
         from: fromDate,
         to: toDate,
         raw: true,
       });
-      const baselineEntry = (baselineData as CombinedBalanceHistoryItem[]).find((e) => e.date === dayKey);
+      const baselineEntry = (baselineData as BalanceTrendPoint[]).find((e) => e.date === dayKey);
       expect(baselineEntry).toBeDefined();
       const baselinePortfolio = baselineEntry!.portfoliosBalance;
       expect(baselinePortfolio).not.toBe(costBasisPortfolio);
@@ -416,18 +445,18 @@ describe('[Stats] Combined balance history', () => {
         source: SECURITY_PROVIDER.coingecko,
       });
 
-      const bothData = await helpers.getCombinedBalanceHistory({
+      const bothData = await helpers.getBalanceTrend({
         from: fromDate,
         to: toDate,
         raw: true,
       });
-      const bothEntry = (bothData as CombinedBalanceHistoryItem[]).find((e) => e.date === dayKey);
+      const bothEntry = (bothData as BalanceTrendPoint[]).find((e) => e.date === dayKey);
       expect(bothEntry).toBeDefined();
       expect(bothEntry!.portfoliosBalance).toBe(baselinePortfolio);
 
       // The following day has no price row, so it carries forward that day's latest close.
       const nextDayKey = format(new Date(pickedDayUtcMidnight + 24 * 60 * 60 * 1000), 'yyyy-MM-dd');
-      const nextDayEntry = (bothData as CombinedBalanceHistoryItem[]).find((e) => e.date === nextDayKey);
+      const nextDayEntry = (bothData as BalanceTrendPoint[]).find((e) => e.date === nextDayKey);
       expect(nextDayEntry?.portfoliosBalance).toBe(baselinePortfolio);
     });
   });
@@ -563,11 +592,11 @@ describe('[Stats] Combined balance history', () => {
         date: pickedDay,
       });
 
-      const data = (await helpers.getCombinedBalanceHistory({
+      const data = (await helpers.getBalanceTrend({
         from: format(subDays(pickedDay, 1), 'yyyy-MM-dd'),
         to: format(new Date(), 'yyyy-MM-dd'),
         raw: true,
-      })) as CombinedBalanceHistoryItem[];
+      })) as BalanceTrendPoint[];
 
       const entry = data.find((e) => e.date === dayKey);
       expect(entry).toBeDefined();
@@ -619,11 +648,11 @@ describe('[Stats] Combined balance history', () => {
         date: preWindowDay,
       });
 
-      const data = (await helpers.getCombinedBalanceHistory({
+      const data = (await helpers.getBalanceTrend({
         from: format(subDays(pickedDay, 1), 'yyyy-MM-dd'),
         to: format(new Date(), 'yyyy-MM-dd'),
         raw: true,
-      })) as CombinedBalanceHistoryItem[];
+      })) as BalanceTrendPoint[];
 
       const entry = data.find((e) => e.date === dayKey);
       expect(entry).toBeDefined();
@@ -679,11 +708,11 @@ describe('[Stats] Combined balance history', () => {
         effectiveDate: dayKey,
       });
 
-      const data = (await helpers.getCombinedBalanceHistory({
+      const data = (await helpers.getBalanceTrend({
         from: format(subDays(pickedDay, 1), 'yyyy-MM-dd'),
         to: format(new Date(), 'yyyy-MM-dd'),
         raw: true,
-      })) as CombinedBalanceHistoryItem[];
+      })) as BalanceTrendPoint[];
 
       const entry = data.find((e) => e.date === dayKey);
       expect(entry).toBeDefined();
@@ -739,11 +768,11 @@ describe('[Stats] Combined balance history', () => {
         { baseCode: API_LAYER_BASE_CURRENCY_CODE, quoteCode: 'AED', rate: 4, date: pickedDay },
       ]);
 
-      const data = (await helpers.getCombinedBalanceHistory({
+      const data = (await helpers.getBalanceTrend({
         from: format(subDays(pickedDay, 1), 'yyyy-MM-dd'),
         to: format(new Date(), 'yyyy-MM-dd'),
         raw: true,
-      })) as CombinedBalanceHistoryItem[];
+      })) as BalanceTrendPoint[];
 
       const entry = data.find((e) => e.date === dayKey);
       expect(entry).toBeDefined();
@@ -764,11 +793,11 @@ describe('[Stats] Combined balance history', () => {
         raw: true,
       });
 
-      const data = (await helpers.getCombinedBalanceHistory({
+      const data = (await helpers.getBalanceTrend({
         from: format(subDays(new Date(), 5), 'yyyy-MM-dd'),
         to: format(new Date(), 'yyyy-MM-dd'),
         raw: true,
-      })) as CombinedBalanceHistoryItem[];
+      })) as BalanceTrendPoint[];
 
       const before = data.find((e) => e.date === format(subDays(new Date(), 4), 'yyyy-MM-dd'));
       expect(before).toBeDefined();
@@ -778,18 +807,11 @@ describe('[Stats] Combined balance history', () => {
       expect(after).toBeDefined();
       expect(after!.venturesBalance).toBe(10000);
 
-      const autoRanged = (await helpers.getCombinedBalanceHistory({ raw: true })) as CombinedBalanceHistoryItem[];
-
-      expect(autoRanged.length).toBeGreaterThan(0);
-      const lastRecord = autoRanged[autoRanged.length - 1]!;
-      expect(lastRecord.venturesBalance).toBe(10000);
-      expect(lastRecord.totalBalance).toBe(
-        lastRecord.accountsBalance + lastRecord.portfoliosBalance + lastRecord.venturesBalance,
-      );
+      expect(after!.totalBalance).toBe(after!.accountsBalance + after!.portfoliosBalance + after!.venturesBalance);
     }, 60_000);
   });
 
-  describe('Vehicles in combined balance history', () => {
+  describe('Vehicles in the balance trend', () => {
     const buildVehiclePayload = (overrides: Record<string, unknown> = {}) => ({
       name: 'Vehicle for history',
       currencyCode: global.BASE_CURRENCY_CODE,
@@ -822,11 +844,11 @@ describe('[Stats] Combined balance history', () => {
       const fromDate = format(subDays(new Date(), 7), 'yyyy-MM-dd');
       const toDate = format(new Date(), 'yyyy-MM-dd');
 
-      const data = (await helpers.getCombinedBalanceHistory({
+      const data = (await helpers.getBalanceTrend({
         from: fromDate,
         to: toDate,
         raw: true,
-      })) as CombinedBalanceHistoryItem[];
+      })) as BalanceTrendPoint[];
 
       expect(data.length).toBeGreaterThan(0);
 
@@ -854,11 +876,11 @@ describe('[Stats] Combined balance history', () => {
       });
       expect(updateResponse.statusCode).toBe(200);
 
-      const after = (await helpers.getCombinedBalanceHistory({
+      const after = (await helpers.getBalanceTrend({
         from: fromDate,
         to: toDate,
         raw: true,
-      })) as CombinedBalanceHistoryItem[];
+      })) as BalanceTrendPoint[];
 
       expect(after.length).toBeGreaterThan(0);
       // With the only vehicle excluded, vehiclesBalance must be 0 across the range.
@@ -868,7 +890,7 @@ describe('[Stats] Combined balance history', () => {
     }, 60_000);
   });
 
-  describe('Loans in combined balance history', () => {
+  describe('Loans in the balance trend', () => {
     it('reports negative loansBalance and keeps it out of accountsBalance', async () => {
       const cash = await helpers.createAccount({
         payload: helpers.buildAccountPayload({ initialBalance: 1000 }),
@@ -887,11 +909,11 @@ describe('[Stats] Combined balance history', () => {
       const fromDate = format(subDays(new Date(), 2), 'yyyy-MM-dd');
       const toDate = format(new Date(), 'yyyy-MM-dd');
 
-      const data = (await helpers.getCombinedBalanceHistory({
+      const data = (await helpers.getBalanceTrend({
         from: fromDate,
         to: toDate,
         raw: true,
-      })) as CombinedBalanceHistoryItem[];
+      })) as BalanceTrendPoint[];
 
       const today = data.find((entry) => entry.date === toDate)!;
       expect(today).toBeDefined();
@@ -965,11 +987,11 @@ describe('[Stats] Combined balance history', () => {
         raw: true,
       });
 
-      const data = (await helpers.getCombinedBalanceHistory({
+      const data = (await helpers.getBalanceTrend({
         from: anchorDate,
         to: format(new Date(), 'yyyy-MM-dd'),
         raw: true,
-      })) as CombinedBalanceHistoryItem[];
+      })) as BalanceTrendPoint[];
 
       const byDate = (offset: number) => {
         const key = format(subDays(new Date(), offset), 'yyyy-MM-dd');
@@ -1032,11 +1054,11 @@ describe('[Stats] Combined balance history', () => {
       const to = format(new Date(), 'yyyy-MM-dd');
       const yesterday = format(subDays(new Date(), 1), 'yyyy-MM-dd');
 
-      const before = (await helpers.getCombinedBalanceHistory({
+      const before = (await helpers.getBalanceTrend({
         from,
         to,
         raw: true,
-      })) as CombinedBalanceHistoryItem[];
+      })) as BalanceTrendPoint[];
       const loanOwedYesterdayBefore = before.find((e) => e.date === yesterday)!.loansBalance;
 
       // Full payoff dated today.
@@ -1054,11 +1076,11 @@ describe('[Stats] Combined balance history', () => {
         raw: true,
       });
 
-      const after = (await helpers.getCombinedBalanceHistory({
+      const after = (await helpers.getBalanceTrend({
         from,
         to,
         raw: true,
-      })) as CombinedBalanceHistoryItem[];
+      })) as BalanceTrendPoint[];
       const loanOwedYesterdayAfter = after.find((e) => e.date === yesterday)!.loansBalance;
 
       // Yesterday the loan owed 7,200 (stored negative); paying it off today cannot
@@ -1076,7 +1098,7 @@ describe('[Stats] Combined balance history', () => {
     // ambient AED/EUR row left over from another describe.
     beforeEach(wipeFxState);
 
-    it('reflects a direct cash deposit from the deposit day forward and extends the auto-range back to it', async () => {
+    it('reflects a direct cash deposit from the deposit day forward', async () => {
       const portfolio = await helpers.createPortfolio({
         payload: helpers.buildPortfolioPayload({ name: 'Cash-only portfolio' }),
         raw: true,
@@ -1089,11 +1111,11 @@ describe('[Stats] Combined balance history', () => {
         raw: true,
       });
 
-      const data = (await helpers.getCombinedBalanceHistory({
+      const data = (await helpers.getBalanceTrend({
         from: format(subDays(new Date(), 12), 'yyyy-MM-dd'),
         to: format(new Date(), 'yyyy-MM-dd'),
         raw: true,
-      })) as CombinedBalanceHistoryItem[];
+      })) as BalanceTrendPoint[];
 
       // Before the deposit: no cash in the portfolio.
       const beforeDeposit = data.find((e) => e.date === format(subDays(new Date(), 11), 'yyyy-MM-dd'));
@@ -1111,21 +1133,6 @@ describe('[Stats] Combined balance history', () => {
       expect(today.totalBalance).toBe(
         today.accountsBalance + today.portfoliosBalance + today.venturesBalance + today.vehiclesBalance,
       );
-
-      // Auto-range must count the oldest portfolio transfer. A cash-only portfolio has no
-      // investment transactions and no venture deals, so minDate collapses to today and the
-      // series returns a single point.
-      const autoRanged = (await helpers.getCombinedBalanceHistory({ raw: true })) as CombinedBalanceHistoryItem[];
-
-      expect(autoRanged.length).toBeGreaterThanOrEqual(10);
-      expect(autoRanged[0]!.date <= depositDay).toBe(true);
-
-      const autoOnDeposit = autoRanged.find((e) => e.date === depositDay);
-      expect(autoOnDeposit).toBeDefined();
-      expect(autoOnDeposit!.portfoliosBalance).toBe(500);
-
-      const autoToday = autoRanged.find((e) => e.date === format(new Date(), 'yyyy-MM-dd'));
-      expect(autoToday!.portfoliosBalance).toBe(500);
     }, 60_000);
 
     it('does not smear post-window cash activity into a window that ends in the past', async () => {
@@ -1159,11 +1166,11 @@ describe('[Stats] Combined balance history', () => {
         raw: true,
       });
 
-      const data = (await helpers.getCombinedBalanceHistory({
+      const data = (await helpers.getBalanceTrend({
         from: format(subDays(new Date(), 7), 'yyyy-MM-dd'),
         to: format(subDays(new Date(), 2), 'yyyy-MM-dd'),
         raw: true,
-      })) as CombinedBalanceHistoryItem[];
+      })) as BalanceTrendPoint[];
 
       // Before the in-window deposit: no cash yet.
       const beforeDeposit = data.find((e) => e.date === format(subDays(new Date(), 6), 'yyyy-MM-dd'));
@@ -1197,11 +1204,11 @@ describe('[Stats] Combined balance history', () => {
         raw: true,
       });
 
-      const data = (await helpers.getCombinedBalanceHistory({
+      const data = (await helpers.getBalanceTrend({
         from: format(subDays(new Date(), 2), 'yyyy-MM-dd'),
         to: today,
         raw: true,
-      })) as CombinedBalanceHistoryItem[];
+      })) as BalanceTrendPoint[];
 
       const todayEntry = data.find((e) => e.date === today)!;
       expect(todayEntry).toBeDefined();
@@ -1274,11 +1281,11 @@ describe('[Stats] Combined balance history', () => {
         raw: true,
       });
 
-      const data = (await helpers.getCombinedBalanceHistory({
+      const data = (await helpers.getBalanceTrend({
         from: format(subDays(new Date(), 10), 'yyyy-MM-dd'),
         to: format(new Date(), 'yyyy-MM-dd'),
         raw: true,
-      })) as CombinedBalanceHistoryItem[];
+      })) as BalanceTrendPoint[];
 
       // Between buy and sell: cash 500 + holding costBasis 500 = 1000.
       const beforeSell = data.find((e) => e.date === format(subDays(new Date(), 3), 'yyyy-MM-dd'));
@@ -1313,11 +1320,11 @@ describe('[Stats] Combined balance history', () => {
         raw: true,
       });
 
-      const data = (await helpers.getCombinedBalanceHistory({
+      const data = (await helpers.getBalanceTrend({
         from: format(subDays(new Date(), 5), 'yyyy-MM-dd'),
         to: format(new Date(), 'yyyy-MM-dd'),
         raw: true,
-      })) as CombinedBalanceHistoryItem[];
+      })) as BalanceTrendPoint[];
 
       const today = data.find((e) => e.date === format(new Date(), 'yyyy-MM-dd'));
       expect(today).toBeDefined();
@@ -1373,11 +1380,11 @@ describe('[Stats] Combined balance history', () => {
         raw: true,
       });
 
-      const data = (await helpers.getCombinedBalanceHistory({
+      const data = (await helpers.getBalanceTrend({
         from: format(subDays(new Date(), 5), 'yyyy-MM-dd'),
         to: format(new Date(), 'yyyy-MM-dd'),
         raw: true,
-      })) as CombinedBalanceHistoryItem[];
+      })) as BalanceTrendPoint[];
 
       // Today: 200 stored cash + 800 cost-basis fallback for the holding = 1000.
       const today = data.find((e) => e.date === format(new Date(), 'yyyy-MM-dd'));
@@ -1438,11 +1445,11 @@ describe('[Stats] Combined balance history', () => {
         source: SECURITY_PROVIDER.yahoo,
       });
 
-      const data = (await helpers.getCombinedBalanceHistory({
+      const data = (await helpers.getBalanceTrend({
         from: '2026-01-10',
         to: '2026-01-20',
         raw: true,
-      })) as CombinedBalanceHistoryItem[];
+      })) as BalanceTrendPoint[];
 
       const entry = data.find((e) => e.date === '2026-01-20');
       expect(entry).toBeDefined();

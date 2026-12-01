@@ -27,25 +27,22 @@ import { endOfDay, format, parseISO, startOfDay, subDays } from 'date-fns';
 import { Op } from 'sequelize';
 
 // The holdings/cash replays and their price + FX lookups are shared with
-// `get-combined-balance-history`, deliberately: this report's investment values
+// `portfolio-replay`, deliberately: this report's investment values
 // must agree with the net-worth chart the user reads them next to, and forking
 // the replay would let the two drift apart on every future fix.
 import {
   buildUserRatesMap,
   createFindLatestUsdRate,
   createGetExchangeRate,
-} from '../get-combined-balance-history/exchange-rate-lookup';
-import { computeHoldingsValueByDate } from '../get-combined-balance-history/holdings-replay';
-import {
-  accumulateCashDeltas,
-  computePortfolioCashByDate,
-} from '../get-combined-balance-history/portfolio-cash-replay';
+} from '../portfolio-replay/exchange-rate-lookup';
+import { computeHoldingsValueByDate } from '../portfolio-replay/holdings-replay';
+import { accumulateCashDeltas, computePortfolioCashByDate } from '../portfolio-replay/portfolio-cash-replay';
 import {
   buildPriceLookupWithPreWindowAnchors,
   loadDailySecurityPrices,
-} from '../get-combined-balance-history/security-price-anchors';
-import { createFindPriceForDate } from '../get-combined-balance-history/security-price-lookup';
-import type { CurrentBalanceRow, SecurityRow, TransferRow } from '../get-combined-balance-history/types';
+} from '../portfolio-replay/security-price-anchors';
+import { createFindPriceForDate } from '../portfolio-replay/security-price-lookup';
+import type { CurrentBalanceRow, SecurityRow, TransferRow } from '../portfolio-replay/types';
 import { buildBoundaryDates, buildDenseDateRange } from './date-range';
 import {
   type InvestmentGrowthMinor,

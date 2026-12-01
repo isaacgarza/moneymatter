@@ -182,7 +182,7 @@ import { currentTheme } from '@/common/utils/color-theme';
 import { calculatePercentageDifference, formatLargeNumber } from '@/js/helpers';
 import { areAmountsHidden, maskAmountText } from '@/js/helpers/formatters';
 import { ROUTES_NAMES } from '@/routes/constants';
-import { loadCombinedBalanceTrendData } from '@/services/stats';
+import { loadBalanceTrendData } from '@/services/stats';
 import { useAccountsStore, useCurrenciesStore } from '@/stores';
 import { SORT_DIRECTIONS } from '@bt/shared/types';
 import { useQuery } from '@tanstack/vue-query';
@@ -335,7 +335,7 @@ const fetchPeriod = computed(() => ({
 
 const { data: balanceHistory, isFetching: isBalanceHistoryFetching } = useQuery({
   queryKey: [...VUE_QUERY_CACHE_KEYS.widgetBalanceTrend, periodQueryKey],
-  queryFn: () => loadCombinedBalanceTrendData(fetchPeriod.value),
+  queryFn: () => loadBalanceTrendData(fetchPeriod.value),
   staleTime: Infinity,
   placeholderData: (prevData) => prevData,
 });
@@ -355,7 +355,7 @@ const prevPeriod = computed(() => {
 
 const { data: prevPeriodBalance, isFetching: isPrevPeriodBalanceFetching } = useQuery({
   queryKey: [...VUE_QUERY_CACHE_KEYS.widgetBalanceTrendPrev, periodQueryKey],
-  queryFn: () => loadCombinedBalanceTrendData(prevPeriod.value),
+  queryFn: () => loadBalanceTrendData(prevPeriod.value),
   staleTime: Infinity,
   placeholderData: (prevData) => prevData,
 });

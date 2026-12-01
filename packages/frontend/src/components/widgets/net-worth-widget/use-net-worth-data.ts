@@ -1,7 +1,7 @@
-import { getCombinedBalanceHistory } from '@/api/stats';
 import { VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import { useUserSettings } from '@/composable/data-queries/user-settings';
 import { captureException } from '@/lib/sentry';
+import { loadBalanceTrendData } from '@/services/stats';
 import { useRootStore } from '@/stores';
 import type { NetWorthFilter } from '@bt/shared/types';
 import { useQuery } from '@tanstack/vue-query';
@@ -39,7 +39,7 @@ export function useNetWorthData({
       ...VUE_QUERY_CACHE_KEYS.widgetNetWorth,
       { from: fetchRange.value.from.toISOString(), to: fetchRange.value.to.toISOString() },
     ]),
-    queryFn: () => getCombinedBalanceHistory({ from: fetchRange.value.from, to: fetchRange.value.to }),
+    queryFn: () => loadBalanceTrendData({ from: fetchRange.value.from, to: fetchRange.value.to }),
     staleTime: Infinity,
     placeholderData: (prev) => prev,
     enabled: isReady,

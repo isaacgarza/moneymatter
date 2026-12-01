@@ -2,7 +2,7 @@ import {
   CUMULATIVE_METRICS,
   INVESTMENT_CONTRIBUTIONS_GRANULARITIES,
   NET_WORTH_DRIVERS_GRANULARITIES,
-  NET_WORTH_HISTORY_GRANULARITIES,
+  NET_WORTH_SERIES_GRANULARITIES,
   NET_WORTH_ASSET_KINDS,
   NET_WORTH_LIABILITY_KINDS,
   PIVOT_GRANULARITIES,
@@ -18,7 +18,6 @@ import { getBaseCurrency } from '@models/users-currencies.model';
 import { getBalanceHistory } from '@services/stats/get-balance-history';
 import { getBalanceHistoryForAccount } from '@services/stats/get-balance-history-for-account';
 import { getCashFlow } from '@services/stats/get-cash-flow';
-import { getCombinedBalanceHistory } from '@services/stats/get-combined-balance-history';
 import { getCumulativeData } from '@services/stats/get-cumulative-data';
 import { getEarliestTransactionDate } from '@services/stats/get-earliest-transaction-date';
 import { getExpensesAmountForPeriod } from '@services/stats/get-expenses-amount-for-period';
@@ -41,7 +40,6 @@ jest.mock('@services/user-settings/get-user-settings', () => ({ getUserSettings:
 jest.mock('@services/stats/get-balance-history', () => ({ getBalanceHistory: jest.fn() }));
 jest.mock('@services/stats/get-balance-history-for-account', () => ({ getBalanceHistoryForAccount: jest.fn() }));
 jest.mock('@services/stats/get-cash-flow', () => ({ getCashFlow: jest.fn() }));
-jest.mock('@services/stats/get-combined-balance-history', () => ({ getCombinedBalanceHistory: jest.fn() }));
 jest.mock('@services/stats/get-cumulative-data', () => ({ getCumulativeData: jest.fn() }));
 jest.mock('@services/stats/get-earliest-transaction-date', () => ({ getEarliestTransactionDate: jest.fn() }));
 jest.mock('@services/stats/get-expenses-amount-for-period', () => ({ getExpensesAmountForPeriod: jest.fn() }));
@@ -77,7 +75,6 @@ const baseCurrencyOf = jest.mocked(getBaseCurrency);
 const balanceHistory = jest.mocked(getBalanceHistory);
 const accountBalanceHistory = jest.mocked(getBalanceHistoryForAccount);
 const cashFlow = jest.mocked(getCashFlow);
-const combinedHistory = jest.mocked(getCombinedBalanceHistory);
 const cumulative = jest.mocked(getCumulativeData);
 const earliest = jest.mocked(getEarliestTransactionDate);
 const expenses = jest.mocked(getExpensesAmountForPeriod);
@@ -167,7 +164,7 @@ describe('get_net_worth_history description', () => {
 
 describe('enum and date input schemas', () => {
   it.each([
-    ['get_net_worth_history', NET_WORTH_HISTORY_GRANULARITIES],
+    ['get_net_worth_history', NET_WORTH_SERIES_GRANULARITIES],
     ['get_net_worth_drivers', NET_WORTH_DRIVERS_GRANULARITIES],
     ['get_investment_contributions', INVESTMENT_CONTRIBUTIONS_GRANULARITIES],
   ] as [string, readonly string[]][])('%s accepts exactly the granularities REST accepts', (name, granularities) => {
@@ -234,58 +231,71 @@ describe('enum and date input schemas', () => {
 });
 
 describe('get_balance_history', () => {
-  it('applies includeCreditLimitInStats to the combined branch', async () => {
+  const oneNetWorthPoint = {
+    points: [
+      {
+        date: '2026-01-01',
+        assets: { cash: asMinorUnits(150), investments: 0, vehicles: 0, ventures: 0 },
+        assetsTotal: asMinorUnits(150),
+        liabilities: { loan: asMinorUnits(-25) },
+        liabilitiesTotal: asMinorUnits(-25),
+        netWorth: asMinorUnits(125),
+      },
+    ],
+  } as never;
+
+  it('is the net worth history over the range at daily spacing, with the credit-limit setting applied', async () => {
     setSettings({ includeCreditLimitInStats: true });
-    combinedHistory.mockResolvedValue([]);
+    netWorthHistory.mockResolvedValue(oneNetWorthPoint);
 
     await call({ name: 'get_balance_history', args: { startDate: '2026-01-01', endDate: '2026-01-31' } });
 
-    expect(combinedHistory).toHaveBeenCalledWith({
+    expect(netWorthHistory).toHaveBeenCalledWith({
       userId: 42,
       from: '2026-01-01',
       to: '2026-01-31',
+      granularity: 'daily',
       includeCreditLimit: true,
       decimals: 2,
     });
   });
 
-  it('leaves the credit limit out of the combined branch while the setting is off', async () => {
-    combinedHistory.mockResolvedValue([]);
+  it('leaves the credit limit out while the setting is off', async () => {
+    netWorthHistory.mockResolvedValue(oneNetWorthPoint);
 
     await call({ name: 'get_balance_history', args: { startDate: '2026-01-01', endDate: '2026-01-31' } });
 
-    expect(combinedHistory).toHaveBeenCalledWith(expect.objectContaining({ includeCreditLimit: false }));
+    expect(netWorthHistory).toHaveBeenCalledWith(expect.objectContaining({ includeCreditLimit: false }));
   });
 
-  it('returns the combined series as decimals at the base currency precision', async () => {
-    combinedHistory.mockResolvedValue([
-      {
-        date: '2026-01-01',
-        accountsBalance: asMinorUnits(150),
-        portfoliosBalance: asMinorUnits(0),
-        venturesBalance: asMinorUnits(0),
-        vehiclesBalance: asMinorUnits(0),
-        loansBalance: asMinorUnits(-25),
-        totalBalance: asMinorUnits(125),
-      },
-    ]);
+  it('keeps the calendar day of an ISO timestamp and coarsens the spacing for a long range', async () => {
+    netWorthHistory.mockResolvedValue(oneNetWorthPoint);
+
+    await call({
+      name: 'get_balance_history',
+      args: { startDate: '2020-01-01T10:30:00.000Z', endDate: '2026-01-31T23:59:59.000Z' },
+    });
+
+    expect(netWorthHistory).toHaveBeenCalledWith(
+      expect.objectContaining({ from: '2020-01-01', to: '2026-01-31', granularity: 'weekly' }),
+    );
+  });
+
+  it('returns the series as decimals at the base currency precision', async () => {
+    netWorthHistory.mockResolvedValue(oneNetWorthPoint);
 
     const { data } = await call({ name: 'get_balance_history', args: {} });
 
-    expect(data).toEqual([
-      {
-        date: '2026-01-01',
-        accountsBalance: 1.5,
-        portfoliosBalance: 0,
-        venturesBalance: 0,
-        vehiclesBalance: 0,
-        loansBalance: -0.25,
-        totalBalance: 1.25,
-      },
-    ]);
+    expect(data.points[0]).toMatchObject({
+      date: '2026-01-01',
+      assetsTotal: 1.5,
+      liabilitiesTotal: -0.25,
+      netWorth: 1.25,
+    });
+    expect(data.points[0].assets.cash).toBe(1.5);
   });
 
-  it('reads one account through the account service and ignores the combined one', async () => {
+  it('reads one account through the account service and leaves the net worth alone', async () => {
     accountBalanceHistory.mockResolvedValue([
       { date: '2026-01-01', accountId: ID_1, amount: Money.fromDecimal(12.5) } as never,
     ]);
@@ -301,7 +311,7 @@ describe('get_balance_history', () => {
       from: '2026-01-01',
       to: '2026-01-31',
     });
-    expect(combinedHistory).not.toHaveBeenCalled();
+    expect(netWorthHistory).not.toHaveBeenCalled();
     expect(balanceHistory).not.toHaveBeenCalled();
     expect(data).toEqual([{ date: '2026-01-01', accountId: ID_1, amount: 12.5 }]);
   });

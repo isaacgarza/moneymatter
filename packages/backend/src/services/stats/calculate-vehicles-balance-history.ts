@@ -10,10 +10,7 @@ import UsersCurrencies from '@models/users-currencies.model';
 import { computeAssetValue, toAssetValueCurve, type AssetValueCurve } from '@services/assets/compute-asset-value';
 import { API_LAYER_BASE_CURRENCY_CODE } from '@services/exchange-rates/constants';
 import { buildUsdRateLookup } from '@services/stats/build-usd-rate-lookup';
-import {
-  createFindLatestUsdRate,
-  createGetExchangeRate,
-} from '@services/stats/get-combined-balance-history/exchange-rate-lookup';
+import { createFindLatestUsdRate, createGetExchangeRate } from '@services/stats/portfolio-replay/exchange-rate-lookup';
 import { VEHICLE_JOIN } from '@services/vehicles/helpers';
 import { endOfDay, format, parseISO, startOfDay, subDays } from 'date-fns';
 import { Op } from 'sequelize';

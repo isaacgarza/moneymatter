@@ -178,7 +178,7 @@ rewritten even sooner, by its write path.
 
 ## 8. Where the Data Surfaces
 
-`GET /stats/combined-balance-history` reads the `Balances` rows, aggregates them across
+`GET /stats/net-worth-history` (daily spacing) reads the `Balances` rows, aggregates them across
 accounts, and forward-fills days without rows. It feeds the dashboard's Balance Trend and
 Net Worth widgets. The app has no per-account balance chart, so this aggregate is the only
 place these rows reach the UI.

@@ -823,7 +823,7 @@ describe('Transaction ↔ Portfolio link (/transactions/:transactionId/*-portfol
 
       const from = format(subDays(new Date(), 10), 'yyyy-MM-dd');
       const to = format(new Date(), 'yyyy-MM-dd');
-      const history = await helpers.getCombinedBalanceHistory({ from, to, raw: true });
+      const history = await helpers.getBalanceTrend({ from, to, raw: true });
       expect(history.length).toBeGreaterThan(0);
       expect(history.every((point) => point.portfoliosBalance === SEED_CASH)).toBe(true);
 
