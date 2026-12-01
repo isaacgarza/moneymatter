@@ -348,7 +348,8 @@ jobs:
   frontend-e2e:
     name: Frontend e2e tests (Playwright)
     needs: [prepare-dependencies, detect-changes]
-    runs-on: ubuntu-latest
+    # Pinned: Playwright's browser install refuses ubuntu-latest once it moves past a release it supports.
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
       HTTP_PORT: 8080
