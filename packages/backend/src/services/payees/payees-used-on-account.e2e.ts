@@ -1,3 +1,4 @@
+import type { RecordId } from '@bt/shared/types';
 import { describe, expect, it } from '@jest/globals';
 import { ERROR_CODES } from '@js/errors';
 import * as helpers from '@tests/helpers';
@@ -6,7 +7,7 @@ import { startOfDay, subDays } from 'date-fns';
 const makePayee = ({ name }: { name: string }) =>
   helpers.createPayee({ payload: helpers.buildPayeePayload({ name }), raw: true });
 
-const spend = async ({ accountId, payeeId, daysAgo }: { accountId: string; payeeId: string; daysAgo: number }) => {
+const spend = async ({ accountId, payeeId, daysAgo }: { accountId: RecordId; payeeId: RecordId; daysAgo: number }) => {
   const [tx] = await helpers.createTransaction({
     payload: helpers.buildTransactionPayload({
       accountId,

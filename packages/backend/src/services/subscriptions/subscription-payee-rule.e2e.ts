@@ -1,4 +1,4 @@
-import { SUBSCRIPTION_FREQUENCIES, TRANSACTION_TYPES } from '@bt/shared/types';
+import { type RecordId, SUBSCRIPTION_FREQUENCIES, TRANSACTION_TYPES } from '@bt/shared/types';
 import { describe, expect, it } from '@jest/globals';
 import * as helpers from '@tests/helpers';
 import { startOfDay, subDays } from 'date-fns';
@@ -11,8 +11,8 @@ const createIncome = async ({
   payeeId,
   daysAgo = 0,
 }: {
-  accountId: string;
-  payeeId?: string;
+  accountId: RecordId;
+  payeeId?: RecordId;
   daysAgo?: number;
 }) => {
   const [tx] = await helpers.createTransaction({
@@ -28,7 +28,7 @@ const createIncome = async ({
   return tx!;
 };
 
-const rentSubscription = ({ accountId, payeeId }: { accountId: string; payeeId: string }) =>
+const rentSubscription = ({ accountId, payeeId }: { accountId: RecordId; payeeId: RecordId }) =>
   helpers.createSubscription({
     name: 'Rent',
     transactionType: TRANSACTION_TYPES.income,
