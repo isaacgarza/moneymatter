@@ -1,11 +1,16 @@
 <template>
-  <div class="bg-background flex h-dvh pr-(--safe-right) pl-(--safe-left) max-md:flex-col">
+  <div class="bg-background flex h-dvh overflow-clip pr-(--safe-right) pl-(--safe-left) max-md:flex-col">
     <template v-if="!isMobileView">
       <SidebarRail v-if="isCollapsed" />
       <Sidebar v-else />
     </template>
 
-    <ScrollArea ref="scrollAreaRef" class="flex-1" scrollbar-class="z-40" :scroll-area-id="SCROLL_AREA_IDS.dashboard">
+    <ScrollArea
+      ref="scrollAreaRef"
+      class="min-h-0 min-w-0 flex-1 overflow-clip"
+      scrollbar-class="z-40"
+      :scroll-area-id="SCROLL_AREA_IDS.dashboard"
+    >
       <ui-header class="bg-card dark:bg-background sticky top-0 z-30 pt-(--safe-top)" />
 
       <template v-if="isAppInitialized">
@@ -58,6 +63,11 @@ import { useRoute, useRouter } from 'vue-router';
 useHead({
   meta: [{ name: 'robots', content: 'noindex, nofollow' }],
 });
+
+// The template's shell and its scroll area use overflow-clip, not overflow-hidden: a hidden box can
+// still be scrolled by the browser (focus or scrollIntoView inside a select, a sheet or an input),
+// which moves the sticky header out of view. A clipped box cannot scroll, and being no scroll
+// container it needs the explicit min-h-0 / min-w-0 on the scroll area to shrink as a flex item.
 
 const router = useRouter();
 const route = useRoute();

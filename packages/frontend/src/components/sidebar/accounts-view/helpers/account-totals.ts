@@ -6,7 +6,7 @@ import { ACCOUNT_STATUSES, AccountModel } from '@bt/shared/types';
  * The only fields a base-currency roll-up reads. Kept minimal so both `AccountModel`
  * and the API's `LoanApi`/`AccountApiResponse` shapes satisfy it.
  */
-export interface BalanceAccount extends Pick<AccountModel, 'status' | 'share'> {
+export interface BalanceAccount extends Pick<AccountModel, 'status' | 'share' | 'excludeFromStats'> {
   currentBalance: number;
   refCurrentBalance: number;
   creditLimit: number;
@@ -15,12 +15,17 @@ export interface BalanceAccount extends Pick<AccountModel, 'status' | 'share'> {
 }
 
 /**
- * Accounts a roll-up counts: active and owned by the user. Shared-in accounts are someone else's.
- * The one definition every total reads, so a group, a connection, a section and net worth sum the
- * same accounts.
+ * Accounts a roll-up counts: active, owned by the user (shared-in accounts are someone else's) and
+ * not excluded from stats. The server leaves excluded accounts out of every net worth figure, so
+ * this is the one definition every total reads: a group, a connection, a section and the rest sum
+ * the same accounts the server does.
  */
-export const isCountedAccount = ({ account }: { account: Pick<BalanceAccount, 'status' | 'share'> }): boolean =>
-  account.status === ACCOUNT_STATUSES.active && account.share?.isOwner !== false;
+export const isCountedAccount = ({
+  account,
+}: {
+  account: Pick<BalanceAccount, 'status' | 'share' | 'excludeFromStats'>;
+}): boolean =>
+  account.status === ACCOUNT_STATUSES.active && account.share?.isOwner !== false && !account.excludeFromStats;
 
 export interface GroupBaseTotal {
   /** Summed balance in the user's base currency. */

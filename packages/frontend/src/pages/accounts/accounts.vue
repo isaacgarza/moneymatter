@@ -50,9 +50,8 @@
         <div class="grid grid-cols-1 gap-5 @[30rem]/accounts-page:gap-8">
           <AccountsOverviewCard
             v-if="baseCurrencyCode"
-            :net-worth="totals.netWorth"
-            :base-currency-code="baseCurrencyCode"
-            :vehicles-total="vehiclesCardTotal"
+            :net-worth="netWorth"
+            :is-approx="isApprox"
             :planned="plannedTotals"
             :projected-total="projectedTotal"
           />
@@ -207,7 +206,9 @@ import {
 import { useFormatCurrency } from '@/composable';
 import { useAccountGroupsQuery } from '@/composable/data-queries/account-groups';
 import { useAccountLinks } from '@/composable/data-queries/account-links';
+import { isNetWorthApprox } from '@/components/sidebar/accounts-view/helpers/compute-account-totals';
 import { useAccountTotals } from '@/composable/use-account-totals';
+import { useCurrentNetWorth } from '@/composable/use-current-net-worth';
 import { useProjectedBalance } from '@/composable/use-projected-balance';
 import AddIntegrationDialog from '@/pages/accounts/integrations/components/add-integration-dialog.vue';
 import { getAssetEquity } from '@/pages/accounts/utils/account-equity';
@@ -269,6 +270,8 @@ const { data: bankConnections, isFetched: isConnectionsFetched } = useQuery({
 });
 
 const { totals, filter: netWorthFilter, baseCurrencyCode } = useAccountTotals();
+const { netWorth } = useCurrentNetWorth();
+const isApprox = computed(() => isNetWorthApprox({ totals: totals.value, filter: netWorthFilter.value }));
 
 // Gate the skeleton on the groups and connections queries too: until they resolve every
 // account would render as ungrouped and Bank connections would flash "no banks connected".
@@ -389,14 +392,11 @@ const assetCount = computed(() => vehiclesWithAccount.value.length + propertyAcc
 const sortedShared = computed(() => sortLeafAccounts(sharedAccounts.value));
 const sortedArchived = computed(() => sortLeafAccounts(archivedAccounts.value));
 
-// The vehicles column is a net worth component, so it hides when the filter leaves vehicles out.
-const vehiclesCardTotal = computed(() =>
-  assetCount.value && netWorthFilter.value.includeVehicles ? totals.value.sections.assets.total : null,
-);
-
 const { aggregateFor } = useProjectedBalance();
 const plannedTotals = computed(() => aggregateFor({ accountIds: moneyAccounts.value.map((account) => account.id) }));
-const projectedTotal = computed(() => totals.value.netWorth.total + plannedTotals.value.refPlannedDelta);
+const projectedTotal = computed(() =>
+  netWorth.value ? netWorth.value.netWorth + plannedTotals.value.refPlannedDelta : null,
+);
 
 const connectionAccountsCount = computed(() => connectionRows.value.reduce((sum, row) => sum + row.accounts.length, 0));
 

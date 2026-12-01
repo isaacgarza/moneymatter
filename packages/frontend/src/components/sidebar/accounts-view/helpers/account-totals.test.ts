@@ -23,6 +23,7 @@ const makeAccount = (partial: {
   currencyCode?: string;
   status?: AccountModel['status'];
   share?: AccountModel['share'];
+  excludeFromStats?: boolean;
 }): AccountModel =>
   ({
     status: ACCOUNT_STATUSES.active,
@@ -131,6 +132,19 @@ describe('sumAccountsBaseBalance', () => {
     // The skipped EUR account must not mark the total approximate either.
     expect(result.isApprox).toBe(false);
   });
+
+  it('skips an account excluded from stats, as the server does when it values net worth', () => {
+    const result = sumAccountsBaseBalance({
+      accounts: [
+        makeAccount({ refCurrentBalance: 100 }),
+        makeAccount({ refCurrentBalance: 277_000, excludeFromStats: true }),
+      ],
+      baseCurrencyCode: 'USD',
+      includeCreditLimit: false,
+    });
+
+    expect(result.total).toBe(100);
+  });
 });
 
 describe('isCountedAccount', () => {
@@ -146,6 +160,11 @@ describe('isCountedAccount', () => {
     expect(isCountedAccount({ account: makeAccount({ share: { isOwner: false } as AccountModel['share'] }) })).toBe(
       false,
     );
+  });
+
+  it('does not count an account the user excluded from stats', () => {
+    expect(isCountedAccount({ account: makeAccount({ excludeFromStats: true }) })).toBe(false);
+    expect(isCountedAccount({ account: makeAccount({ excludeFromStats: false }) })).toBe(true);
   });
 });
 
