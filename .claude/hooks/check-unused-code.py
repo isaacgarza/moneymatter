@@ -30,11 +30,18 @@ if has_running_background_work(payload.get("transcript_path")):
     exit(0)
 
 
-
 def git_output(*args):
     return subprocess.run(
         ["git", "-C", project_dir, *args], capture_output=True
     ).stdout
+
+
+def read_bytes(path):
+    try:
+        with open(path, "rb") as handle:
+            return handle.read()
+    except OSError:
+        return b""
 
 
 def tree_fingerprint():
@@ -50,26 +57,17 @@ def tree_fingerprint():
     untracked = git_output("ls-files", "-o", "--exclude-standard", "-z")
     for name in sorted(filter(None, untracked.split(b"\0"))):
         digest.update(name)
-        try:
-            with open(os.path.join(project_dir, os.fsdecode(name)), "rb") as handle:
-                digest.update(handle.read())
-        except OSError:
-            continue
+        digest.update(read_bytes(os.path.join(project_dir, os.fsdecode(name))))
     return digest.hexdigest()
 
 
 # Per-worktree stamp inside the git dir, so it is never tracked or shared.
-stamp_path = os.fsdecode(git_output("rev-parse", "--absolute-git-dir").strip())
-stamp_path = os.path.join(stamp_path, "knip-last-pass") if stamp_path else None
+git_dir = os.fsdecode(git_output("rev-parse", "--absolute-git-dir").strip())
+stamp_path = os.path.join(git_dir, "knip-last-pass") if git_dir else None
 fingerprint = tree_fingerprint() if stamp_path else None
 
-if fingerprint:
-    try:
-        with open(stamp_path) as handle:
-            if handle.read().strip() == fingerprint:
-                exit(0)
-    except OSError:
-        pass
+if fingerprint and read_bytes(stamp_path).decode().strip() == fingerprint:
+    exit(0)
 
 result = subprocess.run(
     ["npm", "run", "knip"],
@@ -79,11 +77,8 @@ result = subprocess.run(
 )
 
 if result.returncode == 0 and fingerprint:
-    try:
-        with open(stamp_path, "w") as handle:
-            handle.write(fingerprint)
-    except OSError:
-        pass
+    with open(stamp_path, "w") as handle:
+        handle.write(fingerprint)
 
 if result.returncode != 0:
     output = result.stdout + result.stderr
