@@ -372,20 +372,31 @@
           "accounts": {
             "title": "Accounts"
           },
-          "accountState": {
+          "accountOutcome": {
             "pending": "Waiting",
             "loading": "Loading",
-            "loaded": "Loaded",
+            "imported": "Imported",
+            "alreadyImported": "Already imported",
+            "nothingReceived": "Nothing received",
             "failed": "Failed"
           },
+          "accountCounts": {
+            "imported": "{rowsLoaded} new of {rowsFetched} received",
+            "importedWithoutSent": "{rowsLoaded} new",
+            "alreadyImported": "{rowsFetched} received, all already imported",
+            "nothingReceived": "The bank sent no transactions"
+          },
           "accountReach": "Back to {date}",
-          "accountRows": "{count} transaction loaded | {count} transactions loaded",
+          "accountOldest": "Oldest from the bank: {date}",
+          "bridgeNotice": "Bank notice: {notice}",
           "accountNotStarted": "Not requested yet",
           "events": {
             "title": "Recent activity"
           },
           "event": {
             "windowLoaded": "Loaded {from} to {to} ({count} new)",
+            "windowLoadedFetched": "Loaded {from} to {to} ({count} new of {fetched} received)",
+            "windowLoadedWithNotice": "Loaded {from} to {to} ({count} new of {fetched} received): {message}",
             "windowFailed": "Could not load {from} to {to}, will retry: {message}",
             "windowSkipped": "Gave up on {from} to {to}: {message}",
             "cooldown": "The bank asked us to wait a day: {message}",

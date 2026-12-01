@@ -372,20 +372,31 @@
           "accounts": {
             "title": "Рахунки"
           },
-          "accountState": {
+          "accountOutcome": {
             "pending": "Очікує",
             "loading": "Завантажується",
-            "loaded": "Завантажено",
+            "imported": "Імпортовано",
+            "alreadyImported": "Уже імпортовано",
+            "nothingReceived": "Нічого не отримано",
             "failed": "Не вдалося"
           },
+          "accountCounts": {
+            "imported": "Нових: {rowsLoaded} із отриманих {rowsFetched}",
+            "importedWithoutSent": "Нових: {rowsLoaded}",
+            "alreadyImported": "Отримано: {rowsFetched}, усі вже імпортовано",
+            "nothingReceived": "Банк не надіслав транзакцій"
+          },
           "accountReach": "До {date}",
-          "accountRows": "Завантажено {count} транзакцію | Завантажено {count} транзакції | Завантажено {count} транзакцій",
+          "accountOldest": "Найстаріша від банку: {date}",
+          "bridgeNotice": "Повідомлення банку: {notice}",
           "accountNotStarted": "Ще не запитано",
           "events": {
             "title": "Остання активність"
           },
           "event": {
             "windowLoaded": "Завантажено з {from} до {to} (нових: {count})",
+            "windowLoadedFetched": "Завантажено з {from} до {to} (нових: {count} із отриманих {fetched})",
+            "windowLoadedWithNotice": "Завантажено з {from} до {to} (нових: {count} із отриманих {fetched}): {message}",
             "windowFailed": "Не вдалося завантажити з {from} до {to}, буде повторна спроба: {message}",
             "windowSkipped": "Припинено спроби завантажити з {from} до {to}: {message}",
             "cooldown": "Банк попросив зачекати добу: {message}",
