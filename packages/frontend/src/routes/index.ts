@@ -52,8 +52,8 @@ const routes: RouteRecordRaw[] = [
         name: ROUTES_NAMES.accountsVehicleDetails,
         component: () => import('@/pages/accounts/vehicle-details.vue'),
         meta: {
-          navSection: 'accounts',
-          parent: ROUTES_NAMES.accounts,
+          navSection: 'assets',
+          parent: ROUTES_NAMES.assets,
           crumb: 'breadcrumbs.vehicle',
           i18nChunks: ['pages/accounts', 'pages/account', 'pages/transactions'],
         },
@@ -63,8 +63,8 @@ const routes: RouteRecordRaw[] = [
         name: ROUTES_NAMES.accountsPropertyDetails,
         component: () => import('@/pages/accounts/property-details.vue'),
         meta: {
-          navSection: 'accounts',
-          parent: ROUTES_NAMES.accounts,
+          navSection: 'assets',
+          parent: ROUTES_NAMES.assets,
           crumb: 'breadcrumbs.property',
           i18nChunks: ['pages/accounts', 'pages/account', 'pages/transactions'],
         },
@@ -89,6 +89,12 @@ const routes: RouteRecordRaw[] = [
         name: ROUTES_NAMES.bankCallback,
         component: () => import('@/pages/bank-callback.vue'),
         meta: { i18nChunks: ['pages/account-integrations'] },
+      },
+      {
+        path: '/assets',
+        name: ROUTES_NAMES.assets,
+        component: () => import('@/pages/assets/index.vue'),
+        meta: { navSection: 'assets', crumb: 'sidebar.accountsView.assets', i18nChunks: ['pages/accounts'] },
       },
       {
         path: '/loans',

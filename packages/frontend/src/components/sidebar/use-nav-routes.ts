@@ -6,7 +6,7 @@ import type { SidebarNavChild } from './nav-items';
 declare module 'vue-router' {
   interface RouteMeta {
     /** Top-level sidebar group this route highlights. Inherited from parent routes. */
-    navSection?: 'accounts' | 'investments' | 'loans' | 'transactions' | 'planned';
+    navSection?: 'accounts' | 'investments' | 'assets' | 'loans' | 'transactions' | 'planned';
   }
 }
 
@@ -16,6 +16,7 @@ export const useSidebarNavRoutes = () => {
 
   const isAccountsRoute = computed(() => route.meta.navSection === 'accounts');
   const isInvestmentsRoute = computed(() => route.meta.navSection === 'investments');
+  const isAssetsRoute = computed(() => route.meta.navSection === 'assets');
   const isLoansRoute = computed(() => route.meta.navSection === 'loans');
   const isTransactionsRoute = computed(() => route.meta.navSection === 'transactions');
   const isPlannedRoute = computed(() => route.meta.navSection === 'planned');
@@ -26,6 +27,7 @@ export const useSidebarNavRoutes = () => {
   return {
     isAccountsRoute,
     isInvestmentsRoute,
+    isAssetsRoute,
     isLoansRoute,
     isTransactionsRoute,
     isPlannedRoute,
