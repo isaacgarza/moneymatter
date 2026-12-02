@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import InputField from '@/components/fields/input-field.vue';
 import DateField from '@/components/fields/date-field.vue';
+import InputField from '@/components/fields/input-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import { useCurrencyName } from '@/composable';
@@ -105,7 +105,7 @@ const submit = () => {
       />
     </div>
 
-    <DateField v-model="issueDate" :label="$t('dialogs.attachInvoice.form.issued')" :disabled="loading" />
+    <DateField mode="date" v-model="issueDate" :label="$t('dialogs.attachInvoice.form.issued')" :disabled="loading" />
 
     <div class="flex justify-end gap-2">
       <Button type="button" variant="secondary" :disabled="loading" @click="emit('cancel')">

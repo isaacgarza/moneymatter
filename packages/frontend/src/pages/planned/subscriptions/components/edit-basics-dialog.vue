@@ -18,15 +18,15 @@ import { useNotificationCenter } from '@/components/notification-center';
 import { usePrioritizedCurrencies } from '@/composable/data-queries/prioritized-currencies';
 import { useInvalidateSubscriptionQueries, useResetSubscriptionLogo } from '@/composable/data-queries/subscriptions';
 import { useFormValidation } from '@/composable/form-validator';
-import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { useCurrencyName, useFormatCurrency } from '@/composable/formatters';
+import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { ApiErrorResponseError } from '@/js/errors';
 import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import { helpers, required } from '@/js/helpers/validators';
 import { type CurrencyModel, SUBSCRIPTION_TYPES, TRANSACTION_TYPES } from '@bt/shared/types';
+import { ArrowDownIcon, ArrowUpIcon, CreditCardIcon, ReceiptIcon, RepeatIcon } from '@lucide/vue';
 import { useMutation } from '@tanstack/vue-query';
 import { format, parseISO } from 'date-fns';
-import { ArrowDownIcon, ArrowUpIcon, CreditCardIcon, ReceiptIcon, RepeatIcon } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -350,6 +350,7 @@ const handleSubmit = async () => {
           {{ $t('planned.subscriptions.editors.basics.installmentScheduleRequired') }}
         </p>
         <DateField
+          mode="date"
           :model-value="form.dueDate ?? undefined"
           :label="$t('planned.subscriptions.editors.basics.firstPaymentDueLabel')"
           :error-message="getFieldErrorMessage('form.dueDate')"

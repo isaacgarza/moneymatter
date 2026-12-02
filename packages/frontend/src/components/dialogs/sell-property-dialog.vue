@@ -82,7 +82,7 @@ const submit = async () => {
     <form class="grid gap-6" @submit.prevent="submit">
       <p class="text-muted-foreground text-sm">{{ $t('forms.sellProperty.hint') }}</p>
 
-      <DateField v-model="form.soldDate" :label="$t('forms.sellProperty.soldDateLabel')" />
+      <DateField mode="date" v-model="form.soldDate" :label="$t('forms.sellProperty.soldDateLabel')" />
 
       <InputField
         v-model="form.salePrice"
