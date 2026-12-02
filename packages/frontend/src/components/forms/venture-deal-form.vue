@@ -1,19 +1,19 @@
 <script setup lang="ts">
+import { getErrorMessage } from '@/common/utils/error-message';
+import { fractionToPercentInput, isPercentInputValid, percentInputToFraction } from '@/common/utils/percentage';
+import { isPositiveDecimal } from '@/common/utils/validators';
 import HintIcon from '@/components/common/hint-icon.vue';
-import DateField from '@/components/fields/date-field.vue';
 import FieldLabel from '@/components/fields/components/field-label.vue';
+import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
 import TextareaField from '@/components/fields/textarea-field.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import * as Select from '@/components/lib/ui/select';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
-import { getErrorMessage } from '@/common/utils/error-message';
-import { fractionToPercentInput, isPercentInputValid, percentInputToFraction } from '@/common/utils/percentage';
-import { isPositiveDecimal } from '@/common/utils/validators';
-import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
-import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import { useCreateVentureDeal, useUpdateVentureDeal } from '@/composable/data-queries/venture/deals';
 import { useVenturePlatforms } from '@/composable/data-queries/venture/platforms';
+import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
+import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import { useCurrenciesStore } from '@/stores';
 import { VENTURE_SPV_SUBTYPE, type VentureDealModel, type VenturePlatformModel } from '@bt/shared/types';
 import { format } from 'date-fns';
@@ -275,11 +275,13 @@ const onSubmit = async () => {
 
     <div class="grid grid-cols-2 gap-4">
       <DateField
+        mode="date"
         v-model="form.investmentDate"
         :label="$t('venture.deals.form.investmentDateLabel')"
         :disabled="isPending"
       />
       <DateField
+        mode="date"
         :model-value="form.expectedExitDate ?? undefined"
         :label="$t('venture.deals.form.expectedExitDateLabel')"
         :calendar-options="{ minDate: form.investmentDate }"

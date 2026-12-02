@@ -305,7 +305,7 @@ watch(mode, () => {
         </template>
       </div>
 
-      <DateField v-model="form.time" :label="label('effectiveDate')" />
+      <DateField mode="dateTime" v-model="form.time" :label="label('effectiveDate')" />
 
       <SelectField
         v-if="hasSource"

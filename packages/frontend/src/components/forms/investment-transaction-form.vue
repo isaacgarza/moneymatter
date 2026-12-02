@@ -345,6 +345,7 @@ const onSubmit = async () => {
       />
 
       <DateField
+        mode="dateTime"
         v-model="form.date"
         :label="$t('forms.investmentTransaction.dateLabel')"
         :disabled="createTransactionMutation.isPending.value"

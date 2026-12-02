@@ -24,9 +24,9 @@ import {
   SUBSCRIPTION_INTERVAL_UNITS,
   SUBSCRIPTION_TYPES,
 } from '@bt/shared/types';
+import { XIcon } from '@lucide/vue';
 import { useMutation } from '@tanstack/vue-query';
 import { format, parseISO } from 'date-fns';
-import { XIcon } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -205,6 +205,7 @@ const handleSubmit = () => {
       <div class="grid gap-1.5">
         <div class="flex items-end gap-2">
           <DateField
+            mode="date"
             :model-value="form.dueDate ?? undefined"
             :label="$t('planned.subscriptions.form.dueDateLabel')"
             :error-message="getFieldErrorMessage('form.dueDate')"
@@ -250,12 +251,14 @@ const handleSubmit = () => {
 
       <div class="grid grid-cols-2 gap-3">
         <DateField
+          mode="date"
           :model-value="form.startDate ?? undefined"
           :calendar-options="{ maxDate: form.endDate ?? undefined }"
           :label="$t('planned.subscriptions.form.startDateLabel')"
           @update:model-value="(v: Date | null) => (form.startDate = v)"
         />
         <DateField
+          mode="date"
           :model-value="form.endDate ?? undefined"
           :label="$t('planned.subscriptions.form.endDateLabel')"
           @update:model-value="(v: Date | null) => (form.endDate = v)"

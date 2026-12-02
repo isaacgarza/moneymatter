@@ -7,8 +7,8 @@ import {
 } from '@/api/subscriptions';
 import { VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
 import { getAccountDisplayLabel } from '@/common/utils/account-display';
-import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import { isBankAccount } from '@/common/utils/bank-row-permissions';
+import ResponsiveDialog from '@/components/common/responsive-dialog.vue';
 import AccountSelectField from '@/components/fields/account-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
@@ -22,10 +22,10 @@ import { useAccountDropdownPrefs } from '@/composable/use-account-dropdown-prefs
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { useDateLocale } from '@/composable/use-date-locale';
 import { ApiErrorResponseError } from '@/js/errors';
-import { captureException } from '@/lib/sentry';
-import { cn } from '@/lib/utils';
 import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import { toLocalCurrencyNumber } from '@/js/helpers/formatters';
+import { captureException } from '@/lib/sentry';
+import { cn } from '@/lib/utils';
 import { useAccountsStore } from '@/stores';
 import type { AccountModel } from '@bt/shared/types';
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
@@ -424,6 +424,7 @@ defineExpose({ triggerPay, isPending });
         </p>
 
         <DateField
+          mode="dateTime"
           v-model="paidDate"
           :label="$t('dialogs.subscriptionMarkPaid.dateLabel')"
           :calendar-options="{ maxDate: today }"

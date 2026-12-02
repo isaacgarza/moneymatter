@@ -2,6 +2,7 @@
   <DefineBody>
     <p v-if="mode !== 'edit'" class="text-sm leading-relaxed">{{ description }}</p>
     <DateField
+      mode="dateTime"
       v-else-if="column === TABLE_COLUMN.date"
       ref="dropdownFieldRef"
       v-model="form.date"
@@ -159,9 +160,9 @@ import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import { useAccountsStore, useCategoriesStore } from '@/stores';
 import { findFormattedCategoryById } from '@/stores/categories/helpers';
 import type { RecordId, TransactionModel, UpdateTransactionBody } from '@bt/shared/types';
+import { XIcon } from '@lucide/vue';
 import { createReusableTemplate } from '@vueuse/core';
 import { isBefore, subMilliseconds } from 'date-fns';
-import { XIcon } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import { PopoverAnchor, type PointerDownOutsideEvent, type ReferenceElement } from 'reka-ui';
 import { computed, reactive, ref, watch } from 'vue';
