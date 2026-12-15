@@ -3,11 +3,14 @@ description: 'Detects which parts of the codebase have changed to optimize CI ex
 
 outputs:
   frontend_only:
-    description: 'True if only frontend code changed'
+    description: 'True if only frontend code changed, or if nothing that needs a build or test changed'
     value: ${{ steps.set-outputs.outputs.frontend_only }}
   backend_only:
-    description: 'True if only backend code changed'
+    description: 'True if only backend code changed, or if nothing that needs a build or test changed'
     value: ${{ steps.set-outputs.outputs.backend_only }}
+  no_code:
+    description: 'True if every changed file is markdown, docs or a workflow other than the CI pipeline'
+    value: ${{ steps.set-outputs.outputs.no_code }}
 
 runs:
   using: 'composite'
@@ -26,12 +29,36 @@ runs:
             - '!packages/frontend/**'
             - '!packages/backend/**'
 
+    # A change is "not code" when every file is markdown, docs or a workflow. `every` makes a
+    # single file outside that set enough to leave `other` true.
+    - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
+      id: non-code
+      with:
+        predicate-quantifier: 'every'
+        filters: |
+          other:
+            - '**'
+            - '!**/*.md'
+            - '!docs/**'
+            - '!.github/workflows/**'
+
+    # The pipeline's own definition is not "not code": editing it must run it.
+    - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
+      id: pipeline
+      with:
+        filters: |
+          changed:
+            - '.github/actions/**'
+            - '.github/workflows/check-source-code.yml'
+
     - name: Debug paths-filter outputs
       shell: bash
       run: |
         echo "Frontend changes detected: ${{ steps.filter.outputs.frontend }}"
         echo "Backend changes detected: ${{ steps.filter.outputs.backend }}"
         echo "Common changes detected: ${{ steps.filter.outputs.common }}"
+        echo "Files outside markdown, docs and workflows: ${{ steps.non-code.outputs.other }}"
+        echo "Pipeline definition changed: ${{ steps.pipeline.outputs.changed }}"
 
         # List all changed files for debugging
         echo "Changed files:"
@@ -41,15 +68,26 @@ runs:
       id: set-outputs
       shell: bash
       run: |
+        # A manual run always runs everything.
+        no_code=false
+        if [[ "${{ github.event_name }}" != "workflow_dispatch" && "${{ steps.non-code.outputs.other }}" == "false" && "${{ steps.pipeline.outputs.changed }}" == "false" ]]; then
+          no_code=true
+        fi
+        echo "no_code=$no_code" >> $GITHUB_OUTPUT
+
+        # The matrix jobs skip by step, not by job, so their per-matrix check names still report.
+        # Skipping the frontend keys on backend_only and skipping the backend keys on
+        # frontend_only, so a change that is not code sets both.
+
         # Only frontend changes (no backend or common changes)
-        if [[ "${{ steps.filter.outputs.frontend }}" == "true" && "${{ steps.filter.outputs.backend }}" == "false" && "${{ steps.filter.outputs.common }}" == "false" ]]; then
+        if [[ "$no_code" == "true" || ( "${{ steps.filter.outputs.frontend }}" == "true" && "${{ steps.filter.outputs.backend }}" == "false" && "${{ steps.filter.outputs.common }}" == "false" ) ]]; then
           echo "frontend_only=true" >> $GITHUB_OUTPUT
         else
           echo "frontend_only=false" >> $GITHUB_OUTPUT
         fi
 
         # Only backend changes (no frontend or common changes)
-        if [[ "${{ steps.filter.outputs.backend }}" == "true" && "${{ steps.filter.outputs.frontend }}" == "false" && "${{ steps.filter.outputs.common }}" == "false" ]]; then
+        if [[ "$no_code" == "true" || ( "${{ steps.filter.outputs.backend }}" == "true" && "${{ steps.filter.outputs.frontend }}" == "false" && "${{ steps.filter.outputs.common }}" == "false" ) ]]; then
           echo "backend_only=true" >> $GITHUB_OUTPUT
         else
           echo "backend_only=false" >> $GITHUB_OUTPUT
@@ -60,3 +98,4 @@ runs:
       run: |
         echo "Frontend only: ${{ steps.set-outputs.outputs.frontend_only }}"
         echo "Backend only: ${{ steps.set-outputs.outputs.backend_only }}"
+        echo "No code: ${{ steps.set-outputs.outputs.no_code }}"
