@@ -16,5 +16,5 @@ Lint, type-check, formatting, `en`/`uk` parity, the PR's base branch and edits t
 migrations are enforced by CI. This list covers what a check cannot decide.
 
 - [ ] Tests added or updated (new backend endpoints: e2e for happy path, empty state, error case); N/A: <reason>
-- [ ] UI change: screenshots or a short recording attached; N/A: <reason>
+- [ ] UI change: before/after screenshots posted (`scripts/pr-screenshots.sh`); N/A: <reason>
 - [ ] Merging is meant to cut a release, or the change is docs, workflows or markdown only
