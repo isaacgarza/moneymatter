@@ -4,6 +4,7 @@ node_modules
 dist
 packages/backend/dist
 packages/frontend/dist
+packages/frontend/pr-screenshots/
 docker/dev/certs/*
 !docker/dev/certs/README.md
 
