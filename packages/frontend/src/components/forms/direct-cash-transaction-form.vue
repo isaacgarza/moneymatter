@@ -21,8 +21,8 @@ import {
 } from '@/composable/data-queries/portfolio-transfers';
 import { usePortfolioCurrencySorting } from '@/composable/data-queries/use-portfolio-currency-sorting';
 import { useFormValidation } from '@/composable/form-validator';
-import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { useAccountDropdownPrefs } from '@/composable/use-account-dropdown-prefs';
+import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { formatAccountAmount, formatUIAmount } from '@/js/helpers';
 import { getCurrencyDecimals, getSmallestCurrencyUnit } from '@/js/helpers/currency-decimals';
 import { useAccountsStore } from '@/stores';
@@ -30,6 +30,7 @@ import type { AccountModel, PortfolioModel, TransactionModel, UserCurrencyModel 
 import { TRANSACTION_TYPES } from '@bt/shared/types';
 import { ArrowDownIcon, ArrowUpIcon, X } from '@lucide/vue';
 import { minValue, required } from '@vuelidate/validators';
+import { format } from 'date-fns';
 import { storeToRefs } from 'pinia';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -313,7 +314,7 @@ const onSubmit = async () => {
         type: operationType.value,
         amount: String(directForm.amount),
         currencyCode: directForm.selectedCurrency!.currencyCode,
-        date: directForm.date.toISOString().split('T')[0]!,
+        date: format(directForm.date, 'yyyy-MM-dd'),
         description: directForm.description || undefined,
         isAdjustment: directForm.isAdjustment,
       });
@@ -363,7 +364,7 @@ const confirmTransfer = async () => {
         portfolioId: props.portfolioId,
         accountId: transferForm.selectedAccount!.id,
         amount: String(transferForm.amount),
-        date: transferForm.date.toISOString().split('T')[0]!,
+        date: format(transferForm.date, 'yyyy-MM-dd'),
         description: transferForm.description || undefined,
       });
     } else {
@@ -373,7 +374,7 @@ const confirmTransfer = async () => {
         accountId: transferForm.selectedAccount!.id,
         amount: String(transferForm.amount),
         currencyCode: transferForm.selectedAccount!.currencyCode,
-        date: transferForm.date.toISOString().split('T')[0]!,
+        date: format(transferForm.date, 'yyyy-MM-dd'),
         description: transferForm.description || undefined,
       });
     }
@@ -461,6 +462,7 @@ const accountLabel = computed(() =>
         />
 
         <DateField
+          mode="date"
           v-model="directForm.date"
           :label="$t('forms.directCashTransaction.dateLabel')"
           :disabled="isAnyMutationPending || disabled"
@@ -540,6 +542,7 @@ const accountLabel = computed(() =>
           />
 
           <DateField
+            mode="date"
             v-model="transferForm.date"
             :label="$t('forms.directCashTransaction.dateLabel')"
             :disabled="isAnyMutationPending || disabled"

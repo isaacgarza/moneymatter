@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { createVehicle } from '@/api/vehicles';
 import { VUE_QUERY_GLOBAL_PREFIXES } from '@/common/const';
-import { getErrorMessage } from '@/common/utils/error-message';
 import {
   DEPRECIATION_PRESET_TRANSLATION_KEYS,
   VEHICLE_CLASS_TRANSLATION_KEYS,
 } from '@/common/const/vehicle-classes-verbose';
+import { getErrorMessage } from '@/common/utils/error-message';
 import FieldLabel from '@/components/fields/components/field-label.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
@@ -250,7 +250,7 @@ const submit = async () => {
       @blur="touchField('form.purchasePrice')"
     />
 
-    <DateField v-model="form.purchaseDate" :label="$t('forms.createVehicle.purchaseDateLabel')" />
+    <DateField mode="date" v-model="form.purchaseDate" :label="$t('forms.createVehicle.purchaseDateLabel')" />
 
     <SelectField
       :model-value="selectedDepreciationPreset"

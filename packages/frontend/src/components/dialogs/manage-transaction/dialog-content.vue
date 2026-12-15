@@ -1,10 +1,8 @@
 <script lang="ts" setup>
-import CurrencyChip from '@/components/common/currency-chip.vue';
 import { getExchangeRatePair } from '@/api/currencies';
 import { loadTransactionById } from '@/api/transactions';
 import { OUT_OF_WALLET_ACCOUNT_MOCK, VERBOSE_PAYMENT_TYPES, VUE_QUERY_CACHE_KEYS } from '@/common/const';
 import type { FormattedCategory } from '@/common/types';
-import { getMaxLoanPayment, isLoanOverpayment, isLoanPaymentPreAnchor } from '@/common/utils/loan-payment';
 import {
   formatBankSeamDay,
   getBankSeamCutoff,
@@ -12,38 +10,48 @@ import {
   isBankLockedLeg,
   isOnBankAccount,
 } from '@/common/utils/bank-row-permissions';
-import { isHttpUrl } from '@/common/utils/external-url';
 import { roundCoordinate } from '@/common/utils/coordinates';
+import { isHttpUrl } from '@/common/utils/external-url';
+import { getMaxLoanPayment, isLoanOverpayment, isLoanPaymentPreAnchor } from '@/common/utils/loan-payment';
 import { buildMapUrl } from '@/common/utils/map-url';
 import { isMacPlatform } from '@/common/utils/platform';
-import { findFormattedCategoryById } from '@/stores/categories/helpers';
-import { captureException } from '@/lib/sentry';
+import CurrencyChip from '@/components/common/currency-chip.vue';
+import HintIcon from '@/components/common/hint-icon.vue';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
 import CategorySelectField from '@/components/fields/category-select-field.vue';
 import FieldLabel from '@/components/fields/components/field-label.vue';
-import PayeeSelectField from '@/components/fields/payee-select-field.vue';
 import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
+import PayeeSelectField from '@/components/fields/payee-select-field.vue';
 import SelectField from '@/components/fields/select-field.vue';
 import TagSelectField from '@/components/fields/tag-select-field.vue';
 import TextareaField from '@/components/fields/textarea-field.vue';
 import { Button } from '@/components/lib/ui/button';
-import HintIcon from '@/components/common/hint-icon.vue';
 import { Checkbox } from '@/components/lib/ui/checkbox';
-import { Switch } from '@/components/lib/ui/switch';
-import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/lib/ui/scroll-area';
+import { Switch } from '@/components/lib/ui/switch';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
 import { useNotificationCenter } from '@/components/notification-center';
+import { useAccountCategories } from '@/composable/data-queries/categories';
 import { useExchangeRates } from '@/composable/data-queries/currencies';
+import { useLoans } from '@/composable/data-queries/loans';
+import { usePortfolios } from '@/composable/data-queries/portfolios';
+import { useUserSettings } from '@/composable/data-queries/user-settings';
 import { useFormValidation } from '@/composable/form-validator';
-import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { useCurrencyName } from '@/composable/formatters';
+import { openCreateTransactionDialog } from '@/composable/global-state/create-transaction-dialog';
+import { useAccountAccess } from '@/composable/use-account-access';
+import { useAccountDropdownPrefs } from '@/composable/use-account-dropdown-prefs';
+import { useAutoTagApply } from '@/composable/use-auto-tag-apply';
+import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { CUSTOM_BREAKPOINTS, useWindowBreakpoints } from '@/composable/window-breakpoints';
 import { formatUIAmount, getCurrencyDecimals, toLocalCurrencyNumber } from '@/js/helpers';
+import { captureException } from '@/lib/sentry';
+import { cn } from '@/lib/utils';
 import { flattenCategories } from '@/pages/import-export/utils/flatten-categories';
 import { ROUTES_NAMES } from '@/routes/constants';
 import { useAccountsStore, useCategoriesStore, useCurrenciesStore, useTagsStore, useUserStore } from '@/stores';
+import { findFormattedCategoryById } from '@/stores/categories/helpers';
 import {
   ACCOUNT_CATEGORIES,
   ACCOUNT_TYPES,
@@ -57,10 +65,6 @@ import {
   type TransactionLocation,
   type TransactionModel,
 } from '@bt/shared/types';
-import { useQuery } from '@tanstack/vue-query';
-import { between, helpers, maxLength, minValue, required } from '@vuelidate/validators';
-import { createReusableTemplate, useEventListener, watchOnce } from '@vueuse/core';
-import { endOfDay, format, isBefore, subMilliseconds } from 'date-fns';
 import {
   CommandIcon,
   CopyIcon,
@@ -74,6 +78,10 @@ import {
   Trash2Icon,
   XIcon,
 } from '@lucide/vue';
+import { useQuery } from '@tanstack/vue-query';
+import { between, helpers, maxLength, minValue, required } from '@vuelidate/validators';
+import { createReusableTemplate, useEventListener, watchOnce } from '@vueuse/core';
+import { endOfDay, format, isBefore, subMilliseconds } from 'date-fns';
 import { storeToRefs } from 'pinia';
 import { DialogClose, DialogTitle } from 'reka-ui';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
@@ -81,32 +89,25 @@ import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 
 import AccountField from './components/account-field.vue';
+import AmountWithCurrencyField from './components/amount-with-currency-field.vue';
 import AttachmentsSection from './components/attachments-section.vue';
-import FormRow from './components/form-row.vue';
 import DestinationPanel from './components/destination-panel.vue';
+import FormRow from './components/form-row.vue';
+import LabelPill from './components/label-pill.vue';
 import LinkTransactionSection from './components/link-transaction-section.vue';
+import LocationPickerDialog from './components/location-picker-dialog.vue';
+import MarkAsRefundField from './components/mark-as-refund/mark-as-refund-field.vue';
+import PaymentLegsField from './components/payment-legs-field.vue';
 import PlannedToggle from './components/planned-toggle.vue';
 import PlannedUnlockHint from './components/planned-unlock-hint.vue';
 import PortfolioLinkedView from './components/portfolio-linked-view.vue';
-import VehicleLinkedView from './components/vehicle-linked-view.vue';
-import VentureLinkedView from './components/venture-linked-view.vue';
-import MarkAsRefundField from './components/mark-as-refund/mark-as-refund-field.vue';
-import AmountWithCurrencyField from './components/amount-with-currency-field.vue';
-import LabelPill from './components/label-pill.vue';
-import LocationPickerDialog from './components/location-picker-dialog.vue';
-import PaymentLegsField from './components/payment-legs-field.vue';
 import SplitDialog from './components/split-dialog.vue';
-import TypeSelector from './components/type-selector.vue';
 import TemplateFormDialog from './components/templates/template-form-dialog.vue';
 import TemplatesDrawer from './components/templates/templates-drawer.vue';
 import TemplatesPanel from './components/templates/templates-panel.vue';
-import { openCreateTransactionDialog } from '@/composable/global-state/create-transaction-dialog';
-import { useAccountAccess } from '@/composable/use-account-access';
-import { useAccountDropdownPrefs } from '@/composable/use-account-dropdown-prefs';
-import { useAccountCategories } from '@/composable/data-queries/categories';
-import { useLoans } from '@/composable/data-queries/loans';
-import { usePortfolios } from '@/composable/data-queries/portfolios';
-
+import TypeSelector from './components/type-selector.vue';
+import VehicleLinkedView from './components/vehicle-linked-view.vue';
+import VentureLinkedView from './components/venture-linked-view.vue';
 import {
   getRefundInfo,
   useDeleteTransaction,
@@ -120,15 +121,7 @@ import { useFieldReveal } from './composables/use-field-reveal';
 import { useMapPickerSetting } from './composables/use-map-picker-setting';
 import { useOptionalFields } from './composables/use-optional-fields';
 import { useReverseGeocodedLabel } from './composables/use-reverse-geocoded-label';
-import { formToCreateMorePrefill } from './utils/form-to-create-more-prefill';
-import { formToDuplicatePrefill } from './utils/form-to-duplicate-prefill';
-import { canDuplicateTransaction } from './utils/can-duplicate-transaction';
-import { resolveAccountPaymentType } from './utils/resolve-account-payment-type';
-import { resolveFormLocation } from './utils/resolve-form-location';
 import { useTransactionTemplating } from './composables/use-transaction-templating';
-import { useAutoTagApply } from '@/composable/use-auto-tag-apply';
-import { useUserSettings } from '@/composable/data-queries/user-settings';
-
 import {
   canDeleteTransaction,
   getUnlistedCategoryIds,
@@ -137,7 +130,9 @@ import {
   prepopulateForm,
 } from './helpers';
 import { FORM_TYPES, type FormPaymentLeg, type TransactionPrefill, UI_FORM_STRUCT } from './types';
-import { canSuggestOriginalAmount, resolveSuggestedOriginalAmount } from './utils/suggest-original-amount';
+import { canDuplicateTransaction } from './utils/can-duplicate-transaction';
+import { formToCreateMorePrefill } from './utils/form-to-create-more-prefill';
+import { formToDuplicatePrefill } from './utils/form-to-duplicate-prefill';
 import {
   getPaymentLegExcessDecimals,
   hasPaymentParts,
@@ -145,6 +140,9 @@ import {
   sumMainWithCreatedLegs,
   sumPaymentRows,
 } from './utils/payment-legs';
+import { resolveAccountPaymentType } from './utils/resolve-account-payment-type';
+import { resolveFormLocation } from './utils/resolve-form-location';
+import { canSuggestOriginalAmount, resolveSuggestedOriginalAmount } from './utils/suggest-original-amount';
 
 defineOptions({
   name: 'record-form',
@@ -1527,6 +1525,7 @@ onUnmounted(() => {
     <div>
       <form-row>
         <date-field
+          mode="dateTime"
           :model-value="form.time"
           :disabled="isFormFieldsDisabled || !isEditableAsManual"
           :label="$t('dialogs.manageTransaction.form.datetimeLabel')"

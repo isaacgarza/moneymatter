@@ -14,8 +14,8 @@ import { getCurrencyDecimals, getSmallestCurrencyUnit } from '@/js/helpers/curre
 import { toLocalCurrencyNumber } from '@/js/helpers/formatters';
 import { useCurrenciesStore } from '@/stores';
 import type { CurrencyModel, PortfolioModel, UserCurrencyModel } from '@bt/shared/types';
-import { format as formatDate } from 'date-fns';
 import { minValue, required } from '@vuelidate/validators';
+import { format as formatDate } from 'date-fns';
 import { storeToRefs } from 'pinia';
 import { computed, reactive, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -289,6 +289,7 @@ const onSubmit = async () => {
 
     <!-- Date -->
     <DateField
+      mode="date"
       v-model="form.date"
       :label="$t('forms.exchangeCurrency.dateLabel')"
       :disabled="exchangeMutation.isPending.value || disabled"

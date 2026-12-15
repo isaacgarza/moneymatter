@@ -17,8 +17,8 @@ import {
   useLinkTransactionToPortfolio,
   usePortfolioToAccountTransfer,
 } from '@/composable/data-queries/portfolio-transfers';
-import { usePortfolioCurrencySorting } from '@/composable/data-queries/use-portfolio-currency-sorting';
 import { usePortfolios } from '@/composable/data-queries/portfolios';
+import { usePortfolioCurrencySorting } from '@/composable/data-queries/use-portfolio-currency-sorting';
 import { useFormValidation } from '@/composable/form-validator';
 import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { formatAccountAmount, formatUIAmount } from '@/js/helpers';
@@ -27,6 +27,7 @@ import { useAccountsStore, useCurrenciesStore } from '@/stores';
 import { AccountModel, PortfolioModel, TRANSACTION_TYPES, TransactionModel, UserCurrencyModel } from '@bt/shared/types';
 import { X } from '@lucide/vue';
 import { minValue, required } from '@vuelidate/validators';
+import { format } from 'date-fns';
 import { storeToRefs } from 'pinia';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -398,7 +399,7 @@ const confirmTransfer = async () => {
         portfolioId,
       });
     } else {
-      const dateStr = form.date.toISOString().split('T')[0]!;
+      const dateStr = format(form.date, 'yyyy-MM-dd');
       const amount = String(form.amount);
 
       if (transferType.value === 'portfolio-to-portfolio') {
@@ -583,6 +584,7 @@ const isSubmitDisabled = computed(() => {
       />
 
       <DateField
+        mode="date"
         v-model="form.date"
         :label="$t('forms.portfolioTransfer.dateLabel')"
         :disabled="isAnyMutationPending || disabled"

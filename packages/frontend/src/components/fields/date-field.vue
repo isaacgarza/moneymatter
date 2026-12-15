@@ -88,8 +88,8 @@ import { type ControlSize, controlHeight } from '@/components/lib/ui/control-siz
 import * as Popover from '@/components/lib/ui/popover';
 import { useSafariDetection } from '@/composable/detect-safari';
 import { cn } from '@/lib/utils';
-import { format, getDate, getMonth, getYear, isSameDay, parse, set } from 'date-fns';
 import { CalendarClockIcon, XIcon } from '@lucide/vue';
+import { format, getDate, getMonth, getYear, isSameDay, parse, set } from 'date-fns';
 import { computed, ref, watch } from 'vue';
 
 defineOptions({ inheritAttrs: false });
@@ -122,7 +122,7 @@ const props = withDefaults(
     inputFieldStyles: undefined,
     disabled: false,
     calendarOptions: undefined,
-    mode: 'dateTime',
+    mode: 'date',
     clearable: false,
     hideInputTime: false,
     size: 'default',

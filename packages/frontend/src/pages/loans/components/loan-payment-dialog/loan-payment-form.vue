@@ -1,39 +1,40 @@
 <script setup lang="ts">
 import { VERBOSE_PAYMENT_TYPES } from '@/common/const';
+import type { FormattedCategory } from '@/common/types';
 import { getMaxLoanPayment, isLoanOverpayment, isLoanPaymentPreAnchor } from '@/common/utils/loan-payment';
 import ResponsiveAlertDialog from '@/components/common/responsive-alert-dialog.vue';
-import DateField from '@/components/fields/date-field.vue';
-import InputField from '@/components/fields/input-field.vue';
-import AccountSelectField from '@/components/fields/account-select-field.vue';
 import FormRow from '@/components/dialogs/manage-transaction/components/form-row.vue';
 import { useDeleteTransaction, useSubmitTransaction } from '@/components/dialogs/manage-transaction/composables';
 import { useDefaultPaymentType } from '@/components/dialogs/manage-transaction/composables/use-default-payment-type';
-import { resolveAccountPaymentType } from '@/components/dialogs/manage-transaction/utils/resolve-account-payment-type';
-import { useLoans, useUnlinkLoanPayment } from '@/composable/data-queries/loans';
-import { useDateLocale } from '@/composable/use-date-locale';
-import { useNotificationCenter } from '@/components/notification-center';
-import { ApiErrorResponseError } from '@/js/errors';
 import { FORM_TYPES, type UI_FORM_STRUCT } from '@/components/dialogs/manage-transaction/types';
-import type { FormattedCategory } from '@/common/types';
+import { resolveAccountPaymentType } from '@/components/dialogs/manage-transaction/utils/resolve-account-payment-type';
+import AccountSelectField from '@/components/fields/account-select-field.vue';
+import DateField from '@/components/fields/date-field.vue';
+import InputField from '@/components/fields/input-field.vue';
 import { Button } from '@/components/lib/ui/button';
 import { Callout } from '@/components/lib/ui/callout';
-import SourceAccountInfoPopover from './source-account-info-popover.vue';
 import { DesktopOnlyTooltip } from '@/components/lib/ui/tooltip';
-import { useAccountDropdownPrefs } from '@/composable/use-account-dropdown-prefs';
-import { useFormValidation } from '@/composable/form-validator';
-import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
+import { useNotificationCenter } from '@/components/notification-center';
 import { useExchangeRates } from '@/composable/data-queries/currencies';
+import { useLoans, useUnlinkLoanPayment } from '@/composable/data-queries/loans';
+import { useFormValidation } from '@/composable/form-validator';
 import { useFormatCurrency } from '@/composable/formatters';
+import { useAccountDropdownPrefs } from '@/composable/use-account-dropdown-prefs';
+import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
+import { useDateLocale } from '@/composable/use-date-locale';
+import { ApiErrorResponseError } from '@/js/errors';
 import { getCurrencyDecimals, getSmallestCurrencyUnit } from '@/js/helpers/currency-decimals';
 import { useAccountsStore, useCategoriesStore } from '@/stores';
 import { AccountModel, type TransactionModel } from '@bt/shared/types';
-import { helpers, minValue, required } from '@vuelidate/validators';
 import { HandCoinsIcon, InfoIcon } from '@lucide/vue';
+import { helpers, minValue, required } from '@vuelidate/validators';
 import { parseISO } from 'date-fns';
-import { DialogClose, DialogTitle } from 'reka-ui';
 import { storeToRefs } from 'pinia';
+import { DialogClose, DialogTitle } from 'reka-ui';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+
+import SourceAccountInfoPopover from './source-account-info-popover.vue';
 
 const props = defineProps<{
   /** Destination loan account. Required for both create and edit modes. */
@@ -414,6 +415,7 @@ const unlinkPayment = () => {
 
       <FormRow>
         <DateField
+          mode="dateTime"
           v-model="form.time"
           :label="$t('dialogs.manageTransaction.form.datetimeLabel')"
           :disabled="isLoading"

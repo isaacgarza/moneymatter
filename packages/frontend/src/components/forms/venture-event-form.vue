@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import DateField from '@/components/fields/date-field.vue';
+import { getErrorMessage } from '@/common/utils/error-message';
+import { isDecimal } from '@/common/utils/validators';
 import FieldLabel from '@/components/fields/components/field-label.vue';
+import DateField from '@/components/fields/date-field.vue';
 import InputField from '@/components/fields/input-field.vue';
 import TextareaField from '@/components/fields/textarea-field.vue';
+import VentureEventCashFlowPicker from '@/components/forms/venture-event-cash-flow-picker.vue';
 import UiButton from '@/components/lib/ui/button/Button.vue';
 import { Checkbox } from '@/components/lib/ui/checkbox';
 import * as Select from '@/components/lib/ui/select';
 import { NotificationType, useNotificationCenter } from '@/components/notification-center';
-import { getErrorMessage } from '@/common/utils/error-message';
-import { isDecimal } from '@/common/utils/validators';
-import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import { useCreateVentureEvent, useVentureEvents } from '@/composable/data-queries/venture/events';
-import VentureEventCashFlowPicker from '@/components/forms/venture-event-cash-flow-picker.vue';
+import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import {
   type TransactionModel,
   VENTURE_CASH_FLOW_MODE,
@@ -158,7 +158,12 @@ const eventTypeLabel = (type: VENTURE_EVENT_TYPE): string => `venture.events.typ
       </FieldLabel>
     </div>
 
-    <DateField v-model="form.eventDate" :label="$t('venture.events.form.eventDateLabel')" :disabled="isPending" />
+    <DateField
+      mode="date"
+      v-model="form.eventDate"
+      :label="$t('venture.events.form.eventDateLabel')"
+      :disabled="isPending"
+    />
 
     <InputField
       v-if="requiresGross"

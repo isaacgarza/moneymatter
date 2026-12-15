@@ -10,11 +10,11 @@ import TransactionRecordSkeleton from '@/components/transactions-list/transactio
 import TransactionRecord from '@/components/transactions-list/transaction-record.vue';
 import { useVirtualizedInfiniteScroll } from '@/composable/virtualized-infinite-scroll';
 import { TRANSACTION_TYPES, TransactionModel } from '@bt/shared/types';
+import { CircleAlertIcon, ListFilterIcon, SparklesIcon } from '@lucide/vue';
 import { useInfiniteQuery, useQuery } from '@tanstack/vue-query';
+import { useResizeObserver } from '@vueuse/core';
 import { isDate } from 'date-fns';
 import { isEqual, isNil, omitBy } from 'lodash-es';
-import { CircleAlertIcon, ListFilterIcon, SparklesIcon } from '@lucide/vue';
-import { useResizeObserver } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -220,6 +220,7 @@ const { virtualRows, totalSize } = useVirtualizedInfiniteScroll({
 
         <div class="grid gap-4">
           <DateField
+            mode="dateTime"
             v-model="filters.start"
             :calendar-options="{
               maxDate: filters.end,
@@ -227,6 +228,7 @@ const { virtualRows, totalSize } = useVirtualizedInfiniteScroll({
             :label="t('dialogs.manageTransaction.transferRecordsList.fromDateLabel')"
           />
           <DateField
+            mode="dateTime"
             v-model="filters.end"
             :calendar-options="{
               minDate: filters.start,

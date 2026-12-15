@@ -12,11 +12,11 @@ import TransactionRecrod from '@/components/transactions-list/transaction-record
 import { useVirtualizedInfiniteScroll } from '@/composable/virtualized-infinite-scroll';
 import { cn } from '@/lib/utils';
 import { TRANSACTION_TYPES, TransactionModel } from '@bt/shared/types';
+import { CircleAlert, ListFilterIcon, SearchIcon, SparklesIcon } from '@lucide/vue';
 import { useInfiniteQuery, useQuery } from '@tanstack/vue-query';
 import { refDebounced, useResizeObserver } from '@vueuse/core';
 import { endOfDay, isDate, startOfDay } from 'date-fns';
 import { isEqual, isNil, omitBy } from 'lodash-es';
-import { CircleAlert, ListFilterIcon, SearchIcon, SparklesIcon } from '@lucide/vue';
 import { computed, ref } from 'vue';
 
 import { getOppositeTxType } from '../../helpers';
@@ -301,6 +301,7 @@ const { virtualRows, totalSize } = useVirtualizedInfiniteScroll({
 
             <div class="grid gap-4">
               <DateField
+                mode="dateTime"
                 v-model="filters.start"
                 :calendar-options="{
                   maxDate: filters.end,
@@ -308,6 +309,7 @@ const { virtualRows, totalSize } = useVirtualizedInfiniteScroll({
                 :label="$t('dialogs.manageTransaction.refundRecordsList.fromDateLabel')"
               />
               <DateField
+                mode="dateTime"
                 v-model="filters.end"
                 :calendar-options="{
                   minDate: filters.start,

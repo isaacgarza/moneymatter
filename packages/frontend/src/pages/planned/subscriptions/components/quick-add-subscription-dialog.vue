@@ -13,8 +13,8 @@ import { useNotificationCenter } from '@/components/notification-center';
 import { usePrioritizedCurrencies } from '@/composable/data-queries/prioritized-currencies';
 import { useInvalidateSubscriptionQueries } from '@/composable/data-queries/subscriptions';
 import { useFormValidation } from '@/composable/form-validator';
-import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { useCurrencyName, useFormatCurrency } from '@/composable/formatters';
+import { useCurrencyDecimalRule } from '@/composable/use-currency-decimal-rule';
 import { ApiErrorResponseError } from '@/js/errors';
 import { getCurrencyDecimals } from '@/js/helpers/currency-decimals';
 import { helpers, required } from '@/js/helpers/validators';
@@ -30,8 +30,8 @@ import {
   type SubscriptionModel,
   TRANSACTION_TYPES,
 } from '@bt/shared/types';
-import { useMutation } from '@tanstack/vue-query';
 import { CreditCardIcon, ReceiptIcon, RepeatIcon } from '@lucide/vue';
+import { useMutation } from '@tanstack/vue-query';
 import { storeToRefs } from 'pinia';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -319,6 +319,7 @@ const handleSubmit = () => {
 
       <div class="grid gap-2">
         <DateField
+          mode="date"
           :model-value="form.nextPaymentDate ?? undefined"
           :label="$t('planned.subscriptions.quickAdd.nextPaymentLabel')"
           :error-message="getFieldErrorMessage('form.nextPaymentDate')"

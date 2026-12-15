@@ -468,6 +468,7 @@ const submit = () => {
     </div>
 
     <DateField
+      mode="date"
       v-if="isBalanceChanged"
       v-model="balanceAsOfDate"
       :label="$t('forms.loan.balanceAsOfLabel')"
@@ -495,6 +496,7 @@ const submit = () => {
     </div>
 
     <DateField
+      mode="date"
       v-model="form.startDate"
       :label="$t('forms.loan.startDateLabel')"
       :placeholder="$t('forms.loan.startDatePlaceholder')"

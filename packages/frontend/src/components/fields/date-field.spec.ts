@@ -15,6 +15,7 @@ const CalendarStub = {
 const SlotStub = { template: '<div><slot /></div>' };
 const PopoverStub = { name: 'PopoverStub', props: { open: Boolean }, template: '<div><slot /></div>' };
 
+// The component defaults to date mode; the datetime cases below opt in here and the date-mode cases pass `mode` explicitly.
 const mountComponent = (props: {
   modelValue: Date;
   mode?: 'date' | 'dateTime';
@@ -22,7 +23,7 @@ const mountComponent = (props: {
   hideInputTime?: boolean;
 }) =>
   mount(DateField, {
-    props,
+    props: { mode: 'dateTime', ...props },
     global: {
       stubs: { Popover: PopoverStub, PopoverTrigger: SlotStub, PopoverContent: SlotStub, Calendar: CalendarStub },
     },

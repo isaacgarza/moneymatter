@@ -72,6 +72,15 @@ test.describe('Asset pages', () => {
     await expectNoRawI18nKeys({ locator: page.getByRole('dialog') });
   });
 
+  test('the add rent or cost dialog asks for a day, not a time of day', async () => {
+    await page.goto(`/accounts/property/${propertyAccountId}`);
+    await page.getByRole('button', { name: 'Add rent or cost' }).click();
+
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.locator('input[type="date"]')).toHaveCount(1);
+    await expect(dialog.locator('input[type="datetime-local"]')).toHaveCount(0);
+  });
+
   test('the link transactions dialog on a property page shows no raw translation keys', async () => {
     await createSubscription({
       request: page.request,

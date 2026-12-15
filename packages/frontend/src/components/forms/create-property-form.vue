@@ -171,7 +171,7 @@ const submit = async () => {
       @blur="touchField('form.purchasePrice')"
     />
 
-    <DateField v-model="form.purchaseDate" :label="$t('forms.createProperty.purchaseDateLabel')" />
+    <DateField mode="date" v-model="form.purchaseDate" :label="$t('forms.createProperty.purchaseDateLabel')" />
 
     <div class="flex">
       <ui-button type="submit" class="ml-auto min-w-30" :disabled="createPropertyMutation.isPending.value">
