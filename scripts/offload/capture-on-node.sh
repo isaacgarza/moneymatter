@@ -70,19 +70,27 @@ fi
 log "npm ci (head tree)"
 npm ci --cache "$cache/npm" --no-audit --no-fund >/dev/null
 
-if (( after_only == 0 )); then
+# Hard-links every node_modules of the head tree into the base tree.
+link_node_modules() {
+  local dir
+  for dir in node_modules packages/*/node_modules; do
+    [[ -d "$root/$dir" ]] || continue
+    mkdir -p "$before_tree/$(dirname "$dir")"
+    cp -al "$root/$dir" "$before_tree/$dir"
+  done
+}
+
+install_before_tree() {
   if git diff --quiet HEAD~1 HEAD -- package-lock.json; then
     log "lockfile unchanged: linking node_modules into the base tree"
-    for dir in node_modules packages/*/node_modules; do
-      [[ -d "$root/$dir" ]] || continue
-      mkdir -p "$before_tree/$(dirname "$dir")"
-      cp -al "$root/$dir" "$before_tree/$dir"
-    done
-  else
-    log "lockfile changed: npm ci (base tree)"
-    (cd "$before_tree" && npm ci --cache "$cache/npm" --no-audit --no-fund >/dev/null)
+    link_node_modules
+    return 0
   fi
-fi
+  log "lockfile changed: npm ci (base tree)"
+  (cd "$before_tree" && npm ci --cache "$cache/npm" --no-audit --no-fund >/dev/null)
+}
+
+if (( after_only == 0 )); then install_before_tree; fi
 
 export PLAYWRIGHT_BROWSERS_PATH="$cache/ms-playwright"
 (cd "$root/packages/frontend" && npx playwright install chromium >/dev/null)
