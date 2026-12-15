@@ -8,7 +8,7 @@
 
     <CardContent class="flex min-h-0 flex-1 flex-col overflow-hidden">
       <slot>
-        <LoadingState />
+        <component :is="skeleton" v-if="skeleton" />
       </slot>
     </CardContent>
   </Card>
@@ -16,6 +16,10 @@
 
 <script lang="ts" setup>
 import { Card, CardContent, CardHeader } from '@/components/lib/ui/card';
+import type { Component } from 'vue';
 
-import LoadingState from './loading-state.vue';
+defineProps<{
+  /** Placeholder shaped like the loaded widget; the card stays empty when omitted. */
+  skeleton?: Component;
+}>();
 </script>

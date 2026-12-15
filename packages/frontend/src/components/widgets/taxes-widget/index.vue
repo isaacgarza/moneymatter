@@ -33,7 +33,7 @@ import { type Ref, computed, inject, ref, watch } from 'vue';
 
 import EmptyState from '../components/empty-state.vue';
 import ErrorState from '../components/error-state.vue';
-import LoadingState from '../components/loading-state.vue';
+import BarsSkeleton from '../skeletons/bars-skeleton.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
 import { OTHER_SEGMENT_ID, buildTaxSummary, withDirectChildren } from './build-tax-summary';
 
@@ -291,7 +291,7 @@ const averageLineOffset = computed(() => 1 - windowMonths.value / (bars.value.le
     </template>
 
     <template v-else-if="isSettingsPending || (hasTaxCategories && !summary)">
-      <LoadingState />
+      <BarsSkeleton />
     </template>
 
     <div

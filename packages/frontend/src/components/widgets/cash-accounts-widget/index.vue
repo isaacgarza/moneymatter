@@ -25,7 +25,7 @@ import { computed, useTemplateRef, watch } from 'vue';
 import { formatBalanceDeltaPercent } from '../balance-trend-delta';
 import EmptyState from '../components/empty-state.vue';
 import ErrorState from '../components/error-state.vue';
-import LoadingState from '../components/loading-state.vue';
+import ListSkeleton from '../skeletons/list-skeleton.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
 import { computeRunwayMonths, computeRunwayWindow, isCashAccount, sumBalancesOnDate } from './helpers';
 
@@ -175,7 +175,7 @@ const showHeaderHeadline = computed(() => !!headlineRef.value && !isHeadlineVisi
     </template>
 
     <template v-if="isInitialLoading">
-      <LoadingState />
+      <ListSkeleton />
     </template>
 
     <template v-else-if="isAccountsError">

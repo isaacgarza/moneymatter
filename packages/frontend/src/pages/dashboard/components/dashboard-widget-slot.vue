@@ -7,10 +7,11 @@ import type { WidgetConfigOption, WidgetSize } from '@/components/widgets/widget
 import { WIDGET_REGISTRY } from '@/components/widgets/widget-registry';
 import { cn } from '@/lib/utils';
 import { GripVerticalIcon, XIcon } from '@lucide/vue';
-import { computed, defineAsyncComponent, provide, toRef } from 'vue';
+import { computed, h, provide, toRef } from 'vue';
 
 import type { Period } from '../types';
 import { clampColSpan, getFittingSizes } from '../utils/dashboard-columns';
+import { getWidgetComponent } from '../utils/widget-component-cache';
 
 const props = defineProps<{
   widgetConfig: DashboardWidgetConfig;
@@ -33,10 +34,12 @@ provide('dashboard-widget-config', toRef(props, 'widgetConfig'));
 const def = computed(() => WIDGET_REGISTRY[props.widgetConfig.widgetId]);
 
 const asyncComponent = computed(() => {
-  if (!def.value) return null;
-  return defineAsyncComponent({
-    loader: def.value.component,
-    loadingComponent: WidgetSkeleton,
+  const definition = def.value;
+  if (!definition) return null;
+  return getWidgetComponent({
+    widgetId: definition.id,
+    loader: definition.component,
+    loadingComponent: () => h(WidgetSkeleton, { skeleton: definition.skeleton }),
   });
 });
 

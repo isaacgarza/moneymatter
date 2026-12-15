@@ -29,7 +29,9 @@ export function useExpensesStructureData({
   const { t } = useI18n();
   const { categories, categoriesMap } = storeToRefs(useCategoriesStore());
 
-  const periodQueryKey = ref(`${new Date().getTime()}-${new Date().getTime()}`);
+  // Derived from the period itself so the very first query is cached under the key a later visit to
+  // the same period looks up.
+  const periodQueryKey = computed(() => `${selectedPeriod().from.getTime()}-${selectedPeriod().to.getTime()}`);
 
   const hasExcludedStats = computed(() => excludedCategoryIds.value.length > 0);
 
@@ -56,14 +58,6 @@ export function useExpensesStructureData({
 
     return `${format(from, 'MMM d, yyyy')} - ${format(to, 'MMM d, yyyy')}`;
   });
-
-  watch(
-    selectedPeriod,
-    () => {
-      periodQueryKey.value = `${selectedPeriod().from.getTime()}-${selectedPeriod().to.getTime()}`;
-    },
-    { deep: true },
-  );
 
   const excludedKey = computed(() => `${excludedCategoryIds.value.join(',')}:planned-${includePlanned.value}`);
   const excludePlannedParam = computed(() => !includePlanned.value || undefined);

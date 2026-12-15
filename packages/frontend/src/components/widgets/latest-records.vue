@@ -25,7 +25,7 @@ import { computed, inject, ref } from 'vue';
 
 import EmptyState from './components/empty-state.vue';
 import LatestRecordsSettingsPopover from './components/latest-records-settings-popover.vue';
-import LoadingState from './components/loading-state.vue';
+import ListSkeleton from './skeletons/list-skeleton.vue';
 import WidgetWrapper from './components/widget-wrapper.vue';
 import {
   buildLatestRecordsTransferNatures,
@@ -174,7 +174,7 @@ const isDataEmpty = computed(() => !isTxFetching.value && pastTransactions.value
     </template>
 
     <template v-if="isInitialLoading">
-      <LoadingState />
+      <ListSkeleton />
     </template>
     <template v-else-if="isDataEmpty">
       <EmptyState>

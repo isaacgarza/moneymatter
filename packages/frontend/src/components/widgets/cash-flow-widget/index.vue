@@ -27,7 +27,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import EmptyState from '../components/empty-state.vue';
-import LoadingState from '../components/loading-state.vue';
+import ChartSkeleton from '../skeletons/chart-skeleton.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
 import { buildSavingsRateLine, computeSavingsRate } from './helpers';
 import { useCashFlowData } from './use-cash-flow-data';
@@ -220,7 +220,7 @@ const savingsLineLabel = computed(() => {
     </template>
 
     <template v-if="isInitialLoading">
-      <LoadingState />
+      <ChartSkeleton />
     </template>
 
     <template v-else-if="isEmpty && !isFetching">
