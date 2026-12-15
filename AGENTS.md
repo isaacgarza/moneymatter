@@ -158,3 +158,8 @@ Other instructions:
 16. **Formatter is oxfmt – NEVER run Prettier**
     - Format with `npx oxfmt <files>`, check with `npx oxfmt --check <files>` (config: `.oxfmtrc.json`). Edits via Edit/Write are already auto-formatted by a hook.
     - Never run `prettier`/`npx prettier` in any form: it isn't installed, ignores `.oxfmtrc.json`, and rewrites whole files in a different style.
+
+## UI changes: screenshots
+
+- A PR that changes visible UI runs `scripts/pr-screenshots.sh --pr <N>` after the change is pushed and before the PR is marked ready, then posts the before/after images. Read `.claude/skills/pr-screenshots/SKILL.md` first.
+- Never start the app stack or run a capture on the agent host; captures run on the offload node. A failed capture never blocks a PR.

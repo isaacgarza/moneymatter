@@ -12,7 +12,7 @@ The docs site is `packages/docs` — a standalone npm project (not a root worksp
 - **Never use the `mcp__moneymatter__*` tools** for docs work. They act on the owner's real production account.
 - **Never sign in as the owner or reuse their session.** Only the throwaway test user (`docs-test@example.com`), created by the seed script.
 - **No direct database access.** The local DB also holds the owner's data. Create data through the API as the test user; reach unreachable states by mocking responses in the browser (see `mocks.mjs`), never by editing rows.
-- Taking screenshots of the running app is the explicit purpose of this skill, so browser automation is allowed here — but only with the capture toolkit below, not for general "visual verification".
+- Taking screenshots of the running app is the explicit purpose of this skill, so browser automation is allowed here — but only with the capture toolkit below, not for general "visual verification". Before/after screenshots for a PR go through the `pr-screenshots` skill instead.
 - No git commits.
 
 ## 1. Find what to change
