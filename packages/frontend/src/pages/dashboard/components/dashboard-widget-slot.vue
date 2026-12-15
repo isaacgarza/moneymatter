@@ -10,9 +10,12 @@ import { GripVerticalIcon, XIcon } from '@lucide/vue';
 import { computed, defineAsyncComponent, provide, toRef } from 'vue';
 
 import type { Period } from '../types';
+import { clampColSpan, getFittingSizes } from '../utils/dashboard-columns';
 
 const props = defineProps<{
   widgetConfig: DashboardWidgetConfig;
+  /** Column count of the grid this slot sits in; the stored colSpan is clamped to it. */
+  columns: number;
   isEditMode: boolean;
   canRemove: boolean;
   currentPeriod: Period;
@@ -37,18 +40,17 @@ const asyncComponent = computed(() => {
   });
 });
 
-const COL_SPAN_CLASSES: Record<number, string> = {
-  1: 'md:col-span-1 xl:col-span-1',
-  2: 'md:col-span-2 xl:col-span-2',
-  3: 'md:col-span-2 xl:col-span-3',
-};
-
 const ROW_SPAN_CLASSES: Record<number, string> = {
   1: '',
   2: 'row-span-2',
 };
 
-const colSpanClass = computed(() => COL_SPAN_CLASSES[props.widgetConfig.colSpan] ?? COL_SPAN_CLASSES[1]);
+const colSpanStyle = computed(() => ({
+  gridColumn: `span ${clampColSpan({ colSpan: props.widgetConfig.colSpan, columns: props.columns })}`,
+}));
+const fittingSizes = computed(() =>
+  def.value ? getFittingSizes({ sizes: def.value.allowedSizes, columns: props.columns }) : [],
+);
 const rowSpanClass = computed(() => ROW_SPAN_CLASSES[props.widgetConfig.rowSpan ?? 1] ?? '');
 
 const componentProps = computed(() => {
@@ -64,7 +66,12 @@ const isConfigChoiceActive = ({ option, value }: { option: WidgetConfigOption; v
 </script>
 
 <template>
-  <div v-if="def" :data-widget-id="widgetConfig.widgetId" :class="['relative h-full', colSpanClass, rowSpanClass]">
+  <div
+    v-if="def"
+    :data-widget-id="widgetConfig.widgetId"
+    :class="['relative h-full', rowSpanClass]"
+    :style="colSpanStyle"
+  >
     <!-- Edit-mode only: always-on isolation would trap widgets' fixed z-50 panels
          (spike-transactions-panel, balance-trend tooltip) under the header. -->
     <div :class="cn('h-full', isEditMode && 'relative isolate')" :inert="isEditMode">
@@ -87,9 +94,9 @@ const isConfigChoiceActive = ({ option, value }: { option: WidgetConfigOption; v
 
         <div class="flex items-center gap-2">
           <!-- Size buttons -->
-          <div v-if="def.allowedSizes.length > 1" class="flex items-center gap-0.5 rounded-md border p-0.5">
+          <div v-if="fittingSizes.length > 1" class="flex items-center gap-0.5 rounded-md border p-0.5">
             <button
-              v-for="size in def.allowedSizes"
+              v-for="size in fittingSizes"
               :key="`${size.colSpan}x${size.rowSpan}`"
               :class="[
                 'rounded px-2 py-0.5 text-xs transition-colors',
