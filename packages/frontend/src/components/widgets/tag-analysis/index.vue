@@ -6,7 +6,7 @@
       <TagAnalysisSettingsPopover />
     </template>
 
-    <LoadingState v-if="!isTagsFetched" />
+    <RingSkeleton v-if="!isTagsFetched" />
     <div
       v-else-if="selectedTags.length === 0"
       class="flex min-h-55 flex-1 flex-col items-center justify-center text-center"
@@ -21,7 +21,7 @@
       </p>
     </div>
     <ErrorState v-else-if="showError" :message="$t('errors.api.unexpectedError')" @retry="refetch" />
-    <LoadingState v-else-if="!hasData" />
+    <RingSkeleton v-else-if="!hasData" />
     <EmptyState v-else-if="summary.total === 0">
       <ChartPieIcon class="size-32" />
     </EmptyState>
@@ -120,7 +120,7 @@ import { useI18n } from 'vue-i18n';
 
 import EmptyState from '../components/empty-state.vue';
 import ErrorState from '../components/error-state.vue';
-import LoadingState from '../components/loading-state.vue';
+import RingSkeleton from '../skeletons/ring-skeleton.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
 import TagAnalysisSettingsPopover from './tag-analysis-settings-popover.vue';
 import { buildTagShares, readTagAnalysisConfig } from './tag-analysis-config';

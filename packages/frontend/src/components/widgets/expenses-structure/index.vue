@@ -111,7 +111,7 @@
     </div>
 
     <template v-if="isWidgetDataFetching && !hasData">
-      <LoadingState />
+      <RingSkeleton />
     </template>
     <template v-else-if="showError">
       <ErrorState :message="$t('errors.api.unexpectedError')" @retry="refetch()" />
@@ -156,7 +156,7 @@ import { useI18n } from 'vue-i18n';
 
 import EmptyState from '../components/empty-state.vue';
 import ErrorState from '../components/error-state.vue';
-import LoadingState from '../components/loading-state.vue';
+import RingSkeleton from '../skeletons/ring-skeleton.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
 
 import { buildTrail, buildWidgetAnalyticsLink, getLevelTransactionCategoryIds, isDrillStale } from './drill-down';

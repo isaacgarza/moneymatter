@@ -1,6 +1,12 @@
 import { ensureChunkLoaded } from '@/i18n';
 import type { Component } from 'vue';
 
+import BarsSkeleton from './skeletons/bars-skeleton.vue';
+import ChartSkeleton from './skeletons/chart-skeleton.vue';
+import CreditUtilizationSkeleton from './skeletons/credit-utilization-skeleton.vue';
+import ListSkeleton from './skeletons/list-skeleton.vue';
+import RingSkeleton from './skeletons/ring-skeleton.vue';
+
 export interface WidgetSize {
   colSpan: number;
   rowSpan: number;
@@ -21,6 +27,8 @@ export interface WidgetDefinition {
   defaultColSpan: number;
   defaultRowSpan: number;
   allowedSizes: WidgetSize[];
+  /** Placeholder shown in the card while the widget's code loads; shaped like the loaded widget. */
+  skeleton: Component;
   component: () => Promise<{ default: Component }>;
   needsPeriod: boolean;
   configOptions?: WidgetConfigOption[];
@@ -40,6 +48,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
       { colSpan: 2, rowSpan: 1, label: '2×1' },
       { colSpan: 3, rowSpan: 1, label: '3×1' },
     ],
+    skeleton: ChartSkeleton,
     component: () => import('@/components/widgets/balance-trend.vue'),
     needsPeriod: true,
   },
@@ -53,6 +62,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
       { colSpan: 1, rowSpan: 1, label: '1×1' },
       { colSpan: 2, rowSpan: 1, label: '2×1' },
     ],
+    skeleton: ChartSkeleton,
     component: () => import('@/components/widgets/spending-pace-widget/index.vue'),
     needsPeriod: false,
   },
@@ -66,6 +76,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
       { colSpan: 1, rowSpan: 1, label: '1×1' },
       { colSpan: 2, rowSpan: 1, label: '2×1' },
     ],
+    skeleton: RingSkeleton,
     component: () => import('@/components/widgets/expenses-structure/index.vue'),
     needsPeriod: true,
   },
@@ -79,6 +90,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
       { colSpan: 1, rowSpan: 1, label: '1×1' },
       { colSpan: 2, rowSpan: 1, label: '2×1' },
     ],
+    skeleton: RingSkeleton,
     component: () => import('@/components/widgets/tag-analysis/index.vue'),
     needsPeriod: true,
   },
@@ -92,6 +104,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
       { colSpan: 1, rowSpan: 1, label: '1×1' },
       { colSpan: 1, rowSpan: 2, label: '1×2' },
     ],
+    skeleton: ListSkeleton,
     component: () => import('@/components/widgets/latest-records.vue'),
     needsPeriod: false,
   },
@@ -105,6 +118,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
       { colSpan: 1, rowSpan: 1, label: '1\u00d71' },
       { colSpan: 1, rowSpan: 2, label: '1\u00d72' },
     ],
+    skeleton: BarsSkeleton,
     component: () => import('@/components/widgets/category-spending-tracker/index.vue'),
     needsPeriod: true,
   },
@@ -118,6 +132,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
       { colSpan: 1, rowSpan: 1, label: '1×1' },
       { colSpan: 2, rowSpan: 1, label: '2×1' },
     ],
+    skeleton: ChartSkeleton,
     component: () => import('@/components/widgets/cash-flow-widget/index.vue'),
     needsPeriod: true,
   },
@@ -128,6 +143,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
     defaultColSpan: 1,
     defaultRowSpan: 1,
     allowedSizes: [{ colSpan: 1, rowSpan: 1, label: '1×1' }],
+    skeleton: BarsSkeleton,
     component: () => import('@/components/widgets/taxes-widget/index.vue'),
     needsPeriod: false,
     configOptions: [
@@ -153,6 +169,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
       { colSpan: 1, rowSpan: 1, label: '1×1' },
       { colSpan: 2, rowSpan: 1, label: '2×1' },
     ],
+    skeleton: ChartSkeleton,
     component: () => import('@/components/widgets/net-worth-widget/index.vue'),
     needsPeriod: true,
   },
@@ -163,6 +180,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
     defaultColSpan: 1,
     defaultRowSpan: 1,
     allowedSizes: [{ colSpan: 1, rowSpan: 1, label: '1×1' }],
+    skeleton: ListSkeleton,
     component: () => import('@/components/widgets/cash-accounts-widget/index.vue'),
     needsPeriod: false,
   },
@@ -173,6 +191,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
     defaultColSpan: 1,
     defaultRowSpan: 1,
     allowedSizes: [{ colSpan: 1, rowSpan: 1, label: '1×1' }],
+    skeleton: ListSkeleton,
     component: () => import('@/components/widgets/assets-liabilities-widget/index.vue'),
     needsPeriod: false,
   },
@@ -186,6 +205,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
       { colSpan: 1, rowSpan: 1, label: '1×1' },
       { colSpan: 1, rowSpan: 2, label: '1×2' },
     ],
+    skeleton: CreditUtilizationSkeleton,
     component: () => import('@/components/widgets/credit-utilization-widget.vue'),
     needsPeriod: false,
   },
@@ -199,6 +219,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
       { colSpan: 1, rowSpan: 1, label: '1×1' },
       { colSpan: 2, rowSpan: 1, label: '2×1' },
     ],
+    skeleton: ListSkeleton,
     component: () => import('@/components/widgets/planned-overview.vue'),
     needsPeriod: false,
   },
@@ -212,6 +233,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
       { colSpan: 1, rowSpan: 1, label: '1×1' },
       { colSpan: 2, rowSpan: 1, label: '2×1' },
     ],
+    skeleton: ListSkeleton,
     component: () => import('@/components/widgets/subscriptions-overview.vue'),
     needsPeriod: false,
   },
@@ -226,6 +248,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
       { colSpan: 1, rowSpan: 2, label: '1×2' },
     ],
     // The line rows reuse budget page components, whose copy lives outside the dashboard chunk.
+    skeleton: BarsSkeleton,
     component: () =>
       Promise.all([import('@/components/widgets/budget-widget.vue'), ensureChunkLoaded('pages/budget-plans')]).then(
         ([component]) => component,
@@ -242,6 +265,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
       { colSpan: 1, rowSpan: 1, label: '1×1' },
       { colSpan: 1, rowSpan: 2, label: '1×2' },
     ],
+    skeleton: BarsSkeleton,
     component: () => import('@/components/widgets/trackers-widget/index.vue'),
     needsPeriod: false,
   },
@@ -257,6 +281,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
       { colSpan: 2, rowSpan: 1, label: '2×1' },
     ],
     // Status and timing copy comes from the goals page chunk.
+    skeleton: BarsSkeleton,
     component: () =>
       Promise.all([import('@/components/widgets/goals-widget/index.vue'), ensureChunkLoaded('pages/goals')]).then(
         ([component]) => component,
@@ -273,6 +298,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetDefinition> = {
       { colSpan: 1, rowSpan: 1, label: '1×1' },
       { colSpan: 2, rowSpan: 1, label: '2×1' },
     ],
+    skeleton: RingSkeleton,
     component: () => import('@/components/widgets/fire-progress-widget/index.vue'),
     needsPeriod: false,
     configOptions: [

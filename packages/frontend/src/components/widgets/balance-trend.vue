@@ -17,7 +17,7 @@
       <BalanceTrendSettingsPopover :is-projection-active="projection !== null" />
     </template>
     <template v-if="isInitialLoading">
-      <LoadingState />
+      <ChartSkeleton />
     </template>
     <template v-else-if="isDataEmpty">
       <EmptyState>
@@ -203,7 +203,7 @@ import { type BalanceProjection, buildBalanceProjection } from './balance-trend-
 import BalanceTrendSettingsPopover from './components/balance-trend-settings-popover.vue';
 import { readIncludePlanned } from './use-include-planned-config';
 import EmptyState from './components/empty-state.vue';
-import LoadingState from './components/loading-state.vue';
+import ChartSkeleton from './skeletons/chart-skeleton.vue';
 import SpikeTransactionsPanel from './components/spike-transactions-panel.vue';
 import WidgetWrapper from './components/widget-wrapper.vue';
 import { type NetWorthComponentBalances, composeNetWorth } from './net-worth-composition';

@@ -17,7 +17,7 @@ import { useI18n } from 'vue-i18n';
 
 import EmptyState from '../components/empty-state.vue';
 import ErrorState from '../components/error-state.vue';
-import LoadingState from '../components/loading-state.vue';
+import ChartSkeleton from '../skeletons/chart-skeleton.vue';
 import WidgetWrapper from '../components/widget-wrapper.vue';
 import { type NetWorthComponentKey, computeGrowthPercent, excludedComponents } from './helpers';
 import NetWorthSettingsPopover from './net-worth-settings-popover.vue';
@@ -176,7 +176,7 @@ const trendBars = computed(() => {
     </template>
 
     <template v-if="isInitialLoading">
-      <LoadingState />
+      <ChartSkeleton />
     </template>
 
     <template v-else-if="isError">
